@@ -1,4 +1,17 @@
+"""
+Vistas de la aplicación de usuarios.
+
+=== CONCEPTOS APLICADOS ===
+- Semana 5: API REST con Django REST Framework
+- Semana 6: ORM optimizado con select_related/prefetch_related
+- Semana 7: Autenticación JWT y permisos
+- Semana 10: Performance (queries optimizadas)
+- Semana 11: Clean Code (logging, documentación)
+"""
+import logging
+
 from django.contrib.auth import get_user_model
+from django.db.models import Prefetch
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -9,158 +22,206 @@ from .models import Role, UserRole
 from .serializers import UserSerializer, RoleSerializer, UserRoleSerializer, CustomTokenObtainPairSerializer
 from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
 
+# [CLEAN CODE - Semana 11] Logger profesional en lugar de print()
+logger = logging.getLogger('apps.users')
 
 User = get_user_model()
 
 
 class UserViewSet(viewsets.ModelViewSet):
-	queryset = User.objects.all().order_by("-creado_el")
-	serializer_class = UserSerializer
-	permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    """
+    ViewSet para gestión de usuarios.
+    
+    [PERFORMANCE - Semana 10] Queries optimizadas:
+    - select_related: Para relaciones ForeignKey (1 query adicional)
+    - prefetch_related: Para relaciones ManyToMany (1 query adicional)
+    
+    Sin optimizar: 1 + N queries (N = número de usuarios)
+    Optimizado: 3 queries siempre (constante)
+    """
+    # [PERFORMANCE] Optimización de queries N+1
+    queryset = User.objects.select_related(
+        'empresa'  # Trae la empresa en la misma query
+    ).prefetch_related(
+        'roles',  # Trae los roles en 1 query adicional
+        Prefetch(
+            'usuario_roles',
+            queryset=UserRole.objects.select_related('rol')
+        )
+    ).order_by("-creado_el")
+    
+    serializer_class = UserSerializer
+    permission_classes = [IsSuperAdminOrEmpresaAdmin]
 
-	def get_queryset(self):
-		user = self.request.user
-		qs = super().get_queryset()
-		# SuperAdmin ve todos; otros solo usuarios de su empresa
-		if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
-			return qs
-		if user.empresa_id:
-			return qs.filter(empresa_id=user.empresa_id)
-		return qs.none()
+    def get_queryset(self):
+        """
+        Filtra usuarios según el rol del usuario autenticado.
+        
+        - SuperAdmin: Ve todos los usuarios del sistema
+        - Otros roles: Solo ven usuarios de su empresa
+        """
+        user = self.request.user
+        qs = super().get_queryset()
+        
+        # [PERFORMANCE] Cachear la verificación de rol para evitar queries repetidas
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        
+        if es_superadmin:
+            logger.debug(f"Usuario {user.email} (superadmin) accediendo a todos los usuarios")
+            return qs
+        if user.empresa_id:
+            logger.debug(f"Usuario {user.email} accediendo a usuarios de empresa {user.empresa_id}")
+            return qs.filter(empresa_id=user.empresa_id)
+        
+        logger.warning(f"Usuario {user.email} sin empresa asignada, retornando queryset vacío")
+        return qs.none()
 
-	def create(self, request, *args, **kwargs):
-		"""Crear usuario y asignarle rol si se especifica."""
-		rol_nombre = request.data.pop('rol', None) if isinstance(request.data, dict) else None
-		
-		response = super().create(request, *args, **kwargs)
-		
-		# Si se especificó un rol, asignarlo
-		if rol_nombre and response.status_code == status.HTTP_201_CREATED:
-			user = User.objects.get(pk=response.data['id'])
-			try:
-				role, _ = Role.objects.get_or_create(
-					empresa=None,
-					nombre=rol_nombre,
-					defaults={'descripcion': f'Rol de {rol_nombre}'}
-				)
-				UserRole.objects.get_or_create(usuario=user, rol=role)
-			except Exception as e:
-				print(f"Error al asignar rol: {e}")
-		
-		return response
+    def create(self, request, *args, **kwargs):
+        """Crear usuario y asignarle rol si se especifica."""
+        rol_nombre = request.data.pop('rol', None) if isinstance(request.data, dict) else None
+        
+        response = super().create(request, *args, **kwargs)
+        
+        # Si se especificó un rol, asignarlo
+        if rol_nombre and response.status_code == status.HTTP_201_CREATED:
+            user = User.objects.get(pk=response.data['id'])
+            try:
+                role, _ = Role.objects.get_or_create(
+                    empresa=None,
+                    nombre=rol_nombre,
+                    defaults={'descripcion': f'Rol de {rol_nombre}'}
+                )
+                UserRole.objects.get_or_create(usuario=user, rol=role)
+                logger.info(f"Rol '{rol_nombre}' asignado a usuario {user.email}")
+            except Exception as e:
+                # [CLEAN CODE - Semana 11] Logging en lugar de print
+                logger.error(f"Error al asignar rol a {user.email}: {e}", exc_info=True)
+        
+        return response
 
-	def update(self, request, *args, **kwargs):
-		"""Actualizar usuario y cambiar rol si se especifica."""
-		rol_nombre = request.data.pop('rol', None) if isinstance(request.data, dict) else None
-		
-		partial = kwargs.pop('partial', False)
-		instance = self.get_object()
-		
-		response = super().update(request, *args, **kwargs)
-		
-		# Si se especificó un rol diferente, actualizarlo
-		if rol_nombre:
-			try:
-				# Obtener o crear el nuevo rol
-				new_role, _ = Role.objects.get_or_create(
-					empresa=None,
-					nombre=rol_nombre,
-					defaults={'descripcion': f'Rol de {rol_nombre}'}
-				)
-				
-				# Remover roles anteriores
-				UserRole.objects.filter(usuario=instance).delete()
-				
-				# Asignar nuevo rol
-				UserRole.objects.create(usuario=instance, rol=new_role)
-			except Exception as e:
-				print(f"Error al actualizar rol: {e}")
-		
-		return response
+    def update(self, request, *args, **kwargs):
+        """Actualizar usuario y cambiar rol si se especifica."""
+        rol_nombre = request.data.pop('rol', None) if isinstance(request.data, dict) else None
+        
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        
+        response = super().update(request, *args, **kwargs)
+        
+        # Si se especificó un rol diferente, actualizarlo
+        if rol_nombre:
+            try:
+                # Obtener o crear el nuevo rol
+                new_role, _ = Role.objects.get_or_create(
+                    empresa=None,
+                    nombre=rol_nombre,
+                    defaults={'descripcion': f'Rol de {rol_nombre}'}
+                )
+                
+                # Remover roles anteriores
+                UserRole.objects.filter(usuario=instance).delete()
+                
+                # Asignar nuevo rol
+                UserRole.objects.create(usuario=instance, rol=new_role)
+                logger.info(f"Rol actualizado a '{rol_nombre}' para usuario {instance.email}")
+            except Exception as e:
+                # [CLEAN CODE - Semana 11] Logging en lugar de print
+                logger.error(f"Error al actualizar rol de {instance.email}: {e}", exc_info=True)
+        
+        return response
 
-	@action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
-	def me(self, request):
-		"""Devuelve la información del usuario autenticado."""
-		serializer = self.get_serializer(request.user)
-		return Response(serializer.data)
+    @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
+    def me(self, request):
+        """
+        Devuelve la información del usuario autenticado.
+        
+        [PERFORMANCE] Optimizamos para incluir el empleado relacionado
+        y evitar queries adicionales.
+        """
+        # Recargar usuario con relaciones necesarias para evitar N+1
+        user = User.objects.select_related(
+            'empresa',
+            'empleado'  # Relación OneToOne con Empleado
+        ).prefetch_related('roles').get(pk=request.user.pk)
+        
+        serializer = self.get_serializer(user)
+        return Response(serializer.data)
 
-	@action(detail=False, methods=["patch", "put"], permission_classes=[IsAuthenticated])
-	def update_profile(self, request):
-		"""Actualiza la información del perfil del usuario autenticado."""
-		user = request.user
-		serializer = self.get_serializer(user, data=request.data, partial=True)
-		if serializer.is_valid():
-			serializer.save()
-			return Response(serializer.data)
-		return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    @action(detail=False, methods=["patch", "put"], permission_classes=[IsAuthenticated])
+    def update_profile(self, request):
+        """Actualiza la información del perfil del usuario autenticado."""
+        user = request.user
+        serializer = self.get_serializer(user, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-	@action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
-	def upload_avatar(self, request):
-		"""Sube o actualiza el avatar del usuario autenticado."""
-		user = request.user
-		if 'avatar' not in request.FILES:
-			return Response(
-				{"error": "No se proporcionó ningún archivo de imagen"},
-				status=status.HTTP_400_BAD_REQUEST
-			)
-		
-		# Eliminar avatar anterior si existe
-		if user.avatar:
-			user.avatar.delete(save=False)
-		
-		user.avatar = request.FILES['avatar']
-		user.save()
-		
-		serializer = self.get_serializer(user)
-		return Response(serializer.data)
+    @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
+    def upload_avatar(self, request):
+        """Sube o actualiza el avatar del usuario autenticado."""
+        user = request.user
+        if 'avatar' not in request.FILES:
+            return Response(
+                {"error": "No se proporcionó ningún archivo de imagen"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Eliminar avatar anterior si existe
+        if user.avatar:
+            user.avatar.delete(save=False)
+        
+        user.avatar = request.FILES['avatar']
+        user.save()
+        
+        serializer = self.get_serializer(user)
+        return Response(serializer.data)
 
-	@action(detail=False, methods=["delete"], permission_classes=[IsAuthenticated])
-	def delete_avatar(self, request):
-		"""Elimina el avatar del usuario autenticado."""
-		user = request.user
-		if user.avatar:
-			user.avatar.delete(save=True)
-			return Response({"message": "Avatar eliminado exitosamente"})
-		return Response(
-			{"error": "El usuario no tiene avatar"},
-			status=status.HTTP_404_NOT_FOUND
-		)
+    @action(detail=False, methods=["delete"], permission_classes=[IsAuthenticated])
+    def delete_avatar(self, request):
+        """Elimina el avatar del usuario autenticado."""
+        user = request.user
+        if user.avatar:
+            user.avatar.delete(save=True)
+            return Response({"message": "Avatar eliminado exitosamente"})
+        return Response(
+            {"error": "El usuario no tiene avatar"},
+            status=status.HTTP_404_NOT_FOUND
+        )
 
-	@action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
-	def assign_role(self, request, pk=None):
-		user = self.get_object()
-		role_id = request.data.get("role_id")
-		if not role_id:
-			return Response({"detail": "role_id es requerido"}, status=status.HTTP_400_BAD_REQUEST)
+    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    def assign_role(self, request, pk=None):
+        user = self.get_object()
+        role_id = request.data.get("role_id")
+        if not role_id:
+            return Response({"detail": "role_id es requerido"}, status=status.HTTP_400_BAD_REQUEST)
 
-		try:
-			role = Role.objects.get(pk=role_id)
-		except Role.DoesNotExist:
-			return Response({"detail": "Rol no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            role = Role.objects.get(pk=role_id)
+        except Role.DoesNotExist:
+            return Response({"detail": "Rol no encontrado"}, status=status.HTTP_404_NOT_FOUND)
 
-		UserRole.objects.get_or_create(usuario=user, rol=role)
-		return Response({"detail": "Rol asignado correctamente"})
+        UserRole.objects.get_or_create(usuario=user, rol=role)
+        return Response({"detail": "Rol asignado correctamente"})
 
-	@action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
-	def remove_role(self, request, pk=None):
-		user = self.get_object()
-		role_id = request.data.get("role_id")
-		if not role_id:
-			return Response({"detail": "role_id es requerido"}, status=status.HTTP_400_BAD_REQUEST)
+    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    def remove_role(self, request, pk=None):
+        user = self.get_object()
+        role_id = request.data.get("role_id")
+        if not role_id:
+            return Response({"detail": "role_id es requerido"}, status=status.HTTP_400_BAD_REQUEST)
 
-		deleted, _ = UserRole.objects.filter(usuario=user, rol_id=role_id).delete()
-		if not deleted:
-			return Response({"detail": "Relación no encontrada"}, status=status.HTTP_404_NOT_FOUND)
-		return Response({"detail": "Rol removido correctamente"})
+        deleted, _ = UserRole.objects.filter(usuario=user, rol_id=role_id).delete()
+        if not deleted:
+            return Response({"detail": "Relación no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"detail": "Rol removido correctamente"})
 
 
 class RoleViewSet(viewsets.ModelViewSet):
-	queryset = Role.objects.all().order_by("id")
-	serializer_class = RoleSerializer
-	permission_classes = [IsSuperAdmin]
+    queryset = Role.objects.all().order_by("id")
+    serializer_class = RoleSerializer
+    permission_classes = [IsSuperAdmin]
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
-
-

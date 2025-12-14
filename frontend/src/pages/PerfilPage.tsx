@@ -47,7 +47,9 @@ const PerfilPage: React.FC = () => {
 
   const cargarPerfilEmpleado = async () => {
     try {
+      console.log('Cargando perfil de empleado...');
       const perfil = await serviciosAPI.empleados.obtenerMiPerfil();
+      console.log('Perfil obtenido:', perfil);
       establecerPerfilEmpleado(perfil);
       establecerFormularioPerfil({
         nombres: perfil.nombres || '',
@@ -60,6 +62,8 @@ const PerfilPage: React.FC = () => {
       });
     } catch (error: any) {
       console.error('Error al cargar perfil de empleado:', error);
+      console.error('Response status:', error.response?.status);
+      console.error('Response data:', error.response?.data);
       
       // Si no existe perfil de empleado (404), inicializar con valores vacíos
       if (error.response?.status === 404) {

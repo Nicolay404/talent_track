@@ -1,7 +1,26 @@
+# =============================================================================
+# DEPENDENCIAS DEL PROYECTO TALENTTRACK
+# =============================================================================
+# Para instalar: pip install -r requirements.txt
+
+# Framework principal
 Django==5.1.4
 djangorestframework==3.15.2
+
+# Autenticación JWT (Semana 7)
 djangorestframework-simplejwt==5.3.1
+
+# CORS para comunicación frontend-backend (Semana 3)
 django-cors-headers==4.6.0
+
+# Base de datos PostgreSQL (Semana 6)
 psycopg2-binary==2.9.10
+
+# Variables de entorno (Semana 7 - Seguridad)
 python-dotenv==1.0.1
+
+# Manejo de imágenes (avatares)
 Pillow==11.0.0
+
+# Documentación de API - Swagger/OpenAPI (Semana 5)
+drf-spectacular==0.27.2

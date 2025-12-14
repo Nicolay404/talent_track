@@ -94,7 +94,7 @@ const PaginaEnDesarrollo: React.FC<{ nombre: string }> = ({ nombre }) => {
 
 // Componente Principal de Dashboard
 const DashboardPrincipal: React.FC = () => {
-  const { usuario } = useAuth();
+  const { usuario, cargando } = useAuth();
   const navegar = useNavigate();
   const [pestanaActiva, establecerPestanaActiva] = useState('dashboard');
 
@@ -103,11 +103,23 @@ const DashboardPrincipal: React.FC = () => {
     : null;
 
   useEffect(() => {
-    // Si no hay rol, redirigir al login
-    if (!rolUsuario) {
+    // Solo redirigir si ya terminó de cargar y no hay rol
+    if (!cargando && !rolUsuario) {
       navegar('/login');
     }
-  }, [rolUsuario, navegar]);
+  }, [rolUsuario, cargando, navegar]);
+
+  // Mostrar loading mientras se carga el usuario/rol
+  if (cargando || !rolUsuario) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-slate-50 dark:bg-slate-950">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
+          <p className="text-slate-500 dark:text-slate-400">Cargando dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   const manejarCambioPestana = (pestana: string) => {
     establecerPestanaActiva(pestana);

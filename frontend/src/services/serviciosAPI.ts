@@ -10,7 +10,11 @@ export const servicioUsuarios = {
 
   listarUsuarios: async (empresaId?: string): Promise<User[]> => {
     const params = empresaId ? { empresa_id: empresaId } : {};
-    const respuesta = await apiClient.get<User[]>('/api/users/users/', { params });
+    const respuesta = await apiClient.get('/api/users/users/', { params });
+    // La API puede devolver datos paginados o array directo
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -70,7 +74,11 @@ export const servicioUsuarios = {
 // ==================== SERVICIOS DE EMPRESAS ====================
 export const servicioEmpresas = {
   listarEmpresas: async (): Promise<Company[]> => {
-    const respuesta = await apiClient.get<Company[]>('/api/companies/empresas/');
+    const respuesta = await apiClient.get('/api/companies/empresas/');
+    // La API puede devolver datos paginados o array directo
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -94,7 +102,10 @@ export const servicioEmpresas = {
   },
 
   obtenerUsuariosEmpresa: async (empresaId: string): Promise<User[]> => {
-    const respuesta = await apiClient.get<User[]>(`/api/companies/empresas/${empresaId}/usuarios/`);
+    const respuesta = await apiClient.get(`/api/companies/empresas/${empresaId}/usuarios/`);
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -108,6 +119,9 @@ export const servicioEmpresas = {
 export const servicioEmpleados = {
   listarEmpleados: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/rrhh/empleados/');
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -129,9 +143,12 @@ export const servicioAsistencia = {
     fechaInicio?: string;
     fechaFin?: string;
   }): Promise<AttendanceRecord[]> => {
-    const respuesta = await apiClient.get<AttendanceRecord[]>('/api/rrhh/asistencia/', {
+    const respuesta = await apiClient.get('/api/rrhh/asistencia/', {
       params: filtros,
     });
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -160,9 +177,12 @@ export const servicioSolicitudes = {
     estado?: string;
     tipo?: string;
   }): Promise<LeaveRequest[]> => {
-    const respuesta = await apiClient.get<LeaveRequest[]>('/api/rrhh/solicitudes/', {
+    const respuesta = await apiClient.get('/api/rrhh/solicitudes/', {
       params: filtros,
     });
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -195,7 +215,10 @@ export const servicioTareas = {
     asignadoA?: string;
     estado?: string;
   }): Promise<Task[]> => {
-    const respuesta = await apiClient.get<Task[]>('/api/rrhh/tareas/', { params: filtros });
+    const respuesta = await apiClient.get('/api/rrhh/tareas/', { params: filtros });
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -229,7 +252,10 @@ export const servicioTareas = {
 export const servicioDocumentos = {
   listarDocumentos: async (categoria?: string): Promise<Document[]> => {
     const params = categoria ? { tipo: categoria } : {};
-    const respuesta = await apiClient.get<Document[]>('/api/rrhh/documentos/', { params });
+    const respuesta = await apiClient.get('/api/rrhh/documentos/', { params });
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 
@@ -285,6 +311,10 @@ export const servicioAuditoria = {
     fechaFin?: string;
   }): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/auditoria/', { params: filtros });
+    // La API puede devolver datos paginados o array directo
+    if (respuesta.data.results) {
+      return respuesta.data.results;
+    }
     return respuesta.data;
   },
 };

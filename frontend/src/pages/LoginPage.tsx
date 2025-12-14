@@ -16,24 +16,32 @@ const LoginPage: React.FC = () => {
   const { register, handleSubmit } = useForm<ValoresFormularioLogin>();
   const [error, establecerError] = useState<string | null>(null);
   const [cargando, establecerCargando] = useState(false);
+  const [loginExitoso, setLoginExitoso] = useState(false);
   const navegar = useNavigate();
-  const { iniciarSesion, usuario } = useAuth();
+  const { iniciarSesion, usuario, tokenAcceso } = useAuth();
+
+  // Efecto para redirigir cuando el usuario se carga después del login
+  React.useEffect(() => {
+    if (loginExitoso && usuario && tokenAcceso) {
+      const rolUsuario = usuario.roles?.[0]?.nombre
+        ? mapBackendRole(usuario.roles[0].nombre)
+        : null;
+      
+      const rutaDestino = rolUsuario ? DEFAULT_ROUTES[rolUsuario] : '/superadmin/dashboard';
+      navegar(rutaDestino, { replace: true });
+    }
+  }, [loginExitoso, usuario, tokenAcceso, navegar]);
 
   const alEnviar = async (valores: ValoresFormularioLogin) => {
     establecerError(null);
     establecerCargando(true);
     try {
       await iniciarSesion(valores.email, valores.password);
-      
-      // Redirigir según el rol del usuario
-      const rolUsuario = usuario?.roles?.[0]?.nombre
-        ? mapBackendRole(usuario.roles[0].nombre)
-        : null;
-      
-      const rutaDestino = rolUsuario ? DEFAULT_ROUTES[rolUsuario] : '/superadmin';
-      navegar(rutaDestino);
+      // Marcar login exitoso para que el useEffect maneje la redirección
+      setLoginExitoso(true);
     } catch (e) {
       establecerError('Credenciales inválidas o error en el servidor');
+      setLoginExitoso(false);
     } finally {
       establecerCargando(false);
     }

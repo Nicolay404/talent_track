@@ -25,9 +25,9 @@ class SolicitudPermisoAdmin(admin.ModelAdmin):
 
 @admin.register(Tarea)
 class TareaAdmin(admin.ModelAdmin):
-    list_display = ('title', 'assignedTo', 'priority', 'status', 'dueDate')
-    list_filter = ('priority', 'status')
-    search_fields = ('title', 'description')
+    list_display = ('titulo', 'asignado_a', 'prioridad', 'estado', 'fecha_vencimiento')
+    list_filter = ('prioridad', 'estado')
+    search_fields = ('titulo', 'descripcion')
 
 
 @admin.register(Documento)

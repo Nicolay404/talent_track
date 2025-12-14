@@ -1,3 +1,15 @@
+"""
+Vistas de la aplicación de RRHH.
+
+=== CONCEPTOS APLICADOS ===
+- Semana 5: API REST con Django REST Framework
+- Semana 6: ORM optimizado con select_related/prefetch_related
+- Semana 7: Permisos y autorización
+- Semana 10: Performance (queries optimizadas)
+- Semana 11: Clean Code (logging, documentación)
+"""
+import logging
+
 from rest_framework import viewsets, status, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -12,28 +24,47 @@ from .serializers import (
     SolicitudPermisoSerializer, TareaSerializer, DocumentoSerializer
 )
 
+# [CLEAN CODE - Semana 11] Logger profesional
+logger = logging.getLogger('apps.rrhh')
+
 
 class EmpleadoViewSet(viewsets.ModelViewSet):
-    """ViewSet para gestionar empleados."""
+    """
+    ViewSet para gestionar empleados.
     
-    queryset = Empleado.objects.all()
+    [PERFORMANCE - Semana 10] Queries optimizadas con select_related
+    para evitar el problema N+1.
+    """
+    # [PERFORMANCE] Optimización: traer usuario, empresa y puesto en la misma query
+    queryset = Empleado.objects.select_related(
+        'usuario',
+        'empresa', 
+        'puesto'
+    )
     serializer_class = EmpleadoSerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Filtrar empleados por empresa del usuario."""
+        """
+        Filtrar empleados por empresa del usuario.
+        
+        [SEGURIDAD - Semana 7] Multitenancy: cada empresa solo ve sus empleados
+        """
         user = self.request.user
         queryset = super().get_queryset()
         
         # Superadmins ven todos
         if user.roles.filter(nombre='superadmin').exists():
+            logger.debug(f"Superadmin {user.email} accediendo a todos los empleados")
             return queryset
         
         # Admin RRHH, Managers y otros roles solo ven empleados de su empresa
         if user.empresa_id:
+            logger.debug(f"Usuario {user.email} accediendo a empleados de empresa {user.empresa_id}")
             return queryset.filter(empresa_id=user.empresa_id)
         
         # Si no tiene empresa asignada, no puede ver empleados
+        logger.warning(f"Usuario {user.email} sin empresa, retornando queryset vacío")
         return queryset.none()
     
     @action(detail=False, methods=['get', 'patch', 'put'])

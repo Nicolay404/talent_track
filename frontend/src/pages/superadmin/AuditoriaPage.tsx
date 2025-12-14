@@ -27,9 +27,10 @@ const AuditoriaPage: React.FC = () => {
 
   const logsFiltrados = logs.filter(log => {
     const coincideBusqueda = log.accion?.toLowerCase().includes(busqueda.toLowerCase()) ||
-                             log.detalle?.toLowerCase().includes(busqueda.toLowerCase());
+                             log.entidad?.toLowerCase().includes(busqueda.toLowerCase()) ||
+                             (log.detalles && JSON.stringify(log.detalles).toLowerCase().includes(busqueda.toLowerCase()));
     const coincideAccion = filtroAccion === 'todas' || log.accion === filtroAccion;
-    const coincideUsuario = filtroUsuario === 'todos' || log.usuario === filtroUsuario;
+    const coincideUsuario = filtroUsuario === 'todos' || log.usuario_id === filtroUsuario;
     return coincideBusqueda && coincideAccion && coincideUsuario;
   });
 
@@ -66,10 +67,10 @@ const AuditoriaPage: React.FC = () => {
           { titulo: 'Total Registros', valor: logs.length, icono: Shield, color: 'from-blue-500 to-blue-600' },
           { titulo: 'Hoy', valor: logs.filter((l: any) => {
             const hoy = new Date().toDateString();
-            return new Date(l.fecha_hora).toDateString() === hoy;
+            return new Date(l.fecha).toDateString() === hoy;
           }).length, icono: CheckCircle, color: 'from-green-500 to-green-600' },
           { titulo: 'Alertas', valor: logs.filter((l: any) => l.accion?.includes('error') || l.accion?.includes('fallo')).length, icono: AlertTriangle, color: 'from-red-500 to-red-600' },
-          { titulo: 'Usuarios Únicos', valor: new Set(logs.map((l: any) => l.usuario)).size, icono: Eye, color: 'from-purple-500 to-purple-600' },
+          { titulo: 'Usuarios Únicos', valor: new Set(logs.map((l: any) => l.usuario_id)).size, icono: Eye, color: 'from-purple-500 to-purple-600' },
         ].map((stat, index) => {
           const Icono = stat.icono;
           return (
@@ -120,7 +121,7 @@ const AuditoriaPage: React.FC = () => {
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="todos">Todos los usuarios</option>
-              {Array.from(new Set(logs.map((l: any) => l.usuario))).map((usuario: any) => (
+              {Array.from(new Set(logs.map((l: any) => l.usuario_id))).filter(Boolean).map((usuario: any) => (
                 <option key={usuario} value={usuario}>{usuario}</option>
               ))}
             </select>
@@ -145,10 +146,10 @@ const AuditoriaPage: React.FC = () => {
               {logsFiltrados.map((log) => (
                 <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                   <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400">
-                    {new Date(log.fecha_hora).toLocaleString()}
+                    {new Date(log.fecha).toLocaleString()}
                   </td>
                   <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-white">
-                    {log.usuario || 'Sistema'}
+                    {log.usuario_id || 'Sistema'}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -157,10 +158,10 @@ const AuditoriaPage: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400 max-w-md truncate">
-                    {log.detalle || 'Sin detalles'}
+                    {log.entidad ? `${log.entidad} ${log.entidad_id || ''}` : (log.detalles ? JSON.stringify(log.detalles) : 'Sin detalles')}
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-500">
-                    {log.ip_address || 'N/A'}
+                    {log.ip || 'N/A'}
                   </td>
                 </tr>
               ))}

@@ -1,9 +1,23 @@
+"""
+Serializers de la aplicación de usuarios.
+
+=== CONCEPTOS APLICADOS ===
+- Semana 5: Serialización de datos para API REST
+- Semana 7: Validación de contraseñas seguras
+- Semana 11: Clean Code (validaciones, documentación)
+"""
+import logging
+
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import Role, UserRole
 
+# [CLEAN CODE - Semana 11] Logger profesional
+logger = logging.getLogger('apps.users')
 
 User = get_user_model()
 
@@ -22,6 +36,12 @@ class UserSummaryRoleSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    """
+    Serializer para el modelo User.
+    
+    [SEGURIDAD - Semana 7] Incluye validación de contraseña segura.
+    [CLEAN CODE - Semana 11] Campos bien documentados.
+    """
     roles = UserSummaryRoleSerializer(many=True, read_only=True)
     password = serializers.CharField(write_only=True, required=False, min_length=8)
     avatar = serializers.ImageField(required=False, allow_null=True)
@@ -62,35 +82,88 @@ class UserSerializer(serializers.ModelSerializer):
             "full_name",
         ]
     
+    def validate_password(self, value):
+        """
+        [SEGURIDAD - Semana 7] Validar fortaleza de contraseña.
+        
+        Usa los validadores de Django:
+        - Similitud con datos del usuario
+        - Longitud mínima (8 caracteres)
+        - Contraseñas comunes
+        - Solo números
+        """
+        try:
+            validate_password(value)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(list(e.messages))
+        return value
+    
+    def validate_email(self, value):
+        """
+        [SEGURIDAD - Semana 7] Validar email único y formato correcto.
+        """
+        # Normalizar email a minúsculas
+        value = value.lower().strip()
+        
+        # Verificar unicidad (excluyendo el usuario actual en update)
+        queryset = User.objects.filter(email=value)
+        if self.instance:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        
+        if queryset.exists():
+            raise serializers.ValidationError("Ya existe un usuario con este email.")
+        
+        return value
+    
     def get_first_name(self, obj):
         """Obtener nombres del empleado si existe."""
-        if hasattr(obj, 'empleado'):
-            return obj.empleado.nombres
+        try:
+            empleado = getattr(obj, 'empleado', None)
+            if empleado:
+                return empleado.nombres or ""
+        except Exception:
+            pass
         return ""
     
     def get_last_name(self, obj):
         """Obtener apellidos del empleado si existe."""
-        if hasattr(obj, 'empleado'):
-            return obj.empleado.apellidos
+        try:
+            empleado = getattr(obj, 'empleado', None)
+            if empleado:
+                return empleado.apellidos or ""
+        except Exception:
+            pass
         return ""
     
     def get_full_name(self, obj):
         """Obtener nombre completo del empleado si existe."""
-        if hasattr(obj, 'empleado'):
-            return f"{obj.empleado.nombres} {obj.empleado.apellidos}"
+        try:
+            empleado = getattr(obj, 'empleado', None)
+            if empleado:
+                nombres = empleado.nombres or ""
+                apellidos = empleado.apellidos or ""
+                full_name = f"{nombres} {apellidos}".strip()
+                if full_name:
+                    return full_name
+        except Exception:
+            pass
         return obj.username or obj.email
 
     def create(self, validated_data):
+        """Crear usuario con contraseña hasheada."""
         password = validated_data.pop("password")
         user = User.objects.create_user(password=password, **validated_data)
+        logger.info(f"Usuario creado: {user.email}")
         return user
 
     def update(self, instance, validated_data):
+        """Actualizar usuario, hasheando contraseña si se proporciona."""
         password = validated_data.pop("password", None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         if password:
             instance.set_password(password)
+            logger.info(f"Contraseña actualizada para: {instance.email}")
         instance.save()
         return instance
 

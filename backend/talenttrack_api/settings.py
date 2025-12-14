@@ -8,9 +8,15 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
+
+=== CONCEPTOS APLICADOS ===
+- Semana 7: Seguridad (variables de entorno, CORS, protección)
+- Semana 10: Performance (paginación, throttling)
+- Semana 11: Clean Code (configuración organizada)
 """
 
 import os
+import logging
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -20,16 +26,27 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
+# =============================================================================
+# CONFIGURACIÓN DE ENTORNO (Desarrollo vs Producción)
+# =============================================================================
+# Para usar en producción: Crear archivo .env con estas variables
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-e@xcxp4ug&834e^-3mgn=srzg3k(p^x_)py3yv*h-!++b5#4$3'
+# [SEGURIDAD - Semana 7] Secret key desde variable de entorno
+# En desarrollo usa una por defecto, en producción DEBE estar en .env
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-e@xcxp4ug&834e^-3mgn=srzg3k(p^x_)py3yv*h-!++b5#4$3'  # Solo desarrollo
+)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# [SEGURIDAD - Semana 7] Debug controlado por entorno
+# En producción: DEBUG=False en .env
+DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = []
+# [SEGURIDAD - Semana 7] Hosts permitidos
+# En producción: ALLOWED_HOSTS=tudominio.com,api.tudominio.com
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+if DEBUG:
+    ALLOWED_HOSTS += ['*']  # Solo para desarrollo
 
 
 # Application definition
@@ -46,6 +63,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'corsheaders',
+    'drf_spectacular',  # [SEMANA 5] Documentación API Swagger/OpenAPI
 
     # Local apps
     'apps.core',
@@ -158,6 +176,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # DRF & JWT
+# [PERFORMANCE - Semana 10] Configuración optimizada con paginación y throttling
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
@@ -166,7 +185,81 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    # [PERFORMANCE - Semana 10] Paginación global
+    # Evita cargar 50,000 registros en memoria
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,  # 20 registros por página por defecto
+    
+    # [SEGURIDAD - Semana 7] Rate Limiting / Throttling
+    # Previene ataques de fuerza bruta y DDoS
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '100/hour',      # Usuarios no autenticados: 100 req/hora
+        'user': '1000/hour',     # Usuarios autenticados: 1000 req/hora
+    },
+    
+    # [CLEAN CODE - Semana 11] Formato de fechas consistente
+    'DATETIME_FORMAT': '%Y-%m-%d %H:%M:%S',
+    'DATE_FORMAT': '%Y-%m-%d',
+    
+    # [SEMANA 5] Esquema para documentación OpenAPI
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
+
+
+# =============================================================================
+# DOCUMENTACIÓN API - SWAGGER/OPENAPI (Semana 5)
+# =============================================================================
+# Accede a la documentación en: /api/docs/
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'TalentTrack API',
+    'DESCRIPTION': '''
+## Sistema de Gestión de Talento Humano
+
+API REST para la gestión integral de recursos humanos, incluyendo:
+
+- 👥 **Usuarios y Roles**: Autenticación JWT, gestión de permisos
+- 🏢 **Empresas**: Multitenancy, gestión de organizaciones
+- 👔 **Empleados**: CRUD completo, perfiles
+- ⏰ **Asistencia**: Registro de entrada/salida
+- 📋 **Solicitudes**: Permisos, vacaciones
+- ✅ **Tareas**: Asignación y seguimiento
+- 📄 **Documentos**: Gestión documental
+
+### Autenticación
+Usa JWT Bearer tokens. Obtén tu token en `/api/auth/login/`.
+
+### Roles disponibles
+- `superadmin`: Acceso total al sistema
+- `admin_rrhh`: Gestión de RRHH por empresa
+- `manager`: Gestión de equipos
+- `empleado`: Acceso básico
+- `auditor`: Solo lectura
+
+---
+*Proyecto desarrollado aplicando conceptos de Ingeniería Web*
+    ''',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+    'TAGS': [
+        {'name': 'Autenticación', 'description': 'Login, refresh token'},
+        {'name': 'Usuarios', 'description': 'Gestión de usuarios del sistema'},
+        {'name': 'Roles', 'description': 'Gestión de roles y permisos'},
+        {'name': 'Empresas', 'description': 'Gestión de empresas (multitenancy)'},
+        {'name': 'Empleados', 'description': 'Gestión de empleados'},
+        {'name': 'Asistencia', 'description': 'Registros de asistencia'},
+        {'name': 'Solicitudes', 'description': 'Permisos y vacaciones'},
+        {'name': 'Tareas', 'description': 'Gestión de tareas'},
+        {'name': 'Documentos', 'description': 'Gestión documental'},
+        {'name': 'Auditoría', 'description': 'Logs de auditoría'},
+    ],
+}
+
 
 from datetime import timedelta
 
@@ -180,8 +273,19 @@ SIMPLE_JWT = {
 
 
 # CORS (ajusta dominios en producción)
+# [SEGURIDAD - Semana 7] Configuración CORS segura
 
-CORS_ALLOW_ALL_ORIGINS = True
+# En desarrollo: permitir todos los orígenes
+# En producción: especificar dominios exactos en CORS_ALLOWED_ORIGINS_ENV
+if DEBUG:
+    CORS_ALLOW_ALL_ORIGINS = True
+else:
+    CORS_ALLOW_ALL_ORIGINS = False
+    CORS_ALLOWED_ORIGINS = os.environ.get(
+        'CORS_ALLOWED_ORIGINS',
+        'https://tudominio.com,https://app.tudominio.com'
+    ).split(',')
+
 CORS_ALLOW_HEADERS = [
     'accept',
     'accept-encoding',
@@ -194,3 +298,68 @@ CORS_ALLOW_HEADERS = [
     'x-requested-with',
     'x-active-role',  # Header personalizado para el rol activo
 ]
+
+
+# =============================================================================
+# LOGGING (Clean Code - Semana 11)
+# =============================================================================
+# Sistema de logging profesional en lugar de print()
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '[{levelname}] {asctime} {module} {message}',
+            'style': '{',
+        },
+        'simple': {
+            'format': '[{levelname}] {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+        'file': {
+            'level': 'WARNING',
+            'class': 'logging.FileHandler',
+            'filename': BASE_DIR / 'logs' / 'django.log',
+            'formatter': 'verbose',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'apps': {  # Logger para tus apps
+            'handlers': ['console', 'file'] if not DEBUG else ['console'],
+            'level': 'DEBUG' if DEBUG else 'INFO',
+            'propagate': False,
+        },
+    },
+}
+
+
+# =============================================================================
+# CONFIGURACIÓN DE SEGURIDAD ADICIONAL (Semana 7)
+# =============================================================================
+
+if not DEBUG:
+    # Seguridad en producción
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_HSTS_SECONDS = 31536000  # 1 año
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True

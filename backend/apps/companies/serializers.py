@@ -38,14 +38,14 @@ class EmpresaSerializer(serializers.ModelSerializer):
         """Contar admins de RRHH de la empresa."""
         from apps.users.models import Role
         return obj.usuarios.filter(
-            user_roles__rol__nombre=Role.ROLE_ADMIN_RRHH
+            usuario_roles__rol__nombre=Role.ROLE_ADMIN_RRHH
         ).distinct().count()
     
     def get_auditorsCount(self, obj):
         """Contar auditores de la empresa."""
         from apps.users.models import Role
         return obj.usuarios.filter(
-            user_roles__rol__nombre=Role.ROLE_AUDITOR
+            usuario_roles__rol__nombre=Role.ROLE_AUDITOR
         ).distinct().count()
 
 

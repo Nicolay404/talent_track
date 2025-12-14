@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import Empleado, RegistroAsistencia, SolicitudPermiso, Tarea, Documento
 from apps.users.serializers import UserSerializer
+from apps.users.models import User
 from apps.companies.serializers import EmpresaSerializer, PuestoSerializer
 
 
@@ -66,18 +67,80 @@ class SolicitudPermisoSerializer(serializers.ModelSerializer):
 
 
 class TareaSerializer(serializers.ModelSerializer):
-    assignedTo_data = UserSerializer(source='assignedTo', read_only=True)
-    createdBy_data = UserSerializer(source='createdBy', read_only=True)
+    """
+    Serializer para el modelo Tarea.
+    
+    [CLEAN CODE - Semana 11] 
+    Mantiene compatibilidad con el frontend (nombres en inglés)
+    mientras el modelo usa español internamente.
+    """
+    # Campos de lectura con datos expandidos
+    asignado_a_data = UserSerializer(source='asignado_a', read_only=True)
+    creado_por_data = UserSerializer(source='creado_por', read_only=True)
     empresa_data = EmpresaSerializer(source='empresa', read_only=True)
+    
+    # [COMPATIBILIDAD] Alias para mantener compatibilidad con frontend
+    # Estos campos mapean los nombres en inglés a los campos en español
+    title = serializers.CharField(source='titulo')
+    description = serializers.CharField(source='descripcion', required=False, allow_blank=True, allow_null=True)
+    assignedTo = serializers.PrimaryKeyRelatedField(
+        source='asignado_a', 
+        queryset=User.objects.all(),
+        required=False,
+        allow_null=True
+    )
+    createdBy = serializers.PrimaryKeyRelatedField(source='creado_por', read_only=True)
+    priority = serializers.CharField(source='prioridad')
+    status = serializers.CharField(source='estado')
+    dueDate = serializers.DateField(source='fecha_vencimiento')
+    createdAt = serializers.DateTimeField(source='creado_el', read_only=True)
+    updatedAt = serializers.DateTimeField(source='actualizado_el', read_only=True)
+    
+    # También exponer campos en español para futuro uso
+    assignedTo_data = UserSerializer(source='asignado_a', read_only=True)
+    createdBy_data = UserSerializer(source='creado_por', read_only=True)
     
     class Meta:
         model = Tarea
         fields = [
-            'id', 'empresa', 'empresa_data', 'title', 'description',
-            'assignedTo', 'assignedTo_data', 'createdBy', 'createdBy_data',
-            'priority', 'status', 'dueDate', 'createdAt', 'updatedAt'
+            'id', 'empresa', 'empresa_data', 
+            # Campos compatibles con frontend (inglés)
+            'title', 'description', 'assignedTo', 'assignedTo_data',
+            'createdBy', 'createdBy_data', 'priority', 'status', 
+            'dueDate', 'createdAt', 'updatedAt',
+            # Campos en español (para futuro)
+            'asignado_a_data', 'creado_por_data'
         ]
         read_only_fields = ['id', 'createdBy', 'createdAt', 'updatedAt']
+    
+    def validate_priority(self, value):
+        """Validar que la prioridad sea válida."""
+        # Mapear valores en inglés a español si es necesario
+        mapeo = {'Low': 'baja', 'Medium': 'media', 'High': 'alta'}
+        if value in mapeo:
+            return mapeo[value]
+        if value in ['baja', 'media', 'alta']:
+            return value
+        raise serializers.ValidationError(
+            f"Prioridad inválida. Usa: baja, media, alta (o Low, Medium, High)"
+        )
+    
+    def validate_status(self, value):
+        """Validar que el estado sea válido."""
+        # Mapear valores en inglés a español si es necesario
+        mapeo = {
+            'Pending': 'pendiente',
+            'In Progress': 'en_progreso',
+            'Completed': 'completada',
+            'Cancelled': 'cancelada'
+        }
+        if value in mapeo:
+            return mapeo[value]
+        if value in ['pendiente', 'en_progreso', 'completada', 'cancelada']:
+            return value
+        raise serializers.ValidationError(
+            f"Estado inválido. Usa: pendiente, en_progreso, completada, cancelada"
+        )
 
 
 class DocumentoSerializer(serializers.ModelSerializer):
