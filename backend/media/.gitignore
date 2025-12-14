@@ -1,0 +1,4 @@
+# Ignorar todos los archivos en media excepto la estructura de carpetas
+*
+!.gitignore
+!*/

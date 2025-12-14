@@ -1,0 +1,227 @@
+import React, { useState, useEffect } from 'react';
+import { Users, Mail, Phone, Calendar, TrendingUp, Award, Search, Filter } from 'lucide-react';
+import Card from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { serviciosAPI } from '../../services/serviciosAPI';
+import { User, KPI } from '../../types';
+
+const EquipoPage: React.FC = () => {
+  const [miembrosEquipo, establecerMiembrosEquipo] = useState<User[]>([]);
+  const [miembrosFiltrados, establecerMiembrosFiltrados] = useState<User[]>([]);
+  const [busqueda, establecerBusqueda] = useState('');
+  const [cargando, establecerCargando] = useState(true);
+  const [miembroSeleccionado, establecerMiembroSeleccionado] = useState<User | null>(null);
+
+  useEffect(() => {
+    cargarMiembrosEquipo();
+  }, []);
+
+  useEffect(() => {
+    filtrarMiembros();
+  }, [miembrosEquipo, busqueda]);
+
+  const cargarMiembrosEquipo = async () => {
+    try {
+      establecerCargando(true);
+      // TODO: Cuando tengamos endpoint de equipo, usar serviciosAPI.equipo.listarMiembros()
+      const datos = await serviciosAPI.usuarios.listarUsuarios();
+      // Filtrar solo empleados activos (simulando equipo del manager)
+      const equipo = datos.filter(u => u.is_active && u.roles.some(r => r.nombre === 'empleado'));
+      establecerMiembrosEquipo(equipo);
+    } catch (error) {
+      console.error('Error al cargar miembros del equipo:', error);
+    } finally {
+      establecerCargando(false);
+    }
+  };
+
+  const filtrarMiembros = () => {
+    if (!busqueda) {
+      establecerMiembrosFiltrados(miembrosEquipo);
+      return;
+    }
+
+    const terminoBusqueda = busqueda.toLowerCase();
+    const resultado = miembrosEquipo.filter(
+      (miembro) =>
+        miembro.username?.toLowerCase().includes(terminoBusqueda) ||
+        miembro.email?.toLowerCase().includes(terminoBusqueda) ||
+        miembro.first_name?.toLowerCase().includes(terminoBusqueda) ||
+        miembro.last_name?.toLowerCase().includes(terminoBusqueda)
+    );
+    establecerMiembrosFiltrados(resultado);
+  };
+
+  const calcularEstadisticas = () => {
+    return {
+      totalMiembros: miembrosEquipo.length,
+      activos: miembrosEquipo.filter(m => m.is_active).length,
+      rendimientoPromedio: 87, // TODO: Calcular desde KPIs reales
+    };
+  };
+
+  const estadisticas = calcularEstadisticas();
+
+  if (cargando) {
+    return (
+      <div className="animate-fade-in flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
+          <p className="text-slate-500 dark:text-slate-400">Cargando equipo...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-fade-in space-y-6">
+      {/* Encabezado */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Mi Equipo</h2>
+          <p className="text-slate-500 dark:text-slate-400">
+            Gestión y seguimiento de tu equipo de trabajo
+          </p>
+        </div>
+      </div>
+
+      {/* Estadísticas del Equipo */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-blue-100 text-sm mb-1">Total Miembros</p>
+              <h3 className="text-3xl font-bold">{estadisticas.totalMiembros}</h3>
+            </div>
+            <div className="p-3 bg-white/20 rounded-lg">
+              <Users size={24} />
+            </div>
+          </div>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-none">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-green-100 text-sm mb-1">Activos</p>
+              <h3 className="text-3xl font-bold">{estadisticas.activos}</h3>
+            </div>
+            <div className="p-3 bg-white/20 rounded-lg">
+              <TrendingUp size={24} />
+            </div>
+          </div>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white border-none">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-purple-100 text-sm mb-1">Rendimiento Promedio</p>
+              <h3 className="text-3xl font-bold">{estadisticas.rendimientoPromedio}%</h3>
+            </div>
+            <div className="p-3 bg-white/20 rounded-lg">
+              <Award size={24} />
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Barra de búsqueda */}
+      <Card>
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
+            <input
+              type="text"
+              placeholder="Buscar miembro del equipo..."
+              className="w-full pl-10 pr-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+              value={busqueda}
+              onChange={(e) => establecerBusqueda(e.target.value)}
+            />
+          </div>
+        </div>
+      </Card>
+
+      {/* Grid de Miembros del Equipo */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {miembrosFiltrados.map((miembro) => (
+          <Card key={miembro.id} className="hover:shadow-lg transition-shadow">
+            <div className="flex flex-col items-center text-center">
+              {/* Avatar */}
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-2xl font-bold mb-4">
+                {miembro.first_name?.charAt(0) || miembro.username?.charAt(0) || 'U'}
+              </div>
+
+              {/* Información */}
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">
+                {miembro.first_name && miembro.last_name
+                  ? `${miembro.first_name} ${miembro.last_name}`
+                  : miembro.username}
+              </h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                {miembro.position || 'Empleado'}
+              </p>
+
+              {/* Estado */}
+              <span
+                className={`px-3 py-1 text-xs rounded-full mb-4 ${
+                  miembro.is_active
+                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                    : 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400'
+                }`}
+              >
+                {miembro.is_active ? 'Activo' : 'Inactivo'}
+              </span>
+
+              {/* Contacto */}
+              <div className="w-full space-y-2 mb-4">
+                {miembro.email && (
+                  <div className="flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                    <Mail size={14} />
+                    <span className="truncate">{miembro.email}</span>
+                  </div>
+                )}
+                {miembro.telefono && (
+                  <div className="flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                    <Phone size={14} />
+                    <span>{miembro.telefono}</span>
+                  </div>
+                )}
+                {miembro.fecha_contratacion && (
+                  <div className="flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                    <Calendar size={14} />
+                    <span>
+                      Desde {new Date(miembro.fecha_contratacion).toLocaleDateString('es-EC', { 
+                        month: 'short', 
+                        year: 'numeric' 
+                      })}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Botón de Acción */}
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => establecerMiembroSeleccionado(miembro)}
+              >
+                Ver Detalles
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {miembrosFiltrados.length === 0 && (
+        <Card>
+          <div className="text-center py-12">
+            <Users size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
+            <p className="text-slate-400">No se encontraron miembros del equipo</p>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default EquipoPage;

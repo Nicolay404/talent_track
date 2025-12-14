@@ -1,0 +1,305 @@
+import apiClient from './apiClient';
+import { User, Company, AttendanceRecord, LeaveRequest, Task, Document, DashboardStats, KPI } from '../types';
+
+// ==================== SERVICIOS DE USUARIOS ====================
+export const servicioUsuarios = {
+  obtenerUsuarioActual: async (): Promise<User> => {
+    const respuesta = await apiClient.get<User>('/api/users/users/me/');
+    return respuesta.data;
+  },
+
+  listarUsuarios: async (empresaId?: string): Promise<User[]> => {
+    const params = empresaId ? { empresa_id: empresaId } : {};
+    const respuesta = await apiClient.get<User[]>('/api/users/users/', { params });
+    return respuesta.data;
+  },
+
+  obtenerUsuario: async (id: string): Promise<User> => {
+    const respuesta = await apiClient.get<User>(`/api/users/users/${id}/`);
+    return respuesta.data;
+  },
+
+  crearUsuario: async (datos: Partial<User>): Promise<User> => {
+    const respuesta = await apiClient.post<User>('/api/users/users/', datos);
+    return respuesta.data;
+  },
+
+  actualizarUsuario: async (id: string, datos: Partial<User>): Promise<User> => {
+    const respuesta = await apiClient.patch<User>(`/api/users/users/${id}/`, datos);
+    return respuesta.data;
+  },
+
+  eliminarUsuario: async (id: string): Promise<void> => {
+    await apiClient.delete(`/api/users/users/${id}/`);
+  },
+
+  asignarRol: async (usuarioId: string, rolId: number): Promise<void> => {
+    await apiClient.post(`/api/users/users/${usuarioId}/assign_role/`, { role_id: rolId });
+  },
+
+  subirAvatar: async (archivo: File): Promise<User> => {
+    const formData = new FormData();
+    formData.append('avatar', archivo);
+    const respuesta = await apiClient.post<User>('/api/users/users/upload_avatar/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return respuesta.data;
+  },
+
+  eliminarAvatar: async (): Promise<void> => {
+    await apiClient.delete('/api/users/users/delete_avatar/');
+  },
+
+  actualizarPerfil: async (datos: Partial<User>): Promise<User> => {
+    const respuesta = await apiClient.patch<User>('/api/users/users/update_profile/', datos);
+    return respuesta.data;
+  },
+
+  listarRoles: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/users/roles/');
+    return respuesta.data;
+  },
+
+  removerRol: async (usuarioId: string, rolId: number): Promise<void> => {
+    await apiClient.post(`/api/users/users/${usuarioId}/remove_role/`, { role_id: rolId });
+  },
+};
+
+// ==================== SERVICIOS DE EMPRESAS ====================
+export const servicioEmpresas = {
+  listarEmpresas: async (): Promise<Company[]> => {
+    const respuesta = await apiClient.get<Company[]>('/api/companies/empresas/');
+    return respuesta.data;
+  },
+
+  obtenerEmpresa: async (id: string): Promise<Company> => {
+    const respuesta = await apiClient.get<Company>(`/api/companies/empresas/${id}/`);
+    return respuesta.data;
+  },
+
+  crearEmpresa: async (datos: Partial<Company> & { admin_rrhh?: { email: string; password: string; username?: string } }): Promise<Company> => {
+    const respuesta = await apiClient.post<Company>('/api/companies/empresas/', datos);
+    return respuesta.data;
+  },
+
+  actualizarEmpresa: async (id: string, datos: Partial<Company>): Promise<Company> => {
+    const respuesta = await apiClient.patch<Company>(`/api/companies/empresas/${id}/`, datos);
+    return respuesta.data;
+  },
+
+  eliminarEmpresa: async (id: string): Promise<void> => {
+    await apiClient.delete(`/api/companies/empresas/${id}/`);
+  },
+
+  obtenerUsuariosEmpresa: async (empresaId: string): Promise<User[]> => {
+    const respuesta = await apiClient.get<User[]>(`/api/companies/empresas/${empresaId}/usuarios/`);
+    return respuesta.data;
+  },
+
+  crearAdminEmpresa: async (empresaId: string, datos: { email: string; password: string; username?: string }): Promise<{ detail: string; user_id: string }> => {
+    const respuesta = await apiClient.post(`/api/companies/empresas/${empresaId}/crear_admin_empresa/`, datos);
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE EMPLEADOS ====================
+export const servicioEmpleados = {
+  listarEmpleados: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/rrhh/empleados/');
+    return respuesta.data;
+  },
+
+  obtenerMiPerfil: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/rrhh/empleados/mi_perfil/');
+    return respuesta.data;
+  },
+
+  actualizarMiPerfil: async (datos: any): Promise<any> => {
+    const respuesta = await apiClient.patch('/api/rrhh/empleados/mi_perfil/', datos);
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE ASISTENCIA ====================
+export const servicioAsistencia = {
+  listarRegistros: async (filtros?: {
+    usuarioId?: string;
+    fechaInicio?: string;
+    fechaFin?: string;
+  }): Promise<AttendanceRecord[]> => {
+    const respuesta = await apiClient.get<AttendanceRecord[]>('/api/rrhh/asistencia/', {
+      params: filtros,
+    });
+    return respuesta.data;
+  },
+
+  obtenerRegistro: async (id: string): Promise<AttendanceRecord> => {
+    const respuesta = await apiClient.get<AttendanceRecord>(`/api/rrhh/asistencia/${id}/`);
+    return respuesta.data;
+  },
+
+  registrarEntrada: async (datos: { location?: string }): Promise<AttendanceRecord> => {
+    const respuesta = await apiClient.post<AttendanceRecord>('/api/rrhh/asistencia/registrar_entrada/', datos);
+    return respuesta.data;
+  },
+
+  registrarSalida: async (registroId: string): Promise<AttendanceRecord> => {
+    const respuesta = await apiClient.post<AttendanceRecord>(
+      `/api/rrhh/asistencia/registrar_salida/`
+    );
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE SOLICITUDES ====================
+export const servicioSolicitudes = {
+  listarSolicitudes: async (filtros?: {
+    usuarioId?: string;
+    estado?: string;
+    tipo?: string;
+  }): Promise<LeaveRequest[]> => {
+    const respuesta = await apiClient.get<LeaveRequest[]>('/api/rrhh/solicitudes/', {
+      params: filtros,
+    });
+    return respuesta.data;
+  },
+
+  obtenerSolicitud: async (id: string): Promise<LeaveRequest> => {
+    const respuesta = await apiClient.get<LeaveRequest>(`/api/rrhh/solicitudes/${id}/`);
+    return respuesta.data;
+  },
+
+  crearSolicitud: async (datos: Partial<LeaveRequest>): Promise<LeaveRequest> => {
+    const respuesta = await apiClient.post<LeaveRequest>('/api/rrhh/solicitudes/', datos);
+    return respuesta.data;
+  },
+
+  aprobarSolicitud: async (id: string): Promise<LeaveRequest> => {
+    const respuesta = await apiClient.post<LeaveRequest>(`/api/rrhh/solicitudes/${id}/aprobar/`);
+    return respuesta.data;
+  },
+
+  rechazarSolicitud: async (id: string, razon: string): Promise<LeaveRequest> => {
+    const respuesta = await apiClient.post<LeaveRequest>(`/api/rrhh/solicitudes/${id}/rechazar/`, {
+      razon,
+    });
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE TAREAS ====================
+export const servicioTareas = {
+  listarTareas: async (filtros?: {
+    asignadoA?: string;
+    estado?: string;
+  }): Promise<Task[]> => {
+    const respuesta = await apiClient.get<Task[]>('/api/rrhh/tareas/', { params: filtros });
+    return respuesta.data;
+  },
+
+  obtenerTarea: async (id: string): Promise<Task> => {
+    const respuesta = await apiClient.get<Task>(`/api/rrhh/tareas/${id}/`);
+    return respuesta.data;
+  },
+
+  crearTarea: async (datos: Partial<Task>): Promise<Task> => {
+    const respuesta = await apiClient.post<Task>('/api/rrhh/tareas/', datos);
+    return respuesta.data;
+  },
+
+  actualizarTarea: async (id: string, datos: Partial<Task>): Promise<Task> => {
+    const respuesta = await apiClient.patch<Task>(`/api/rrhh/tareas/${id}/`, datos);
+    return respuesta.data;
+  },
+
+  completarTarea: async (id: string): Promise<Task> => {
+    const respuesta = await apiClient.post<Task>(`/api/rrhh/tareas/${id}/completar/`);
+    return respuesta.data;
+  },
+
+  iniciarTarea: async (id: string): Promise<Task> => {
+    const respuesta = await apiClient.post<Task>(`/api/rrhh/tareas/${id}/iniciar/`);
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE DOCUMENTOS ====================
+export const servicioDocumentos = {
+  listarDocumentos: async (categoria?: string): Promise<Document[]> => {
+    const params = categoria ? { tipo: categoria } : {};
+    const respuesta = await apiClient.get<Document[]>('/api/rrhh/documentos/', { params });
+    return respuesta.data;
+  },
+
+  obtenerDocumento: async (id: string): Promise<Document> => {
+    const respuesta = await apiClient.get<Document>(`/api/rrhh/documentos/${id}/`);
+    return respuesta.data;
+  },
+
+  subirDocumento: async (formData: FormData): Promise<Document> => {
+    const respuesta = await apiClient.post<Document>('/api/rrhh/documentos/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return respuesta.data;
+  },
+
+  descargarDocumento: async (id: number): Promise<Blob> => {
+    const respuesta = await apiClient.get(`/api/rrhh/documentos/${id}/descargar/`, {
+      responseType: 'blob',
+    });
+    return respuesta.data;
+  },
+
+  eliminarDocumento: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/rrhh/documentos/${id}/`);
+  },
+};
+
+// ==================== SERVICIOS DE DASHBOARD ====================
+export const servicioDashboard = {
+  obtenerEstadisticas: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/companies/dashboard/estadisticas/');
+    return respuesta.data;
+  },
+
+  obtenerKPIs: async (usuarioId?: string, departamentoId?: string): Promise<KPI[]> => {
+    const params: any = {};
+    if (usuarioId) params.usuario_id = usuarioId;
+    if (departamentoId) params.departamento_id = departamentoId;
+
+    const respuesta = await apiClient.get<KPI[]>('/api/performance/kpis/', { params });
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE AUDITORÍA ====================
+export const servicioAuditoria = {
+  obtenerLogs: async (filtros?: {
+    usuarioId?: string;
+    accion?: string;
+    fechaInicio?: string;
+    fechaFin?: string;
+  }): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/auditoria/', { params: filtros });
+    return respuesta.data;
+  },
+};
+
+// ==================== EXPORTAR TODO ====================
+export const serviciosAPI = {
+  usuarios: servicioUsuarios,
+  empresas: servicioEmpresas,
+  empleados: servicioEmpleados,
+  asistencia: servicioAsistencia,
+  solicitudes: servicioSolicitudes,
+  tareas: servicioTareas,
+  documentos: servicioDocumentos,
+  dashboard: servicioDashboard,
+  auditoria: servicioAuditoria,
+};
+
+export default serviciosAPI;

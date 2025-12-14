@@ -1,0 +1,284 @@
+import React, { useState, useEffect } from 'react';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import LoginPage from './pages/LoginPage';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './hooks/useAuth';
+import { DashboardShell } from './components/layout/DashboardShell';
+import { mapBackendRole, DEFAULT_ROUTES, UserRole } from './constants/roles';
+
+// Páginas SuperAdmin
+import DashboardSuperAdmin from './pages/superadmin/DashboardSuperAdmin';
+import EmpresasPage from './pages/superadmin/EmpresasPage';
+import ConfiguracionPage from './pages/superadmin/ConfiguracionPage';
+import AuditoriaPage from './pages/superadmin/AuditoriaPage';
+
+// Páginas HR Admin
+import DashboardRRHH from './pages/rrhh/DashboardPage';
+import EmpleadosPage from './pages/rrhh/EmpleadosPage';
+import AsistenciaPage from './pages/rrhh/AsistenciaPage';
+import SolicitudesPage from './pages/rrhh/SolicitudesPage';
+import OnboardingPage from './pages/rrhh/OnboardingPage';
+import OrganigramaPage from './pages/rrhh/OrganigramaPage';
+import DesempenoRRHH from './pages/rrhh/DesempenoPage';
+import DocumentosRRHH from './pages/rrhh/DocumentosPage';
+import ReportesPage from './pages/rrhh/ReportesPage';
+
+// Páginas Manager
+import DashboardManager from './pages/manager/DashboardPage';
+import EquipoPage from './pages/manager/EquipoPage';
+import TareasPage from './pages/manager/TareasPage';
+import AprobacionesPage from './pages/manager/AprobacionesPage';
+import DesempenoManager from './pages/manager/DesempenoPage';
+import DocumentosManager from './pages/manager/DocumentosPage';
+
+// Páginas Employee
+import DashboardEmpleado from './pages/empleado/DashboardPage';
+import MiAsistenciaPage from './pages/empleado/MiAsistenciaPage';
+import MisSolicitudesPage from './pages/empleado/MisSolicitudesPage';
+import MisTareasPage from './pages/empleado/MisTareasPage';
+import DesempenoEmpleado from './pages/empleado/DesempenoPage';
+import DocumentosEmpleado from './pages/empleado/DocumentosPage';
+
+// Páginas Auditor
+import DashboardAuditor from './pages/auditor/DashboardPage';
+import LogsPage from './pages/auditor/LogsPage';
+import ReportesSistemaPage from './pages/auditor/ReportesSistemaPage';
+import DocumentosAuditor from './pages/auditor/DocumentosPage';
+
+// Páginas compartidas
+import PerfilPage from './pages/PerfilPage';
+import PersonalPage from './pages/PersonalPage';
+
+// Componente de Ruta Protegida
+const RutaProtegida: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { tokenAcceso, usuario, cargando } = useAuth();
+  
+  // Si está cargando la información del usuario, mostrar loading
+  if (cargando) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
+          <p className="text-slate-500 dark:text-slate-400">Cargando...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  // Si no hay token, redirigir al login
+  if (!tokenAcceso) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  return children;
+};
+
+// Componente para páginas en desarrollo
+const PaginaEnDesarrollo: React.FC<{ nombre: string }> = ({ nombre }) => {
+  return (
+    <div className="animate-fade-in flex items-center justify-center h-96">
+      <div className="text-center max-w-md">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 mb-4">
+          <span className="text-3xl">🚧</span>
+        </div>
+        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">
+          {nombre}
+        </h3>
+        <p className="text-slate-500 dark:text-slate-400">
+          Esta funcionalidad estará disponible próximamente
+        </p>
+      </div>
+    </div>
+  );
+};
+
+// Componente Principal de Dashboard
+const DashboardPrincipal: React.FC = () => {
+  const { usuario } = useAuth();
+  const navegar = useNavigate();
+  const [pestanaActiva, establecerPestanaActiva] = useState('dashboard');
+
+  const rolUsuario = usuario?.roles?.[0]?.nombre
+    ? mapBackendRole(usuario.roles[0].nombre)
+    : null;
+
+  useEffect(() => {
+    // Si no hay rol, redirigir al login
+    if (!rolUsuario) {
+      navegar('/login');
+    }
+  }, [rolUsuario, navegar]);
+
+  const manejarCambioPestana = (pestana: string) => {
+    establecerPestanaActiva(pestana);
+    
+    // Navegar a la ruta correspondiente según el rol
+    switch (rolUsuario) {
+      case UserRole.SUPER_ADMIN:
+        if (pestana === 'dashboard') navegar('/superadmin');
+        else if (pestana === 'companies') navegar('/superadmin/empresas');
+        else if (pestana === 'system-config') navegar('/superadmin/configuracion');
+        else if (pestana === 'audit') navegar('/superadmin/auditoria');
+        else if (pestana === 'personal') navegar('/superadmin/personal');
+        else if (pestana === 'profile') navegar('/perfil');
+        break;
+        
+      case UserRole.HR_ADMIN:
+        if (pestana === 'dashboard') navegar('/rrhh');
+        else if (pestana === 'employees') navegar('/rrhh/empleados');
+        else if (pestana === 'onboarding') navegar('/rrhh/onboarding');
+        else if (pestana === 'organization') navegar('/rrhh/organigrama');
+        else if (pestana === 'attendance') navegar('/rrhh/asistencia');
+        else if (pestana === 'requests') navegar('/rrhh/solicitudes');
+        else if (pestana === 'performance') navegar('/rrhh/desempeno');
+        else if (pestana === 'documents') navegar('/rrhh/documentos');
+        else if (pestana === 'reports') navegar('/rrhh/reportes');
+        else if (pestana === 'profile') navegar('/perfil');
+        break;
+        
+      case UserRole.MANAGER:
+        if (pestana === 'dashboard') navegar('/manager');
+        else if (pestana === 'team') navegar('/manager/equipo');
+        else if (pestana === 'tasks') navegar('/manager/tareas');
+        else if (pestana === 'approvals') navegar('/manager/aprobaciones');
+        else if (pestana === 'performance') navegar('/manager/desempeno');
+        else if (pestana === 'documents') navegar('/manager/documentos');
+        else if (pestana === 'profile') navegar('/perfil');
+        break;
+        
+      case UserRole.EMPLOYEE:
+        if (pestana === 'dashboard') navegar('/empleado');
+        else if (pestana === 'attendance') navegar('/empleado/asistencia');
+        else if (pestana === 'requests') navegar('/empleado/solicitudes');
+        else if (pestana === 'tasks') navegar('/empleado/tareas');
+        else if (pestana === 'performance') navegar('/empleado/desempeno');
+        else if (pestana === 'documents') navegar('/empleado/documentos');
+        else if (pestana === 'profile') navegar('/perfil');
+        break;
+        
+      case UserRole.AUDITOR:
+        if (pestana === 'dashboard') navegar('/auditor');
+        else if (pestana === 'logs') navegar('/auditor/logs');
+        else if (pestana === 'reports') navegar('/auditor/reportes');
+        else if (pestana === 'documents') navegar('/auditor/documentos');
+        else if (pestana === 'profile') navegar('/perfil');
+        break;
+    }
+  };
+
+  return (
+    <DashboardShell
+      pestanaActiva={pestanaActiva}
+      alCambiarPestana={manejarCambioPestana}
+    >
+      <Routes>
+        {/* Rutas SuperAdmin */}
+        {rolUsuario === UserRole.SUPER_ADMIN && (
+          <>
+            <Route path="/superadmin" element={<DashboardSuperAdmin />} />
+            <Route path="/superadmin/empresas" element={<EmpresasPage />} />
+            <Route path="/superadmin/configuracion" element={<ConfiguracionPage />} />
+            <Route path="/superadmin/auditoria" element={<AuditoriaPage />} />
+            <Route path="/superadmin/personal" element={<PersonalPage />} />
+          </>
+        )}
+
+        {/* Rutas HR Admin */}
+        {rolUsuario === UserRole.HR_ADMIN && (
+          <>
+            <Route path="/rrhh" element={<DashboardRRHH />} />
+            <Route path="/rrhh/empleados" element={<EmpleadosPage />} />
+            <Route path="/rrhh/onboarding" element={<OnboardingPage />} />
+            <Route path="/rrhh/organigrama" element={<OrganigramaPage />} />
+            <Route path="/rrhh/asistencia" element={<AsistenciaPage />} />
+            <Route path="/rrhh/solicitudes" element={<SolicitudesPage />} />
+            <Route path="/rrhh/desempeno" element={<DesempenoRRHH />} />
+            <Route path="/rrhh/documentos" element={<DocumentosRRHH />} />
+            <Route path="/rrhh/reportes" element={<ReportesPage />} />
+          </>
+        )}
+
+        {/* Rutas Manager */}
+        {rolUsuario === UserRole.MANAGER && (
+          <>
+            <Route path="/manager" element={<DashboardManager />} />
+            <Route path="/manager/equipo" element={<EquipoPage />} />
+            <Route path="/manager/tareas" element={<TareasPage />} />
+            <Route path="/manager/aprobaciones" element={<AprobacionesPage />} />
+            <Route path="/manager/desempeno" element={<DesempenoManager />} />
+            <Route path="/manager/documentos" element={<DocumentosManager />} />
+          </>
+        )}
+
+        {/* Rutas Employee */}
+        {rolUsuario === UserRole.EMPLOYEE && (
+          <>
+            <Route path="/empleado" element={<DashboardEmpleado />} />
+            <Route path="/empleado/asistencia" element={<MiAsistenciaPage />} />
+            <Route path="/empleado/solicitudes" element={<MisSolicitudesPage />} />
+            <Route path="/empleado/tareas" element={<MisTareasPage />} />
+            <Route path="/empleado/desempeno" element={<DesempenoEmpleado />} />
+            <Route path="/empleado/documentos" element={<DocumentosEmpleado />} />
+          </>
+        )}
+
+        {/* Rutas Auditor */}
+        {rolUsuario === UserRole.AUDITOR && (
+          <>
+            <Route path="/auditor" element={<DashboardAuditor />} />
+            <Route path="/auditor/logs" element={<LogsPage />} />
+            <Route path="/auditor/reportes" element={<ReportesSistemaPage />} />
+            <Route path="/auditor/documentos" element={<DocumentosAuditor />} />
+          </>
+        )}
+
+        {/* Ruta de Perfil (común para todos) */}
+        <Route path="/perfil" element={<PerfilPage />} />
+        
+        {/* Redireccionar a la ruta por defecto del rol */}
+        <Route path="*" element={<Navigate to={rolUsuario ? DEFAULT_ROUTES[rolUsuario] : '/login'} replace />} />
+      </Routes>
+    </DashboardShell>
+  );
+};
+
+// Rutas Principales de la Aplicación
+const RutasAplicacion: React.FC = () => {
+  const { tokenAcceso, usuario } = useAuth();
+
+  // Determinar ruta inicial basada en el rol
+  const obtenerRutaInicial = () => {
+    if (!tokenAcceso || !usuario) return '/login';
+    
+    const rolUsuario = usuario.roles?.[0]?.nombre
+      ? mapBackendRole(usuario.roles[0].nombre)
+      : null;
+    
+    return rolUsuario ? DEFAULT_ROUTES[rolUsuario] : '/login';
+  };
+
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/*"
+        element={
+          <RutaProtegida>
+            <DashboardPrincipal />
+          </RutaProtegida>
+        }
+      />
+      <Route path="/" element={<Navigate to={obtenerRutaInicial()} replace />} />
+    </Routes>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <RutasAplicacion />
+    </AuthProvider>
+  );
+};
+
+export default App;

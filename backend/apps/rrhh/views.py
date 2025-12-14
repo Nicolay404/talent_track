@@ -1,0 +1,411 @@
+from rest_framework import viewsets, status, serializers
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from django.utils import timezone
+from django.db.models import Q
+from datetime import datetime, date
+
+from .models import Empleado, RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from .serializers import (
+    EmpleadoSerializer, RegistroAsistenciaSerializer, 
+    SolicitudPermisoSerializer, TareaSerializer, DocumentoSerializer
+)
+
+
+class EmpleadoViewSet(viewsets.ModelViewSet):
+    """ViewSet para gestionar empleados."""
+    
+    queryset = Empleado.objects.all()
+    serializer_class = EmpleadoSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        """Filtrar empleados por empresa del usuario."""
+        user = self.request.user
+        queryset = super().get_queryset()
+        
+        # Superadmins ven todos
+        if user.roles.filter(nombre='superadmin').exists():
+            return queryset
+        
+        # Admin RRHH, Managers y otros roles solo ven empleados de su empresa
+        if user.empresa_id:
+            return queryset.filter(empresa_id=user.empresa_id)
+        
+        # Si no tiene empresa asignada, no puede ver empleados
+        return queryset.none()
+    
+    @action(detail=False, methods=['get', 'patch', 'put'])
+    def mi_perfil(self, request):
+        """Obtener o actualizar el perfil del empleado actual."""
+        user = request.user
+        
+        # Buscar empleado asociado
+        try:
+            empleado = Empleado.objects.get(usuario=user)
+        except Empleado.DoesNotExist:
+            return Response(
+                {'error': 'No existe perfil de empleado para este usuario'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        if request.method == 'GET':
+            serializer = self.get_serializer(empleado)
+            return Response(serializer.data)
+        
+        # PUT o PATCH - actualizar perfil
+        partial = request.method == 'PATCH'
+        serializer = self.get_serializer(empleado, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        
+        return Response(serializer.data)
+
+
+class RegistroAsistenciaViewSet(viewsets.ModelViewSet):
+    """ViewSet para gestionar registros de asistencia."""
+    
+    queryset = RegistroAsistencia.objects.all()
+    serializer_class = RegistroAsistenciaSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        """Filtrar registros por usuario y empresa."""
+        user = self.request.user
+        queryset = super().get_queryset()
+        
+        # Filtros de query params
+        usuario_id = self.request.query_params.get('usuarioId')
+        fecha_inicio = self.request.query_params.get('fecha_inicio')
+        fecha_fin = self.request.query_params.get('fecha_fin')
+        
+        # Superadmins ven todos
+        if user.roles.filter(nombre='superadmin').exists():
+            pass
+        # Admin RRHH y managers ven de su empresa
+        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+            if hasattr(user, 'empresa') and user.empresa:
+                queryset = queryset.filter(empleado__empresa=user.empresa)
+        # Empleados solo ven los suyos
+        elif hasattr(user, 'empleado'):
+            queryset = queryset.filter(empleado=user.empleado)
+        else:
+            return queryset.none()
+        
+        # Aplicar filtros adicionales
+        if usuario_id:
+            queryset = queryset.filter(empleado__usuario_id=usuario_id)
+        
+        if fecha_inicio:
+            queryset = queryset.filter(fecha__gte=fecha_inicio)
+        
+        if fecha_fin:
+            queryset = queryset.filter(fecha__lte=fecha_fin)
+        
+        return queryset.select_related('empleado', 'empleado__usuario')
+    
+    @action(detail=False, methods=['post'])
+    def registrar_entrada(self, request):
+        """Registrar entrada del empleado."""
+        user = request.user
+        
+        if not hasattr(user, 'empleado'):
+            return Response(
+                {'error': 'Usuario no tiene empleado asociado'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        hoy = date.today()
+        
+        # Verificar si ya tiene registro hoy
+        registro_existente = RegistroAsistencia.objects.filter(
+            empleado=user.empleado,
+            fecha=hoy
+        ).first()
+        
+        if registro_existente:
+            return Response(
+                {'error': 'Ya existe un registro de asistencia para hoy'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Crear registro
+        registro = RegistroAsistencia.objects.create(
+            empleado=user.empleado,
+            fecha=hoy,
+            hora_entrada=timezone.now().time()
+        )
+        
+        serializer = self.get_serializer(registro)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+    @action(detail=False, methods=['post'])
+    def registrar_salida(self, request):
+        """Registrar salida del empleado."""
+        user = request.user
+        
+        if not hasattr(user, 'empleado'):
+            return Response(
+                {'error': 'Usuario no tiene empleado asociado'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        hoy = date.today()
+        
+        # Buscar registro de hoy
+        registro = RegistroAsistencia.objects.filter(
+            empleado=user.empleado,
+            fecha=hoy
+        ).first()
+        
+        if not registro:
+            return Response(
+                {'error': 'No existe registro de entrada para hoy'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        if registro.hora_salida:
+            return Response(
+                {'error': 'Ya se registró la salida para hoy'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Actualizar hora de salida
+        registro.hora_salida = timezone.now().time()
+        registro.save()
+        
+        serializer = self.get_serializer(registro)
+        return Response(serializer.data)
+
+
+class SolicitudPermisoViewSet(viewsets.ModelViewSet):
+    """ViewSet para gestionar solicitudes de permisos."""
+    
+    queryset = SolicitudPermiso.objects.all()
+    serializer_class = SolicitudPermisoSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        """Filtrar solicitudes por usuario y empresa."""
+        user = self.request.user
+        queryset = super().get_queryset()
+        
+        # Filtros de query params
+        estado = self.request.query_params.get('estado')
+        tipo = self.request.query_params.get('tipo')
+        
+        # Superadmins ven todos
+        if user.roles.filter(nombre='superadmin').exists():
+            pass
+        # Admin RRHH y managers ven de su empresa
+        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+            if hasattr(user, 'empresa') and user.empresa:
+                queryset = queryset.filter(empleado__empresa=user.empresa)
+        # Empleados solo ven los suyos
+        elif hasattr(user, 'empleado'):
+            queryset = queryset.filter(empleado=user.empleado)
+        else:
+            return queryset.none()
+        
+        # Aplicar filtros adicionales
+        if estado:
+            queryset = queryset.filter(estado=estado)
+        
+        if tipo:
+            queryset = queryset.filter(tipo_solicitud=tipo)
+        
+        return queryset.select_related('empleado', 'empleado__usuario', 'aprobado_por')
+    
+    def perform_create(self, serializer):
+        """Asociar solicitud al empleado del usuario."""
+        user = self.request.user
+        
+        if not hasattr(user, 'empleado'):
+            raise serializers.ValidationError('Usuario no tiene empleado asociado')
+        
+        serializer.save(empleado=user.empleado)
+    
+    @action(detail=True, methods=['post'])
+    def aprobar(self, request, pk=None):
+        """Aprobar una solicitud de permiso."""
+        solicitud = self.get_object()
+        user = request.user
+        
+        # Verificar permisos
+        if not user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'superadmin']).exists():
+            return Response(
+                {'error': 'No tiene permisos para aprobar solicitudes'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        if solicitud.estado != 'pendiente':
+            return Response(
+                {'error': f'La solicitud ya está {solicitud.estado}'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Aprobar
+        solicitud.estado = 'aprobado'
+        solicitud.aprobado_por = user
+        solicitud.fecha_respuesta = timezone.now()
+        solicitud.save()
+        
+        serializer = self.get_serializer(solicitud)
+        return Response(serializer.data)
+    
+    @action(detail=True, methods=['post'])
+    def rechazar(self, request, pk=None):
+        """Rechazar una solicitud de permiso."""
+        solicitud = self.get_object()
+        user = request.user
+        
+        # Verificar permisos
+        if not user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'superadmin']).exists():
+            return Response(
+                {'error': 'No tiene permisos para rechazar solicitudes'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        if solicitud.estado != 'pendiente':
+            return Response(
+                {'error': f'La solicitud ya está {solicitud.estado}'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Rechazar
+        solicitud.estado = 'rechazado'
+        solicitud.aprobado_por = user
+        solicitud.fecha_respuesta = timezone.now()
+        solicitud.save()
+        
+        serializer = self.get_serializer(solicitud)
+        return Response(serializer.data)
+
+
+class TareaViewSet(viewsets.ModelViewSet):
+    """ViewSet para gestionar tareas."""
+    
+    queryset = Tarea.objects.all()
+    serializer_class = TareaSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        """Filtrar tareas por usuario y empresa."""
+        user = self.request.user
+        queryset = super().get_queryset()
+        
+        # Filtros de query params
+        estado = self.request.query_params.get('estado')
+        prioridad = self.request.query_params.get('prioridad')
+        asignado_a = self.request.query_params.get('asignadoA')
+        
+        # Superadmins ven todos
+        if user.roles.filter(nombre='superadmin').exists():
+            pass
+        # Admin RRHH y managers ven de su empresa
+        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+            if hasattr(user, 'empresa') and user.empresa:
+                queryset = queryset.filter(empresa=user.empresa)
+        # Empleados solo ven asignadas a ellos o creadas por ellos
+        else:
+            queryset = queryset.filter(
+                Q(assignedTo=user) | Q(createdBy=user)
+            )
+        
+        # Aplicar filtros adicionales
+        if estado:
+            queryset = queryset.filter(status=estado)
+        
+        if prioridad:
+            queryset = queryset.filter(priority=prioridad)
+        
+        if asignado_a:
+            queryset = queryset.filter(assignedTo_id=asignado_a)
+        
+        return queryset.select_related('assignedTo', 'createdBy', 'empresa')
+    
+    def perform_create(self, serializer):
+        """Asociar tarea al usuario creador y su empresa."""
+        user = self.request.user
+        empresa = user.empresa if hasattr(user, 'empresa') else None
+        serializer.save(createdBy=user, empresa=empresa)
+    
+    @action(detail=True, methods=['post'])
+    def completar(self, request, pk=None):
+        """Marcar tarea como completada."""
+        tarea = self.get_object()
+        
+        if tarea.status == 'Completed':
+            return Response(
+                {'error': 'La tarea ya está completada'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        tarea.status = 'Completed'
+        tarea.save()
+        
+        serializer = self.get_serializer(tarea)
+        return Response(serializer.data)
+    
+    @action(detail=True, methods=['post'])
+    def iniciar(self, request, pk=None):
+        """Marcar tarea como en progreso."""
+        tarea = self.get_object()
+        
+        if tarea.status != 'Pending':
+            return Response(
+                {'error': f'La tarea ya está en estado {tarea.status}'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        tarea.status = 'In Progress'
+        tarea.save()
+        
+        serializer = self.get_serializer(tarea)
+        return Response(serializer.data)
+
+
+class DocumentoViewSet(viewsets.ModelViewSet):
+    """ViewSet para gestionar documentos."""
+    
+    queryset = Documento.objects.all()
+    serializer_class = DocumentoSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        """Filtrar documentos por usuario y empresa."""
+        user = self.request.user
+        queryset = super().get_queryset()
+        
+        # Filtros de query params
+        tipo = self.request.query_params.get('tipo')
+        empleado_id = self.request.query_params.get('empleadoId')
+        
+        # Superadmins ven todos
+        if user.roles.filter(nombre='superadmin').exists():
+            pass
+        # Admin RRHH y managers ven de su empresa
+        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+            if hasattr(user, 'empresa') and user.empresa:
+                queryset = queryset.filter(empresa=user.empresa)
+        # Empleados solo ven los suyos
+        elif hasattr(user, 'empleado'):
+            queryset = queryset.filter(empleado=user.empleado)
+        else:
+            return queryset.none()
+        
+        # Aplicar filtros adicionales
+        if tipo:
+            queryset = queryset.filter(tipo=tipo)
+        
+        if empleado_id:
+            queryset = queryset.filter(empleado_id=empleado_id)
+        
+        return queryset.select_related('empleado', 'empresa', 'subido_por')
+    
+    def perform_create(self, serializer):
+        """Asociar documento al usuario que lo sube y su empresa."""
+        user = self.request.user
+        empresa = user.empresa if hasattr(user, 'empresa') else None
+        serializer.save(subido_por=user, empresa=empresa)

@@ -1,0 +1,258 @@
+// Tipos de roles de usuario
+export enum UserRole {
+  SUPER_ADMIN = 'superadmin',
+  HR_ADMIN = 'admin_rrhh',
+  MANAGER = 'manager',
+  EMPLOYEE = 'empleado',
+  AUDITOR = 'auditor',
+}
+
+// Estados de solicitudes
+export enum RequestStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
+// Estados de asistencia
+export enum AttendanceStatus {
+  ON_TIME = 'ON_TIME',
+  LATE = 'LATE',
+  ABSENT = 'ABSENT',
+  HALF_DAY = 'HALF_DAY',
+}
+
+// Estados de usuario
+export type UserStatus = 'Active' | 'Onboarding' | 'Suspended' | 'Terminated';
+
+// Interfaz para usuario
+export interface User {
+  id: string;
+  email: string;
+  username?: string;
+  first_name?: string;
+  last_name?: string;
+  full_name?: string;
+  telefono?: string;
+  direccion?: string;
+  fecha_nacimiento?: string;
+  fecha_contratacion?: string;
+  salario?: number;
+  empresa?: string | null;
+  empleado_id?: string | null;
+  avatar?: string;
+  position?: string;
+  department?: string;
+  managerId?: string;
+  status?: UserStatus;
+  phone?: string;
+  location?: string;
+  joinDate?: string;
+  roles: UserRoleInfo[];
+  mfa_habilitado?: boolean;
+  estado?: string;
+  ultimo_acceso?: string;
+  creado_el?: string;
+  is_active?: boolean;
+  is_staff?: boolean;
+}
+
+// Información de rol de usuario
+export interface UserRoleInfo {
+  id: number;
+  nombre: string;
+  empresa?: string | null;
+}
+
+// Empresa
+export interface Company {
+  id: string;
+  name: string;
+  razon_social?: string;
+  nombre_comercial?: string;
+  logo?: string;
+  logo_url?: string;
+  employeesCount?: number;
+  adminsCount?: number;
+  auditorsCount?: number;
+  ruc?: string;
+  pais?: string;
+  moneda?: string;
+  direccion?: string;
+  telefono?: string;
+  email?: string;
+  estado?: string;
+  creada_el?: string;
+  configuracion?: Record<string, any>;
+}
+
+// Registro de asistencia
+export interface AttendanceRecord {
+  id: string;
+  user: string;
+  userId?: string;
+  userName?: string;
+  fecha: string;
+  date?: string;
+  hora_entrada: string;
+  checkIn?: string | null;
+  hora_salida?: string | null;
+  checkOut?: string | null;
+  status?: AttendanceStatus;
+  location?: string;
+  notes?: string;
+}
+
+// Solicitud de permiso/vacaciones
+export interface LeaveRequest {
+  id: string;
+  user: string;
+  userId?: string;
+  userName?: string;
+  tipo_solicitud?: string;
+  type?: 'Vacation' | 'Sick' | 'Personal' | 'Other';
+  fecha_solicitud: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  startDate?: string;
+  endDate?: string;
+  dias_solicitados?: number;
+  estado?: 'pendiente' | 'aprobado' | 'rechazado';
+  status?: RequestStatus;
+  razon?: string;
+  reason?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  rejectionReason?: string;
+}
+
+// KPI - Indicador de desempeño
+export interface KPI {
+  id: string;
+  title: string;
+  target: number;
+  current: number;
+  unit: string;
+  status: 'Green' | 'Yellow' | 'Red';
+  period?: string;
+  userId?: string;
+  departmentId?: string;
+}
+
+// Notificación
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  time: string;
+  read: boolean;
+  type: 'info' | 'alert' | 'success' | 'warning';
+  userId: string;
+}
+
+// Tarea
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  assignedTo: string;
+  assignedToName?: string;
+  assignedBy?: string;
+  dueDate: string;
+  status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled';
+  priority: 'Low' | 'Medium' | 'High';
+  createdAt?: string;
+  completedAt?: string;
+}
+
+// Documento
+export interface Document {
+  id: string;
+  title: string;
+  category: 'Policy' | 'Contract' | 'Manual' | 'Legal' | 'Other';
+  uploadDate: string;
+  size: string;
+  uploadedBy?: string;
+  url?: string;
+  description?: string;
+}
+
+// Configuración del sistema
+export interface SystemSetting {
+  id: string;
+  key: string;
+  value: string;
+  description?: string;
+  category?: string;
+}
+
+// Sesión de auditoría
+export interface AuditLog {
+  id: string;
+  userId: string;
+  userName?: string;
+  action: string;
+  entity: string;
+  entityId?: string;
+  timestamp: string;
+  ipAddress?: string;
+  details?: Record<string, any>;
+}
+
+// Evaluación de desempeño
+export interface PerformanceReview {
+  id: string;
+  employeeId: string;
+  employeeName?: string;
+  reviewerId: string;
+  reviewerName?: string;
+  period: string;
+  score: number;
+  feedback: string;
+  status: 'Draft' | 'Submitted' | 'Approved';
+  createdAt: string;
+  updatedAt?: string;
+}
+
+// Proceso de onboarding
+export interface OnboardingProcess {
+  id: string;
+  employeeId: string;
+  employeeName?: string;
+  startDate: string;
+  expectedEndDate: string;
+  status: 'Not Started' | 'In Progress' | 'Completed';
+  progress: number;
+  tasks: OnboardingTask[];
+}
+
+// Tarea de onboarding
+export interface OnboardingTask {
+  id: string;
+  title: string;
+  description: string;
+  completed: boolean;
+  completedAt?: string;
+  order: number;
+}
+
+// Estadísticas del dashboard
+export interface DashboardStats {
+  totalEmployees: number;
+  attendanceRate: number;
+  pendingRequests: number;
+  turnoverRate: number;
+  trends?: {
+    employees?: number;
+    attendance?: number;
+    requests?: number;
+    turnover?: number;
+  };
+}
+
+// Datos de gráficos
+export interface ChartData {
+  name: string;
+  value: number;
+  [key: string]: string | number;
+}

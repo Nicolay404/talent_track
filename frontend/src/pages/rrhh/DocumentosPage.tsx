@@ -1,0 +1,239 @@
+import React, { useState, useEffect } from 'react';
+import { FileText, Upload, Download, Eye, Trash2, Search, Filter } from 'lucide-react';
+import Card from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { serviciosAPI } from '../../services/serviciosAPI';
+
+const DocumentosPage: React.FC = () => {
+  const [documentos, setDocumentos] = useState<any[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [busqueda, setBusqueda] = useState('');
+  const [tipoFiltro, setTipoFiltro] = useState('todos');
+  const [mostrarModalSubida, setMostrarModalSubida] = useState(false);
+
+  useEffect(() => {
+    cargarDocumentos();
+  }, []);
+
+  const cargarDocumentos = async () => {
+    try {
+      const docs = await serviciosAPI.documentos.listarDocumentos();
+      setDocumentos(docs);
+    } catch (error) {
+      console.error('Error al cargar documentos:', error);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const handleSubirDocumento = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    
+    try {
+      await serviciosAPI.documentos.subirDocumento(formData);
+      setMostrarModalSubida(false);
+      cargarDocumentos();
+    } catch (error) {
+      console.error('Error al subir documento:', error);
+      alert('Error al subir el documento');
+    }
+  };
+
+  const handleDescargar = async (id: number, nombre: string) => {
+    try {
+      const blob = await serviciosAPI.documentos.descargarDocumento(id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombre;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Error al descargar documento:', error);
+      alert('Error al descargar el documento');
+    }
+  };
+
+  const handleEliminar = async (id: number) => {
+    if (!confirm('¿Estás seguro de eliminar este documento?')) return;
+    
+    try {
+      await serviciosAPI.documentos.eliminarDocumento(id);
+      cargarDocumentos();
+    } catch (error) {
+      console.error('Error al eliminar documento:', error);
+      alert('Error al eliminar el documento');
+    }
+  };
+
+  const documentosFiltrados = documentos.filter(doc => {
+    const coincideBusqueda = doc.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
+                             doc.descripcion?.toLowerCase().includes(busqueda.toLowerCase());
+    const coincideTipo = tipoFiltro === 'todos' || doc.tipo_documento === tipoFiltro;
+    return coincideBusqueda && coincideTipo;
+  });
+
+  if (cargando) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-fade-in space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Gestión de Documentos</h2>
+          <p className="text-slate-500 dark:text-slate-400">Administra todos los documentos del sistema</p>
+        </div>
+        <Button onClick={() => setMostrarModalSubida(true)}>
+          <Upload size={20} className="mr-2" />
+          Subir Documento
+        </Button>
+      </div>
+
+      {/* Filtros y búsqueda */}
+      <Card>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
+            <input
+              type="text"
+              placeholder="Buscar documentos..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+            />
+          </div>
+          <div className="relative">
+            <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
+            <select
+              value={tipoFiltro}
+              onChange={(e) => setTipoFiltro(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+            >
+              <option value="todos">Todos los tipos</option>
+              <option value="contrato">Contratos</option>
+              <option value="nomina">Nóminas</option>
+              <option value="evaluacion">Evaluaciones</option>
+              <option value="certificado">Certificados</option>
+              <option value="otro">Otros</option>
+            </select>
+          </div>
+        </div>
+      </Card>
+
+      {/* Lista de documentos */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {documentosFiltrados.map((doc) => (
+          <Card key={doc.id} className="hover:shadow-lg transition-shadow">
+            <div className="flex items-start justify-between mb-4">
+              <div className="p-3 rounded-lg bg-gradient-to-br from-brand-500 to-brand-600">
+                <FileText size={24} className="text-white" />
+              </div>
+              <span className="px-2 py-1 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                {doc.tipo_documento}
+              </span>
+            </div>
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-2 truncate">{doc.nombre}</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4 line-clamp-2">
+              {doc.descripcion || 'Sin descripción'}
+            </p>
+            <div className="flex items-center justify-between text-xs text-slate-400 mb-4">
+              <span>Subido: {new Date(doc.fecha_subida).toLocaleDateString()}</span>
+              <span>{(doc.tamano / 1024).toFixed(2)} KB</span>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => handleDescargar(doc.id, doc.nombre)}>
+                <Download size={16} className="mr-1" />
+                Descargar
+              </Button>
+              <Button size="sm" variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => handleEliminar(doc.id)}>
+                <Trash2 size={16} />
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {documentosFiltrados.length === 0 && (
+        <div className="text-center py-12">
+          <FileText size={48} className="mx-auto text-slate-300 dark:text-slate-700 mb-4" />
+          <p className="text-slate-500 dark:text-slate-400">No se encontraron documentos</p>
+        </div>
+      )}
+
+      {/* Modal de subida */}
+      {mostrarModalSubida && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <Card className="max-w-md w-full">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">Subir Documento</h3>
+            <form onSubmit={handleSubirDocumento} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Nombre del documento
+                </label>
+                <input
+                  type="text"
+                  name="nombre"
+                  required
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Tipo de documento
+                </label>
+                <select
+                  name="tipo_documento"
+                  required
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                >
+                  <option value="contrato">Contrato</option>
+                  <option value="nomina">Nómina</option>
+                  <option value="evaluacion">Evaluación</option>
+                  <option value="certificado">Certificado</option>
+                  <option value="otro">Otro</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Descripción (opcional)
+                </label>
+                <textarea
+                  name="descripcion"
+                  rows={3}
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Archivo
+                </label>
+                <input
+                  type="file"
+                  name="archivo"
+                  required
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button type="button" variant="outline" onClick={() => setMostrarModalSubida(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit">Subir</Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default DocumentosPage;
