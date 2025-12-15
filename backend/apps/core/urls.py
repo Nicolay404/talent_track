@@ -1,0 +1,34 @@
+"""
+URLs para el módulo core extendido.
+"""
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+
+from .views_extended import (
+    ConfiguracionSistemaViewSet,
+    PlantillaEmailViewSet,
+    TextoLegalViewSet,
+    AlertaCriticaViewSet,
+    ConfiguracionAlertaViewSet,
+    BannerMantenimientoViewSet,
+    NotificacionMasivaViewSet,
+    SesionActivaViewSet,
+    MetricaUsoViewSet,
+    ReportesGlobalesViewSet,
+)
+
+router = DefaultRouter()
+router.register(r'configuracion', ConfiguracionSistemaViewSet, basename='configuracion')
+router.register(r'plantillas-email', PlantillaEmailViewSet, basename='plantilla-email')
+router.register(r'textos-legales', TextoLegalViewSet, basename='texto-legal')
+router.register(r'alertas', AlertaCriticaViewSet, basename='alerta')
+router.register(r'config-alertas', ConfiguracionAlertaViewSet, basename='config-alerta')
+router.register(r'banners', BannerMantenimientoViewSet, basename='banner')
+router.register(r'notificaciones-masivas', NotificacionMasivaViewSet, basename='notificacion-masiva')
+router.register(r'sesiones', SesionActivaViewSet, basename='sesion')
+router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
+router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
+
+urlpatterns = [
+    path('', include(router.urls)),
+]

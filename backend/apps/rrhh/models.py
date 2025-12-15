@@ -164,7 +164,7 @@ class Tarea(models.Model):
         db_column='empresa_id'
     )
     # [CLEAN CODE] Campos renombrados a español
-    titulo = models.CharField(max_length=255, db_column='titulo')
+    titulo = models.CharField(max_length=255, default='Sin título', db_column='titulo')
     descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
     asignado_a = models.ForeignKey(
         'users.User',
@@ -176,7 +176,9 @@ class Tarea(models.Model):
     )
     creado_por = models.ForeignKey(
         'users.User',
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='tareas_creadas',
         db_column='creado_por_id'
     )
@@ -192,7 +194,7 @@ class Tarea(models.Model):
         default=ESTADO_PENDIENTE, 
         db_column='estado'
     )
-    fecha_vencimiento = models.DateField(db_column='fecha_vencimiento')
+    fecha_vencimiento = models.DateField(null=True, blank=True, db_column='fecha_vencimiento')
     creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
     actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
     
@@ -288,3 +290,11 @@ class Documento(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+# Importar modelos extendidos para que estén disponibles
+from .models_extended import (
+    TipoAusencia, CalendarioLaboral, FeriadoInstitucional,
+    DefinicionKPI, KPIEmpleado, PlantillaContrato, Contrato,
+    ValidacionFichaje, IntegracionAPI
+)

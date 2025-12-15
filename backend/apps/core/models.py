@@ -25,3 +25,10 @@ class LogAuditoria(models.Model):
 	def __str__(self):
 		return f"{self.fecha} - {self.accion} ({self.entidad})"
 
+
+# Importar modelos extendidos para que estén disponibles
+from .models_extended import (
+    ConfiguracionSistema, PlantillaEmail, TextoLegal,
+    AlertaCritica, ConfiguracionAlerta, BannerMantenimiento,
+    NotificacionMasiva, SesionActiva, MetricaUso
+)

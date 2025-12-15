@@ -1,0 +1,635 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  BarChart3, Plus, Edit, Trash2, Target, 
+  TrendingUp, TrendingDown, Users, Calendar,
+  Activity, Award, Search, Filter
+} from 'lucide-react';
+import Card from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
+import { serviciosExtendidos } from '../../services/serviciosExtendidos';
+import apiClient from '../../services/apiClient';
+
+interface DefinicionKPI {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  tipo: string;
+  unidad_medida: string;
+  meta_minima: number;
+  meta_optima: number;
+  meta_excelente: number;
+  frecuencia: string;
+  activo: boolean;
+  empresa: string;
+}
+
+interface KPIEmpleado {
+  id: string;
+  definicion_kpi: DefinicionKPI;
+  empleado: {
+    id: string;
+    nombre_completo: string;
+    cargo?: string;
+  };
+  periodo_inicio: string;
+  periodo_fin: string;
+  valor_actual: number;
+  progreso: number;
+  estado: string;
+}
+
+const KPIsPage: React.FC = () => {
+  const [tab, setTab] = useState<'definiciones' | 'asignaciones'>('definiciones');
+  const [definiciones, setDefiniciones] = useState<DefinicionKPI[]>([]);
+  const [kpisEmpleados, setKpisEmpleados] = useState<KPIEmpleado[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [modalDefinicion, setModalDefinicion] = useState(false);
+  const [modalAsignacion, setModalAsignacion] = useState(false);
+  const [definicionActual, setDefinicionActual] = useState<Partial<DefinicionKPI>>({});
+  const [asignacionActual, setAsignacionActual] = useState<any>({});
+  const [editando, setEditando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('todos');
+
+  useEffect(() => {
+    cargarDatos();
+  }, []);
+
+  const cargarDatos = async () => {
+    try {
+      setCargando(true);
+      const [defsData, kpisData] = await Promise.all([
+        serviciosExtendidos.kpis.listarDefinicionesKPI(),
+        serviciosExtendidos.kpis.listarKPIsEmpleado(),
+      ]);
+      setDefiniciones(defsData);
+      setKpisEmpleados(kpisData);
+    } catch (error) {
+      console.error('Error cargando KPIs:', error);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  // Handlers para Definiciones
+  const handleNuevaDefinicion = () => {
+    setDefinicionActual({
+      nombre: '',
+      descripcion: '',
+      tipo: 'numerico',
+      unidad_medida: '',
+      meta_minima: 0,
+      meta_optima: 0,
+      meta_excelente: 0,
+      frecuencia: 'mensual',
+      activo: true,
+    });
+    setEditando(false);
+    setModalDefinicion(true);
+  };
+
+  const handleEditarDefinicion = (def: DefinicionKPI) => {
+    setDefinicionActual(def);
+    setEditando(true);
+    setModalDefinicion(true);
+  };
+
+  const handleGuardarDefinicion = async () => {
+    try {
+      setGuardando(true);
+      if (editando && definicionActual.id) {
+        await serviciosExtendidos.kpis.actualizarDefinicionKPI(definicionActual.id, definicionActual);
+      } else {
+        await serviciosExtendidos.kpis.crearDefinicionKPI(definicionActual);
+      }
+      setModalDefinicion(false);
+      cargarDatos();
+    } catch (error) {
+      console.error('Error guardando definición:', error);
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleEliminarDefinicion = async (id: string) => {
+    if (!confirm('¿Estás seguro de eliminar esta definición de KPI?')) return;
+    
+    try {
+      await apiClient.delete(`/api/rrhh/definiciones-kpi/${id}/`);
+      cargarDatos();
+    } catch (error) {
+      console.error('Error eliminando definición:', error);
+    }
+  };
+
+  // Handlers para Asignaciones
+  const handleNuevaAsignacion = () => {
+    setAsignacionActual({
+      definicion_kpi: '',
+      empleado: '',
+      periodo_inicio: '',
+      periodo_fin: '',
+      valor_actual: 0,
+    });
+    setEditando(false);
+    setModalAsignacion(true);
+  };
+
+  const handleActualizarProgreso = async (id: string, valor: number) => {
+    try {
+      await serviciosExtendidos.kpis.actualizarValorKPI(id, valor);
+      cargarDatos();
+    } catch (error) {
+      console.error('Error actualizando progreso:', error);
+    }
+  };
+
+  const getColorEstado = (estado: string) => {
+    const colores: Record<string, string> = {
+      'en_progreso': 'bg-blue-100 text-blue-700',
+      'cumplido': 'bg-green-100 text-green-700',
+      'superado': 'bg-emerald-100 text-emerald-700',
+      'no_cumplido': 'bg-red-100 text-red-700',
+      'pendiente': 'bg-slate-100 text-slate-700',
+    };
+    return colores[estado] || colores['pendiente'];
+  };
+
+  const getColorProgreso = (progreso: number, meta: number) => {
+    const porcentaje = (progreso / meta) * 100;
+    if (porcentaje >= 100) return 'bg-green-500';
+    if (porcentaje >= 75) return 'bg-blue-500';
+    if (porcentaje >= 50) return 'bg-yellow-500';
+    return 'bg-red-500';
+  };
+
+  const tiposKPI = [
+    { codigo: 'numerico', nombre: 'Numérico' },
+    { codigo: 'porcentaje', nombre: 'Porcentaje' },
+    { codigo: 'monetario', nombre: 'Monetario' },
+    { codigo: 'tiempo', nombre: 'Tiempo' },
+  ];
+
+  const frecuencias = [
+    { codigo: 'diario', nombre: 'Diario' },
+    { codigo: 'semanal', nombre: 'Semanal' },
+    { codigo: 'mensual', nombre: 'Mensual' },
+    { codigo: 'trimestral', nombre: 'Trimestral' },
+    { codigo: 'anual', nombre: 'Anual' },
+  ];
+
+  const kpisFiltrados = kpisEmpleados.filter(kpi =>
+    (filtroEstado === 'todos' || kpi.estado === filtroEstado) &&
+    (busqueda === '' || 
+      kpi.empleado.nombre_completo.toLowerCase().includes(busqueda.toLowerCase()) ||
+      kpi.definicion_kpi.nombre.toLowerCase().includes(busqueda.toLowerCase()))
+  );
+
+  return (
+    <div className="animate-fade-in space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <BarChart3 size={32} className="text-brand-600" />
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Indicadores KPI</h2>
+            <p className="text-slate-500 dark:text-slate-400">Gestión de KPIs globales y por empleado</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex border-b border-slate-200 dark:border-slate-700">
+        <button
+          onClick={() => setTab('definiciones')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            tab === 'definiciones'
+              ? 'text-brand-600 border-b-2 border-brand-600'
+              : 'text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          <Target size={16} className="inline mr-2" />
+          Definiciones KPI ({definiciones.length})
+        </button>
+        <button
+          onClick={() => setTab('asignaciones')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            tab === 'asignaciones'
+              ? 'text-brand-600 border-b-2 border-brand-600'
+              : 'text-slate-500 hover:text-slate-700'
+          }`}
+        >
+          <Users size={16} className="inline mr-2" />
+          KPIs por Empleado ({kpisEmpleados.length})
+        </button>
+      </div>
+
+      {/* Tab: Definiciones */}
+      {tab === 'definiciones' && (
+        <>
+          <div className="flex justify-end">
+            <Button onClick={handleNuevaDefinicion}>
+              <Plus size={16} className="mr-1" /> Nueva Definición
+            </Button>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {cargando ? (
+              <div className="col-span-full flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
+              </div>
+            ) : definiciones.length === 0 ? (
+              <div className="col-span-full text-center py-12">
+                <Target size={48} className="mx-auto text-slate-300 mb-4" />
+                <p className="text-slate-500">No hay definiciones de KPI configuradas</p>
+                <Button onClick={handleNuevaDefinicion} className="mt-4">
+                  <Plus size={16} className="mr-1" /> Crear Primera Definición
+                </Button>
+              </div>
+            ) : (
+              definiciones.map((def) => (
+                <Card key={def.id}>
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-lg bg-brand-100 flex items-center justify-center">
+                        <Activity size={20} className="text-brand-600" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-slate-900 dark:text-white">{def.nombre}</h4>
+                        <span className={`px-2 py-0.5 rounded text-xs ${def.activo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                          {def.activo ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => handleEditarDefinicion(def)}>
+                        <Edit size={14} />
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleEliminarDefinicion(def.id)}>
+                        <Trash2 size={14} className="text-red-500" />
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <p className="text-sm text-slate-500 mb-3">{def.descripcion}</p>
+                  
+                  <div className="grid grid-cols-3 gap-2 text-center text-sm">
+                    <div className="p-2 bg-red-50 rounded">
+                      <p className="text-red-700 font-semibold">{def.meta_minima}</p>
+                      <p className="text-xs text-red-500">Mínima</p>
+                    </div>
+                    <div className="p-2 bg-yellow-50 rounded">
+                      <p className="text-yellow-700 font-semibold">{def.meta_optima}</p>
+                      <p className="text-xs text-yellow-500">Óptima</p>
+                    </div>
+                    <div className="p-2 bg-green-50 rounded">
+                      <p className="text-green-700 font-semibold">{def.meta_excelente}</p>
+                      <p className="text-xs text-green-500">Excelente</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t text-sm text-slate-500">
+                    <span className="capitalize">{def.frecuencia}</span>
+                    <span>{def.unidad_medida}</span>
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Tab: Asignaciones */}
+      {tab === 'asignaciones' && (
+        <>
+          <Card>
+            <div className="flex flex-wrap gap-4">
+              <div className="flex-1 min-w-[200px]">
+                <div className="flex items-center gap-2">
+                  <Search size={16} className="text-slate-400" />
+                  <input
+                    type="text"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder="Buscar por empleado o KPI..."
+                    className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Filter size={16} className="text-slate-400" />
+                <select
+                  value={filtroEstado}
+                  onChange={(e) => setFiltroEstado(e.target.value)}
+                  className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+                >
+                  <option value="todos">Todos los estados</option>
+                  <option value="en_progreso">En Progreso</option>
+                  <option value="cumplido">Cumplido</option>
+                  <option value="superado">Superado</option>
+                  <option value="no_cumplido">No Cumplido</option>
+                </select>
+              </div>
+              <Button onClick={handleNuevaAsignacion}>
+                <Plus size={16} className="mr-1" /> Asignar KPI
+              </Button>
+            </div>
+          </Card>
+
+          <Card title={`KPIs Asignados (${kpisFiltrados.length})`}>
+            {cargando ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
+              </div>
+            ) : kpisFiltrados.length === 0 ? (
+              <div className="text-center py-12">
+                <Users size={48} className="mx-auto text-slate-300 mb-4" />
+                <p className="text-slate-500">No hay KPIs asignados</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-slate-50 dark:bg-slate-800">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Empleado</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">KPI</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Período</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Progreso</th>
+                      <th className="px-4 py-3 text-center text-sm font-semibold">Estado</th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                    {kpisFiltrados.map((kpi) => (
+                      <tr key={kpi.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center">
+                              <span className="text-brand-600 font-semibold">
+                                {kpi.empleado.nombre_completo.charAt(0)}
+                              </span>
+                            </div>
+                            <div>
+                              <p className="font-medium">{kpi.empleado.nombre_completo}</p>
+                              <p className="text-sm text-slate-500">{kpi.empleado.cargo || '-'}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div>
+                            <p className="font-medium">{kpi.definicion_kpi.nombre}</p>
+                            <p className="text-sm text-slate-500">{kpi.definicion_kpi.unidad_medida}</p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="text-sm">
+                            <p>{new Date(kpi.periodo_inicio).toLocaleDateString()}</p>
+                            <p className="text-slate-500">a {new Date(kpi.periodo_fin).toLocaleDateString()}</p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-sm">
+                              <span>{kpi.valor_actual}</span>
+                              <span className="text-slate-500">/ {kpi.definicion_kpi.meta_optima}</span>
+                            </div>
+                            <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full transition-all ${getColorProgreso(kpi.valor_actual, kpi.definicion_kpi.meta_optima)}`}
+                                style={{ width: `${Math.min(kpi.progreso, 100)}%` }}
+                              />
+                            </div>
+                            <p className="text-xs text-slate-500 text-right">{kpi.progreso}%</p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`px-2 py-1 rounded text-xs ${getColorEstado(kpi.estado)}`}>
+                            {kpi.estado.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            {kpi.estado === 'en_progreso' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  const nuevoValor = prompt('Nuevo valor:', String(kpi.valor_actual));
+                                  if (nuevoValor !== null) {
+                                    handleActualizarProgreso(kpi.id, parseFloat(nuevoValor));
+                                  }
+                                }}
+                              >
+                                <TrendingUp size={14} className="mr-1" /> Actualizar
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+
+      {/* Modal Definición KPI */}
+      <Modal
+        isOpen={modalDefinicion}
+        onClose={() => setModalDefinicion(false)}
+        title={editando ? 'Editar Definición KPI' : 'Nueva Definición KPI'}
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="col-span-2">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Nombre
+              </label>
+              <input
+                type="text"
+                value={definicionActual.nombre || ''}
+                onChange={(e) => setDefinicionActual({...definicionActual, nombre: e.target.value})}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+                placeholder="Ej: Ventas Mensuales"
+              />
+            </div>
+            
+            <div className="col-span-2">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Descripción
+              </label>
+              <textarea
+                value={definicionActual.descripcion || ''}
+                onChange={(e) => setDefinicionActual({...definicionActual, descripcion: e.target.value})}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+                rows={2}
+                placeholder="Descripción del indicador..."
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Tipo
+              </label>
+              <select
+                value={definicionActual.tipo || 'numerico'}
+                onChange={(e) => setDefinicionActual({...definicionActual, tipo: e.target.value})}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+              >
+                {tiposKPI.map((tipo) => (
+                  <option key={tipo.codigo} value={tipo.codigo}>{tipo.nombre}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Unidad de Medida
+              </label>
+              <input
+                type="text"
+                value={definicionActual.unidad_medida || ''}
+                onChange={(e) => setDefinicionActual({...definicionActual, unidad_medida: e.target.value})}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+                placeholder="Ej: unidades, %, $"
+              />
+            </div>
+            
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Frecuencia
+              </label>
+              <select
+                value={definicionActual.frecuencia || 'mensual'}
+                onChange={(e) => setDefinicionActual({...definicionActual, frecuencia: e.target.value})}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+              >
+                {frecuencias.map((frec) => (
+                  <option key={frec.codigo} value={frec.codigo}>{frec.nombre}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div>
+              <label className="flex items-center gap-2 cursor-pointer mt-6">
+                <input
+                  type="checkbox"
+                  checked={definicionActual.activo ?? true}
+                  onChange={(e) => setDefinicionActual({...definicionActual, activo: e.target.checked})}
+                  className="rounded border-slate-300"
+                />
+                <span className="text-sm">Activo</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+            <h4 className="font-medium mb-3">Metas</h4>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm text-slate-500 mb-1">Mínima</label>
+                <input
+                  type="number"
+                  value={definicionActual.meta_minima || 0}
+                  onChange={(e) => setDefinicionActual({...definicionActual, meta_minima: parseFloat(e.target.value)})}
+                  className="w-full px-3 py-2 rounded-lg border border-red-300 bg-red-50"
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-slate-500 mb-1">Óptima</label>
+                <input
+                  type="number"
+                  value={definicionActual.meta_optima || 0}
+                  onChange={(e) => setDefinicionActual({...definicionActual, meta_optima: parseFloat(e.target.value)})}
+                  className="w-full px-3 py-2 rounded-lg border border-yellow-300 bg-yellow-50"
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-slate-500 mb-1">Excelente</label>
+                <input
+                  type="number"
+                  value={definicionActual.meta_excelente || 0}
+                  onChange={(e) => setDefinicionActual({...definicionActual, meta_excelente: parseFloat(e.target.value)})}
+                  className="w-full px-3 py-2 rounded-lg border border-green-300 bg-green-50"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
+          <Button variant="outline" onClick={() => setModalDefinicion(false)}>Cancelar</Button>
+          <Button onClick={handleGuardarDefinicion} disabled={guardando}>
+            {guardando ? 'Guardando...' : (editando ? 'Actualizar' : 'Crear')}
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Modal Asignación KPI */}
+      <Modal
+        isOpen={modalAsignacion}
+        onClose={() => setModalAsignacion(false)}
+        title="Asignar KPI a Empleado"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Definición KPI
+            </label>
+            <select
+              value={asignacionActual.definicion_kpi || ''}
+              onChange={(e) => setAsignacionActual({...asignacionActual, definicion_kpi: e.target.value})}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+            >
+              <option value="">Seleccionar KPI...</option>
+              {definiciones.filter(d => d.activo).map((def) => (
+                <option key={def.id} value={def.id}>{def.nombre}</option>
+              ))}
+            </select>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Fecha Inicio
+              </label>
+              <input
+                type="date"
+                value={asignacionActual.periodo_inicio || ''}
+                onChange={(e) => setAsignacionActual({...asignacionActual, periodo_inicio: e.target.value})}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Fecha Fin
+              </label>
+              <input
+                type="date"
+                value={asignacionActual.periodo_fin || ''}
+                onChange={(e) => setAsignacionActual({...asignacionActual, periodo_fin: e.target.value})}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+              />
+            </div>
+          </div>
+          
+          <p className="text-sm text-slate-500">
+            El empleado podrá seleccionarse desde la vista de empleados o al crear múltiples asignaciones.
+          </p>
+        </div>
+        
+        <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
+          <Button variant="outline" onClick={() => setModalAsignacion(false)}>Cancelar</Button>
+          <Button onClick={() => setModalAsignacion(false)}>
+            Asignar
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+export default KPIsPage;

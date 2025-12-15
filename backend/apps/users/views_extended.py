@@ -1,0 +1,201 @@
+"""
+Views extendidas para gestión avanzada de roles, permisos y configuración.
+"""
+import logging
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+
+from .models import Role, Permiso
+from .models_extended import RolPermiso, ConfiguracionAuth
+from .serializers import RoleSerializer
+from .serializers_extended import (
+    PermisoSerializer,
+    RolPermisoSerializer,
+    RoleDetailSerializer,
+    ConfiguracionAuthSerializer,
+    AsignarPermisosSerializer,
+    CambiarEstadoRolSerializer,
+)
+from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
+
+logger = logging.getLogger('apps.users')
+
+
+class PermisoViewSet(viewsets.ModelViewSet):
+    """ViewSet para gestión de permisos."""
+    queryset = Permiso.objects.all().order_by('categoria', 'codigo')
+    serializer_class = PermisoSerializer
+    permission_classes = [IsSuperAdmin]
+    
+    def get_queryset(self):
+        qs = super().get_queryset()
+        categoria = self.request.query_params.get('categoria')
+        activo = self.request.query_params.get('activo')
+        
+        if categoria:
+            qs = qs.filter(categoria=categoria)
+        if activo is not None:
+            qs = qs.filter(activo=activo.lower() == 'true')
+        
+        return qs
+    
+    @action(detail=False, methods=['get'])
+    def categorias(self, request):
+        """Obtener lista de categorías de permisos."""
+        return Response([
+            {'codigo': c[0], 'nombre': c[1]} 
+            for c in Permiso.CATEGORIA_CHOICES
+        ])
+
+
+class RoleExtendedViewSet(viewsets.ModelViewSet):
+    """ViewSet extendido para roles con gestión de permisos."""
+    queryset = Role.objects.all().order_by('id')
+    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    
+    def get_serializer_class(self):
+        if self.action in ['retrieve', 'permisos']:
+            return RoleDetailSerializer
+        return RoleSerializer
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset()
+        
+        # SuperAdmin ve todos los roles
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if es_superadmin:
+            return qs
+        
+        # Otros solo ven roles de su empresa o globales
+        if user.empresa_id:
+            return qs.filter(empresa_id__in=[user.empresa_id, None])
+        
+        return qs.filter(empresa_id=None)
+    
+    @action(detail=True, methods=['post'])
+    def cambiar_estado(self, request, pk=None):
+        """Cambiar estado del rol (activo/inactivo)."""
+        rol = self.get_object()
+        serializer = CambiarEstadoRolSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        nuevo_estado = serializer.validated_data['estado']
+        rol.estado = nuevo_estado
+        rol.save()
+        
+        logger.info(f"Estado del rol {rol.nombre} cambiado a {nuevo_estado} por {request.user.email}")
+        
+        return Response({
+            'detail': f'Estado actualizado a {nuevo_estado}',
+            'rol': RoleDetailSerializer(rol).data
+        })
+    
+    @action(detail=True, methods=['get', 'post', 'delete'])
+    def permisos(self, request, pk=None):
+        """Gestionar permisos del rol."""
+        rol = self.get_object()
+        
+        if request.method == 'GET':
+            # Obtener permisos actuales del rol
+            permisos = RolPermiso.objects.filter(rol=rol).select_related('permiso')
+            return Response({
+                'rol_id': rol.id,
+                'rol_nombre': rol.nombre,
+                'permisos': PermisoSerializer([rp.permiso for rp in permisos], many=True).data
+            })
+        
+        elif request.method == 'POST':
+            # Asignar permisos al rol
+            serializer = AsignarPermisosSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            
+            permisos_ids = serializer.validated_data['permisos_ids']
+            permisos_asignados = []
+            
+            for permiso_id in permisos_ids:
+                try:
+                    permiso = Permiso.objects.get(pk=permiso_id)
+                    rp, created = RolPermiso.objects.get_or_create(
+                        rol=rol,
+                        permiso=permiso,
+                        defaults={'otorgado_por': request.user}
+                    )
+                    if created:
+                        permisos_asignados.append(permiso.codigo)
+                except Permiso.DoesNotExist:
+                    pass
+            
+            logger.info(f"Permisos {permisos_asignados} asignados al rol {rol.nombre} por {request.user.email}")
+            
+            return Response({
+                'detail': f'{len(permisos_asignados)} permisos asignados',
+                'permisos_asignados': permisos_asignados
+            })
+        
+        elif request.method == 'DELETE':
+            # Remover permisos del rol
+            serializer = AsignarPermisosSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            
+            permisos_ids = serializer.validated_data['permisos_ids']
+            eliminados, _ = RolPermiso.objects.filter(
+                rol=rol,
+                permiso_id__in=permisos_ids
+            ).delete()
+            
+            logger.info(f"{eliminados} permisos removidos del rol {rol.nombre} por {request.user.email}")
+            
+            return Response({'detail': f'{eliminados} permisos removidos'})
+    
+    @action(detail=False, methods=['get'])
+    def todos_permisos(self, request):
+        """Obtener todos los permisos disponibles."""
+        permisos = Permiso.objects.filter(activo=True).order_by('categoria', 'codigo')
+        return Response(PermisoSerializer(permisos, many=True).data)
+
+
+class ConfiguracionAuthViewSet(viewsets.ModelViewSet):
+    """ViewSet para configuración de autenticación."""
+    queryset = ConfiguracionAuth.objects.all()
+    serializer_class = ConfiguracionAuthSerializer
+    permission_classes = [IsSuperAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset()
+        
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if es_superadmin:
+            return qs
+        
+        if user.empresa_id:
+            return qs.filter(empresa_id=user.empresa_id)
+        
+        return qs.none()
+    
+    @action(detail=False, methods=['get'])
+    def actual(self, request):
+        """Obtener configuración actual (global o de empresa)."""
+        user = request.user
+        
+        # Primero buscar configuración de empresa
+        if user.empresa_id:
+            config = ConfiguracionAuth.objects.filter(empresa_id=user.empresa_id).first()
+            if config:
+                return Response(ConfiguracionAuthSerializer(config).data)
+        
+        # Si no, buscar configuración global
+        config = ConfiguracionAuth.objects.filter(empresa_id=None).first()
+        if config:
+            return Response(ConfiguracionAuthSerializer(config).data)
+        
+        # Si no existe, crear una por defecto
+        config = ConfiguracionAuth.objects.create(empresa=None)
+        return Response(ConfiguracionAuthSerializer(config).data)

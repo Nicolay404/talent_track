@@ -64,6 +64,7 @@ urlpatterns = [
     path("api/users/", include("apps.users.urls")),
     path("api/companies/", include("apps.companies.urls")),
     path("api/rrhh/", include("apps.rrhh.urls")),
+    path("api/core/", include("apps.core.urls")),
     
     # Aliases para compatibilidad frontend
     path("api/attendance/records/", include("apps.rrhh.urls")),  # Asistencia

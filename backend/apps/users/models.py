@@ -137,6 +137,14 @@ class Role(models.Model):
         (ROLE_AUDITOR, "Auditor"),
     ]
 
+    ESTADO_ACTIVO = "activo"
+    ESTADO_INACTIVO = "inactivo"
+
+    ESTADO_CHOICES = [
+        (ESTADO_ACTIVO, "Activo"),
+        (ESTADO_INACTIVO, "Inactivo"),
+    ]
+
     id = models.AutoField(primary_key=True)
     empresa = models.ForeignKey(
         "companies.Empresa",
@@ -148,6 +156,17 @@ class Role(models.Model):
     )
     nombre = models.CharField(max_length=50, choices=ROLE_CHOICES, db_column="nombre")
     descripcion = models.TextField(blank=True, null=True, db_column="descripcion")
+    estado = models.CharField(
+        max_length=20,
+        choices=ESTADO_CHOICES,
+        default=ESTADO_ACTIVO,
+        db_column="estado",
+    )
+    permisos = models.ManyToManyField(
+        "Permiso",
+        through="users.RolPermiso",
+        related_name="roles",
+    )
 
     class Meta:
         db_table = "rol"
@@ -191,12 +210,37 @@ class UserRole(models.Model):
 class Permiso(models.Model):
     """Permiso granular (`permiso`). A futuro se puede relacionar con roles."""
 
+    CATEGORIA_CHOICES = [
+        ('usuarios', 'Usuarios'),
+        ('empresas', 'Empresas'),
+        ('empleados', 'Empleados'),
+        ('asistencia', 'Asistencia'),
+        ('solicitudes', 'Solicitudes'),
+        ('documentos', 'Documentos'),
+        ('reportes', 'Reportes'),
+        ('configuracion', 'Configuración'),
+        ('auditoria', 'Auditoría'),
+    ]
+
     id = models.AutoField(primary_key=True)
     codigo = models.CharField(max_length=150, unique=True, db_column="codigo")
+    nombre = models.CharField(max_length=100, blank=True, null=True, db_column="nombre")
     descripcion = models.TextField(blank=True, null=True, db_column="descripcion")
+    categoria = models.CharField(
+        max_length=50,
+        choices=CATEGORIA_CHOICES,
+        default='usuarios',
+        db_column="categoria"
+    )
+    activo = models.BooleanField(default=True, db_column="activo")
 
     class Meta:
         db_table = "permiso"
+        ordering = ['categoria', 'codigo']
 
     def __str__(self):
-        return self.codigo
+        return f"{self.codigo} - {self.nombre or self.descripcion}"
+
+
+# Importar modelos extendidos para que estén disponibles
+from .models_extended import RolPermiso, ConfiguracionAuth, IntentoLogin

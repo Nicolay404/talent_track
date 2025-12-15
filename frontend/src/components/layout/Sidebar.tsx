@@ -15,6 +15,13 @@ import {
   Files,
   UserPlus,
   Sliders,
+  Shield,
+  BookOpen,
+  AlertTriangle,
+  Monitor,
+  Zap,
+  Target,
+  FileSignature,
 } from 'lucide-react';
 import { UserRole } from '../../types';
 // import Logo from '../ui/Logo'; // Descomenta para usar componente Logo personalizado
@@ -48,6 +55,14 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
     const menuPorRol: Record<UserRole, ItemMenu[]> = {
       [UserRole.SUPER_ADMIN]: [
         { id: 'companies', etiqueta: 'Empresas', icono: Building2 },
+        { id: 'roles', etiqueta: 'Roles y Permisos', icono: Shield },
+        { id: 'catalogs', etiqueta: 'Catálogos', icono: BookOpen },
+        { id: 'kpis', etiqueta: 'KPIs Globales', icono: Target },
+        { id: 'contracts', etiqueta: 'Contratos', icono: FileSignature },
+        { id: 'alerts', etiqueta: 'Alertas', icono: AlertTriangle },
+        { id: 'sessions', etiqueta: 'Sesiones', icono: Monitor },
+        { id: 'banners', etiqueta: 'Banners', icono: Monitor },
+        { id: 'integrations', etiqueta: 'Integraciones', icono: Zap },
         { id: 'system-config', etiqueta: 'Config. Sistema', icono: Sliders },
         { id: 'audit', etiqueta: 'Auditoría Global', icono: ShieldCheck },
         { id: 'personal', etiqueta: 'Personal', icono: Users },

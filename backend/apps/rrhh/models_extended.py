@@ -1,0 +1,412 @@
+"""
+Modelos extendidos para RRHH: catálogos, calendarios, KPIs y contratos.
+"""
+from django.db import models
+from django.utils import timezone
+import uuid
+
+
+class TipoAusencia(models.Model):
+    """Catálogo de tipos de ausencias/permisos."""
+    
+    id = models.AutoField(primary_key=True)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='tipos_ausencia',
+        db_column='empresa_id'
+    )
+    codigo = models.CharField(max_length=50, db_column='codigo')
+    nombre = models.CharField(max_length=100, db_column='nombre')
+    descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
+    dias_maximo = models.IntegerField(blank=True, null=True, db_column='dias_maximo')
+    requiere_aprobacion = models.BooleanField(default=True, db_column='requiere_aprobacion')
+    requiere_documento = models.BooleanField(default=False, db_column='requiere_documento')
+    pagado = models.BooleanField(default=True, db_column='pagado')
+    porcentaje_pago = models.DecimalField(max_digits=5, decimal_places=2, default=100, db_column='porcentaje_pago')
+    color = models.CharField(max_length=20, default='#3B82F6', db_column='color')
+    activo = models.BooleanField(default=True, db_column='activo')
+    orden = models.IntegerField(default=0, db_column='orden')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+
+    class Meta:
+        db_table = 'tipo_ausencia'
+        unique_together = ['empresa', 'codigo']
+        ordering = ['orden', 'nombre']
+        verbose_name = 'Tipo de Ausencia'
+        verbose_name_plural = 'Tipos de Ausencia'
+
+    def __str__(self):
+        return self.nombre
+
+
+class CalendarioLaboral(models.Model):
+    """Calendario de días laborables."""
+    
+    id = models.AutoField(primary_key=True)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        related_name='calendarios_laborales',
+        db_column='empresa_id'
+    )
+    nombre = models.CharField(max_length=100, db_column='nombre')
+    descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
+    ano = models.IntegerField(db_column='ano')
+    # Días laborables (1=Lunes, 7=Domingo)
+    dias_laborables = models.JSONField(default=list, db_column='dias_laborables')  # [1,2,3,4,5]
+    hora_inicio_jornada = models.TimeField(default='08:00', db_column='hora_inicio_jornada')
+    hora_fin_jornada = models.TimeField(default='17:00', db_column='hora_fin_jornada')
+    horas_jornada = models.DecimalField(max_digits=4, decimal_places=2, default=8, db_column='horas_jornada')
+    es_default = models.BooleanField(default=False, db_column='es_default')
+    activo = models.BooleanField(default=True, db_column='activo')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+
+    class Meta:
+        db_table = 'calendario_laboral'
+        unique_together = ['empresa', 'ano', 'nombre']
+        verbose_name = 'Calendario Laboral'
+        verbose_name_plural = 'Calendarios Laborales'
+
+    def __str__(self):
+        return f"{self.nombre} ({self.ano})"
+
+
+class FeriadoInstitucional(models.Model):
+    """Feriados institucionales y nacionales."""
+    
+    TIPO_CHOICES = [
+        ('nacional', 'Nacional'),
+        ('regional', 'Regional'),
+        ('institucional', 'Institucional'),
+        ('opcional', 'Opcional'),
+    ]
+
+    id = models.AutoField(primary_key=True)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='feriados',
+        db_column='empresa_id'
+    )
+    calendario = models.ForeignKey(
+        CalendarioLaboral,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='feriados',
+        db_column='calendario_id'
+    )
+    nombre = models.CharField(max_length=150, db_column='nombre')
+    fecha = models.DateField(db_column='fecha')
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='nacional', db_column='tipo')
+    recurrente = models.BooleanField(default=False, db_column='recurrente')
+    dia_mes = models.IntegerField(blank=True, null=True, db_column='dia_mes')
+    mes = models.IntegerField(blank=True, null=True, db_column='mes')
+    observaciones = models.TextField(blank=True, null=True, db_column='observaciones')
+    activo = models.BooleanField(default=True, db_column='activo')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+
+    class Meta:
+        db_table = 'feriado_institucional'
+        ordering = ['fecha']
+        verbose_name = 'Feriado'
+        verbose_name_plural = 'Feriados'
+
+    def __str__(self):
+        return f"{self.nombre} ({self.fecha})"
+
+
+class DefinicionKPI(models.Model):
+    """Definición de KPIs globales y fórmulas base."""
+    
+    TIPO_CHOICES = [
+        ('numerico', 'Numérico'),
+        ('porcentaje', 'Porcentaje'),
+        ('moneda', 'Moneda'),
+        ('tiempo', 'Tiempo'),
+        ('calificacion', 'Calificación'),
+    ]
+    
+    FRECUENCIA_CHOICES = [
+        ('diario', 'Diario'),
+        ('semanal', 'Semanal'),
+        ('mensual', 'Mensual'),
+        ('trimestral', 'Trimestral'),
+        ('anual', 'Anual'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='definiciones_kpi',
+        db_column='empresa_id'
+    )
+    codigo = models.CharField(max_length=50, db_column='codigo')
+    nombre = models.CharField(max_length=150, db_column='nombre')
+    descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
+    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='numerico', db_column='tipo')
+    unidad = models.CharField(max_length=20, blank=True, null=True, db_column='unidad')
+    formula = models.TextField(blank=True, null=True, db_column='formula')
+    variables = models.JSONField(default=list, db_column='variables')
+    meta_default = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True, db_column='meta_default')
+    peso_default = models.DecimalField(max_digits=5, decimal_places=2, default=1.0, db_column='peso_default')
+    frecuencia = models.CharField(max_length=20, choices=FRECUENCIA_CHOICES, default='mensual', db_column='frecuencia')
+    categoria = models.CharField(max_length=50, blank=True, null=True, db_column='categoria')
+    es_global = models.BooleanField(default=False, db_column='es_global')
+    aplica_a_puesto = models.ForeignKey(
+        'companies.Puesto',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='kpis_definidos',
+        db_column='aplica_a_puesto_id'
+    )
+    activo = models.BooleanField(default=True, db_column='activo')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+
+    class Meta:
+        db_table = 'definicion_kpi'
+        unique_together = ['empresa', 'codigo']
+        verbose_name = 'Definición de KPI'
+        verbose_name_plural = 'Definiciones de KPIs'
+
+    def __str__(self):
+        return f"{self.nombre} ({self.codigo})"
+
+
+class KPIEmpleado(models.Model):
+    """KPIs asignados a empleados con metas específicas."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empleado = models.ForeignKey(
+        'Empleado',
+        on_delete=models.CASCADE,
+        related_name='kpis',
+        db_column='empleado_id'
+    )
+    definicion_kpi = models.ForeignKey(
+        DefinicionKPI,
+        on_delete=models.CASCADE,
+        related_name='asignaciones',
+        db_column='definicion_kpi_id'
+    )
+    periodo = models.CharField(max_length=20, db_column='periodo')  # 2024-01, 2024-Q1, etc.
+    meta = models.DecimalField(max_digits=15, decimal_places=2, db_column='meta')
+    valor_actual = models.DecimalField(max_digits=15, decimal_places=2, default=0, db_column='valor_actual')
+    peso = models.DecimalField(max_digits=5, decimal_places=2, default=1.0, db_column='peso')
+    cumplimiento = models.DecimalField(max_digits=5, decimal_places=2, default=0, db_column='cumplimiento')
+    observaciones = models.TextField(blank=True, null=True, db_column='observaciones')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+
+    class Meta:
+        db_table = 'kpi_empleado'
+        unique_together = ['empleado', 'definicion_kpi', 'periodo']
+        verbose_name = 'KPI de Empleado'
+        verbose_name_plural = 'KPIs de Empleados'
+
+    def __str__(self):
+        return f"{self.empleado} - {self.definicion_kpi.nombre} ({self.periodo})"
+
+
+class PlantillaContrato(models.Model):
+    """Plantillas de contratos laborales."""
+    
+    TIPO_CHOICES = [
+        ('indefinido', 'Contrato Indefinido'),
+        ('temporal', 'Contrato Temporal'),
+        ('practicas', 'Contrato de Prácticas'),
+        ('obra', 'Contrato por Obra'),
+        ('servicios', 'Contrato de Servicios'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        related_name='plantillas_contrato',
+        db_column='empresa_id'
+    )
+    codigo = models.CharField(max_length=50, db_column='codigo')
+    nombre = models.CharField(max_length=150, db_column='nombre')
+    tipo = models.CharField(max_length=30, choices=TIPO_CHOICES, db_column='tipo')
+    descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
+    contenido = models.TextField(db_column='contenido')
+    variables = models.JSONField(default=list, db_column='variables')
+    requiere_firma_digital = models.BooleanField(default=False, db_column='requiere_firma_digital')
+    version = models.CharField(max_length=20, default='1.0', db_column='version')
+    activo = models.BooleanField(default=True, db_column='activo')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+
+    class Meta:
+        db_table = 'plantilla_contrato'
+        unique_together = ['empresa', 'codigo']
+        verbose_name = 'Plantilla de Contrato'
+        verbose_name_plural = 'Plantillas de Contrato'
+
+    def __str__(self):
+        return f"{self.nombre} ({self.tipo})"
+
+
+class Contrato(models.Model):
+    """Contratos laborales de empleados."""
+    
+    ESTADO_CHOICES = [
+        ('borrador', 'Borrador'),
+        ('pendiente_firma', 'Pendiente de Firma'),
+        ('vigente', 'Vigente'),
+        ('renovado', 'Renovado'),
+        ('terminado', 'Terminado'),
+        ('cancelado', 'Cancelado'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empleado = models.ForeignKey(
+        'Empleado',
+        on_delete=models.CASCADE,
+        related_name='contratos',
+        db_column='empleado_id'
+    )
+    plantilla = models.ForeignKey(
+        PlantillaContrato,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='contratos_generados',
+        db_column='plantilla_id'
+    )
+    numero_contrato = models.CharField(max_length=50, db_column='numero_contrato')
+    tipo = models.CharField(max_length=30, db_column='tipo')
+    fecha_inicio = models.DateField(db_column='fecha_inicio')
+    fecha_fin = models.DateField(blank=True, null=True, db_column='fecha_fin')
+    salario_mensual = models.DecimalField(max_digits=12, decimal_places=2, db_column='salario_mensual')
+    moneda = models.CharField(max_length=10, default='USD', db_column='moneda')
+    jornada_horas = models.DecimalField(max_digits=4, decimal_places=2, default=8, db_column='jornada_horas')
+    contenido_generado = models.TextField(blank=True, null=True, db_column='contenido_generado')
+    archivo_url = models.CharField(max_length=512, blank=True, null=True, db_column='archivo_url')
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='borrador', db_column='estado')
+    fecha_firma_empleado = models.DateTimeField(blank=True, null=True, db_column='fecha_firma_empleado')
+    fecha_firma_empresa = models.DateTimeField(blank=True, null=True, db_column='fecha_firma_empresa')
+    firmado_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='contratos_firmados',
+        db_column='firmado_por_id'
+    )
+    observaciones = models.TextField(blank=True, null=True, db_column='observaciones')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+
+    class Meta:
+        db_table = 'contrato'
+        ordering = ['-fecha_inicio']
+        verbose_name = 'Contrato'
+        verbose_name_plural = 'Contratos'
+
+    def __str__(self):
+        return f"{self.numero_contrato} - {self.empleado}"
+
+
+class ValidacionFichaje(models.Model):
+    """Configuración de validación de fichaje móvil."""
+    
+    id = models.AutoField(primary_key=True)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        related_name='config_fichaje',
+        db_column='empresa_id'
+    )
+    # Validación por ubicación
+    validar_ubicacion = models.BooleanField(default=False, db_column='validar_ubicacion')
+    radio_metros = models.IntegerField(default=100, db_column='radio_metros')
+    ubicaciones_permitidas = models.JSONField(default=list, db_column='ubicaciones_permitidas')  # [{lat, lng, nombre, radio}]
+    # Validación por IP
+    validar_ip = models.BooleanField(default=False, db_column='validar_ip')
+    ips_permitidas = models.JSONField(default=list, db_column='ips_permitidas')
+    # Validación biométrica
+    validar_biometrico = models.BooleanField(default=False, db_column='validar_biometrico')
+    tipo_biometrico = models.CharField(max_length=50, blank=True, null=True, db_column='tipo_biometrico')
+    # Validación por foto
+    validar_foto = models.BooleanField(default=False, db_column='validar_foto')
+    # Horarios
+    tolerancia_entrada_minutos = models.IntegerField(default=15, db_column='tolerancia_entrada_minutos')
+    tolerancia_salida_minutos = models.IntegerField(default=15, db_column='tolerancia_salida_minutos')
+    permitir_fichaje_fuera_horario = models.BooleanField(default=False, db_column='permitir_fichaje_fuera_horario')
+    # General
+    activo = models.BooleanField(default=True, db_column='activo')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+
+    class Meta:
+        db_table = 'validacion_fichaje'
+        verbose_name = 'Validación de Fichaje'
+        verbose_name_plural = 'Configuraciones de Fichaje'
+
+    def __str__(self):
+        return f"Config Fichaje - {self.empresa.razon_social}"
+
+
+class IntegracionAPI(models.Model):
+    """Configuración de integraciones con sistemas externos (ERPs, etc.)."""
+    
+    TIPO_CHOICES = [
+        ('erp', 'ERP'),
+        ('nomina', 'Sistema de Nómina'),
+        ('crm', 'CRM'),
+        ('contabilidad', 'Contabilidad'),
+        ('custom', 'Personalizado'),
+    ]
+    
+    ESTADO_CHOICES = [
+        ('activa', 'Activa'),
+        ('inactiva', 'Inactiva'),
+        ('error', 'Con Error'),
+        ('configurando', 'En Configuración'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        related_name='integraciones',
+        db_column='empresa_id'
+    )
+    nombre = models.CharField(max_length=100, db_column='nombre')
+    tipo = models.CharField(max_length=30, choices=TIPO_CHOICES, db_column='tipo')
+    descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
+    proveedor = models.CharField(max_length=100, blank=True, null=True, db_column='proveedor')
+    url_base = models.CharField(max_length=512, db_column='url_base')
+    api_key = models.CharField(max_length=255, blank=True, null=True, db_column='api_key')
+    api_secret = models.CharField(max_length=255, blank=True, null=True, db_column='api_secret')
+    configuracion = models.JSONField(default=dict, db_column='configuracion')
+    mapeo_campos = models.JSONField(default=dict, db_column='mapeo_campos')
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='configurando', db_column='estado')
+    ultima_sincronizacion = models.DateTimeField(blank=True, null=True, db_column='ultima_sincronizacion')
+    ultimo_error = models.TextField(blank=True, null=True, db_column='ultimo_error')
+    sincronizar_empleados = models.BooleanField(default=False, db_column='sincronizar_empleados')
+    sincronizar_asistencia = models.BooleanField(default=False, db_column='sincronizar_asistencia')
+    sincronizar_nomina = models.BooleanField(default=False, db_column='sincronizar_nomina')
+    frecuencia_sync = models.CharField(max_length=20, default='diaria', db_column='frecuencia_sync')
+    activo = models.BooleanField(default=True, db_column='activo')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+
+    class Meta:
+        db_table = 'integracion_api'
+        verbose_name = 'Integración API'
+        verbose_name_plural = 'Integraciones API'
+
+    def __str__(self):
+        return f"{self.nombre} ({self.tipo})"

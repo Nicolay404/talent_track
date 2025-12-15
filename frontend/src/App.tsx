@@ -11,6 +11,14 @@ import DashboardSuperAdmin from './pages/superadmin/DashboardSuperAdmin';
 import EmpresasPage from './pages/superadmin/EmpresasPage';
 import ConfiguracionPage from './pages/superadmin/ConfiguracionPage';
 import AuditoriaPage from './pages/superadmin/AuditoriaPage';
+import RolesPermisosPage from './pages/superadmin/RolesPermisosPage';
+import CatalogosPage from './pages/superadmin/CatalogosPage';
+import AlertasPage from './pages/superadmin/AlertasPage';
+import BannersPage from './pages/superadmin/BannersPage';
+import SesionesPage from './pages/superadmin/SesionesPage';
+import IntegracionesPage from './pages/superadmin/IntegracionesPage';
+import KPIsPage from './pages/superadmin/KPIsPage';
+import ContratosPage from './pages/superadmin/ContratosPage';
 
 // Páginas HR Admin
 import DashboardRRHH from './pages/rrhh/DashboardPage';
@@ -132,6 +140,14 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'system-config') navegar('/superadmin/configuracion');
         else if (pestana === 'audit') navegar('/superadmin/auditoria');
         else if (pestana === 'personal') navegar('/superadmin/personal');
+        else if (pestana === 'roles') navegar('/superadmin/roles');
+        else if (pestana === 'catalogs') navegar('/superadmin/catalogos');
+        else if (pestana === 'alerts') navegar('/superadmin/alertas');
+        else if (pestana === 'banners') navegar('/superadmin/banners');
+        else if (pestana === 'sessions') navegar('/superadmin/sesiones');
+        else if (pestana === 'integrations') navegar('/superadmin/integraciones');
+        else if (pestana === 'kpis') navegar('/superadmin/kpis');
+        else if (pestana === 'contracts') navegar('/superadmin/contratos');
         else if (pestana === 'profile') navegar('/perfil');
         break;
         
@@ -192,6 +208,14 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/superadmin/configuracion" element={<ConfiguracionPage />} />
             <Route path="/superadmin/auditoria" element={<AuditoriaPage />} />
             <Route path="/superadmin/personal" element={<PersonalPage />} />
+            <Route path="/superadmin/roles" element={<RolesPermisosPage />} />
+            <Route path="/superadmin/catalogos" element={<CatalogosPage />} />
+            <Route path="/superadmin/alertas" element={<AlertasPage />} />
+            <Route path="/superadmin/banners" element={<BannersPage />} />
+            <Route path="/superadmin/sesiones" element={<SesionesPage />} />
+            <Route path="/superadmin/integraciones" element={<IntegracionesPage />} />
+            <Route path="/superadmin/kpis" element={<KPIsPage />} />
+            <Route path="/superadmin/contratos" element={<ContratosPage />} />
           </>
         )}
 
