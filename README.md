@@ -95,6 +95,8 @@ Ejecutar `python init_data.py` en el backend para crear usuarios de prueba:
 - Solicitudes de permisos/vacaciones
 - Onboarding
 - Organigrama
+- **Documentos institucionales** (políticas, procedimientos, manuales)
+- **Cumplimiento documental** (reportes por unidad organizacional)
 - Reportes
 
 ### Manager
@@ -124,6 +126,38 @@ Ejecutar `python init_data.py` en el backend para crear usuarios de prueba:
 POST /api/auth/login/          # Login (email, password)
 POST /api/auth/refresh/        # Refresh token
 GET  /api/users/users/me/      # Usuario actual
+```
+
+### Documentos Institucionales
+```
+GET    /api/rrhh/documentos-institucionales/              # Listar documentos
+POST   /api/rrhh/documentos-institucionales/              # Crear documento
+GET    /api/rrhh/documentos-institucionales/{id}/         # Detalle
+PATCH  /api/rrhh/documentos-institucionales/{id}/         # Actualizar
+DELETE /api/rrhh/documentos-institucionales/{id}/         # Eliminar
+GET    /api/rrhh/documentos-institucionales/{id}/versiones/   # Historial versiones
+POST   /api/rrhh/documentos-institucionales/{id}/nueva_version/  # Nueva versión
+POST   /api/rrhh/documentos-institucionales/{id}/aprobar/        # Aprobar documento
+POST   /api/rrhh/documentos-institucionales/{id}/asignar_departamentos/  # Asignar a unidades
+GET    /api/rrhh/documentos-institucionales/{id}/departamentos_asignados/  # Ver asignaciones
+GET    /api/rrhh/documentos-institucionales/{id}/aceptaciones/   # Ver aceptaciones
+GET    /api/rrhh/documentos-institucionales/tipos/        # Tipos de documento
+GET    /api/rrhh/documentos-institucionales/estados/      # Estados posibles
+GET    /api/rrhh/documentos-institucionales/resumen/      # Resumen estadístico
+```
+
+### Aceptaciones de Documentos
+```
+GET    /api/rrhh/aceptaciones-documento/                  # Listar
+POST   /api/rrhh/aceptaciones-documento/{id}/aceptar/     # Aceptar documento
+GET    /api/rrhh/aceptaciones-documento/mis_pendientes/   # Mis pendientes
+```
+
+### Cumplimiento Documental
+```
+GET    /api/rrhh/cumplimiento-documental/                 # Listar reportes
+POST   /api/rrhh/cumplimiento-documental/generar/         # Generar reporte
+GET    /api/rrhh/cumplimiento-documental/resumen_empresa/ # Resumen empresa
 ```
 
 ### Documentación Interactiva

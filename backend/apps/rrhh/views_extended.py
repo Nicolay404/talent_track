@@ -1,10 +1,11 @@
 """
-Views extendidas para RRHH: catálogos, calendarios, KPIs, contratos.
+Views extendidas para RRHH: catálogos, calendarios, KPIs, contratos, documentos.
 """
 import logging
 from datetime import datetime
 from django.utils import timezone
 from django.db import transaction
+from django.db.models import Count, Q
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -25,6 +26,11 @@ from .models_extended import (
     Contrato,
     ValidacionFichaje,
     IntegracionAPI,
+    DocumentoInstitucional,
+    VersionDocumento,
+    PoliticaDepartamento,
+    AceptacionDocumento,
+    CumplimientoDocumental,
 )
 from .serializers_extended import (
     TipoAusenciaSerializer,
@@ -38,6 +44,15 @@ from .serializers_extended import (
     IntegracionAPISerializer,
     GenerarContratoSerializer,
     MoverEmpleadoSerializer,
+    DocumentoInstitucionalSerializer,
+    DocumentoInstitucionalDetalleSerializer,
+    VersionDocumentoSerializer,
+    PoliticaDepartamentoSerializer,
+    AceptacionDocumentoSerializer,
+    CumplimientoDocumentalSerializer,
+    CrearVersionSerializer,
+    AsignarDepartamentosSerializer,
+    GenerarReporteCumplimientoSerializer,
 )
 
 logger = logging.getLogger('apps.rrhh')
@@ -526,4 +541,433 @@ class EmpleadoExtendedViewSet(viewsets.ViewSet):
             'cambios': cambios,
             'fecha_efectiva': data['fecha_efectiva'],
             'motivo': data['motivo']
+        })
+
+
+# ==================== DOCUMENTOS INSTITUCIONALES ====================
+
+class DocumentoInstitucionalViewSet(viewsets.ModelViewSet):
+    """ViewSet para documentos institucionales con versionado."""
+    queryset = DocumentoInstitucional.objects.all()
+    serializer_class = DocumentoInstitucionalSerializer
+    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related('responsable', 'aprobado_por')
+        
+        # Filtrar por empresa
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if not es_superadmin and user.empresa_id:
+            qs = qs.filter(empresa_id=user.empresa_id)
+        
+        # Filtros opcionales
+        tipo = self.request.query_params.get('tipo')
+        estado = self.request.query_params.get('estado')
+        activo = self.request.query_params.get('activo')
+        busqueda = self.request.query_params.get('busqueda')
+        
+        if tipo:
+            qs = qs.filter(tipo=tipo)
+        if estado:
+            qs = qs.filter(estado=estado)
+        if activo is not None:
+            qs = qs.filter(activo=activo.lower() == 'true')
+        if busqueda:
+            qs = qs.filter(
+                Q(codigo__icontains=busqueda) | 
+                Q(titulo__icontains=busqueda) |
+                Q(descripcion__icontains=busqueda)
+            )
+        
+        return qs.order_by('codigo')
+    
+    def get_serializer_class(self):
+        if self.action == 'retrieve':
+            return DocumentoInstitucionalDetalleSerializer
+        return DocumentoInstitucionalSerializer
+    
+    def perform_create(self, serializer):
+        user = self.request.user
+        empresa_id = self.request.data.get('empresa') or user.empresa_id
+        serializer.save(empresa_id=empresa_id, responsable=user)
+    
+    @action(detail=True, methods=['get'])
+    def versiones(self, request, pk=None):
+        """Obtener historial de versiones del documento."""
+        documento = self.get_object()
+        versiones = documento.versiones.all().order_by('-fecha_creacion')
+        serializer = VersionDocumentoSerializer(versiones, many=True)
+        return Response(serializer.data)
+    
+    @action(detail=True, methods=['post'])
+    def nueva_version(self, request, pk=None):
+        """Crear nueva versión del documento."""
+        documento = self.get_object()
+        serializer = CrearVersionSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        data = serializer.validated_data
+        
+        # Crear versión
+        version = VersionDocumento.objects.create(
+            documento=documento,
+            version=data['version'],
+            descripcion_cambios=data['descripcion_cambios'],
+            editado_por=request.user
+        )
+        
+        # Manejar archivo si se proporciona
+        if 'archivo' in request.FILES:
+            version.archivo = request.FILES['archivo']
+            version.save()
+        
+        # Actualizar versión actual del documento
+        documento.version_actual = data['version']
+        documento.estado = 'revision'  # Enviar a revisión
+        documento.save()
+        
+        logger.info(f"Nueva versión {data['version']} creada para documento {documento.codigo} por {request.user.email}")
+        
+        return Response(VersionDocumentoSerializer(version).data, status=status.HTTP_201_CREATED)
+    
+    @action(detail=True, methods=['post'])
+    def aprobar(self, request, pk=None):
+        """Aprobar documento y marcarlo como vigente."""
+        documento = self.get_object()
+        
+        documento.estado = 'vigente'
+        documento.aprobado_por = request.user
+        documento.fecha_aprobacion = timezone.now().date()
+        documento.fecha_vigencia = timezone.now().date()
+        documento.save()
+        
+        # Aprobar última versión
+        ultima_version = documento.versiones.first()
+        if ultima_version:
+            ultima_version.aprobado = True
+            ultima_version.aprobado_por = request.user
+            ultima_version.fecha_aprobacion = timezone.now()
+            ultima_version.save()
+        
+        logger.info(f"Documento {documento.codigo} aprobado por {request.user.email}")
+        
+        return Response({
+            'detail': 'Documento aprobado exitosamente',
+            'documento': DocumentoInstitucionalSerializer(documento).data
+        })
+    
+    @action(detail=True, methods=['post'])
+    def asignar_departamentos(self, request, pk=None):
+        """Asignar documento a unidades organizacionales (departamentos) específicos."""
+        documento = self.get_object()
+        serializer = AsignarDepartamentosSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        data = serializer.validated_data
+        asignaciones_creadas = 0
+        
+        for unidad_id in data['departamento_ids']:
+            try:
+                unidad = UnidadOrganizacional.objects.get(pk=unidad_id)
+                PoliticaDepartamento.objects.update_or_create(
+                    documento=documento,
+                    unidad=unidad,
+                    defaults={
+                        'obligatorio': data.get('obligatorio', True),
+                        'fecha_limite_aceptacion': data.get('fecha_limite'),
+                        'notificar_empleados': data.get('notificar', True),
+                        'asignado_por': request.user,
+                        'activo': True
+                    }
+                )
+                asignaciones_creadas += 1
+            except UnidadOrganizacional.DoesNotExist:
+                continue
+        
+        # Actualizar alcance del documento
+        documento.alcance = 'departamento'
+        documento.save()
+        
+        logger.info(f"Documento {documento.codigo} asignado a {asignaciones_creadas} unidades por {request.user.email}")
+        
+        return Response({
+            'detail': f'Documento asignado a {asignaciones_creadas} unidades',
+            'documento': DocumentoInstitucionalSerializer(documento).data
+        })
+    
+    @action(detail=True, methods=['get'])
+    def departamentos_asignados(self, request, pk=None):
+        """Ver unidades organizacionales asignadas a este documento."""
+        documento = self.get_object()
+        asignaciones = PoliticaDepartamento.objects.filter(
+            documento=documento, activo=True
+        ).select_related('unidad')
+        
+        return Response(PoliticaDepartamentoSerializer(asignaciones, many=True).data)
+    
+    @action(detail=True, methods=['get'])
+    def aceptaciones(self, request, pk=None):
+        """Ver estado de aceptaciones del documento."""
+        documento = self.get_object()
+        aceptaciones = AceptacionDocumento.objects.filter(
+            documento=documento
+        ).select_related('empleado')
+        
+        total = aceptaciones.count()
+        aceptados = aceptaciones.filter(aceptado=True).count()
+        pendientes = total - aceptados
+        
+        return Response({
+            'total': total,
+            'aceptados': aceptados,
+            'pendientes': pendientes,
+            'porcentaje': round(aceptados / max(total, 1) * 100, 2),
+            'aceptaciones': AceptacionDocumentoSerializer(aceptaciones, many=True).data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def tipos(self, request):
+        """Obtener tipos de documentos disponibles."""
+        return Response([
+            {'codigo': t[0], 'nombre': t[1]}
+            for t in DocumentoInstitucional.TIPO_CHOICES
+        ])
+    
+    @action(detail=False, methods=['get'])
+    def estados(self, request):
+        """Obtener estados de documentos disponibles."""
+        return Response([
+            {'codigo': e[0], 'nombre': e[1]}
+            for e in DocumentoInstitucional.ESTADO_CHOICES
+        ])
+    
+    @action(detail=False, methods=['get'])
+    def resumen(self, request):
+        """Resumen de documentos institucionales."""
+        qs = self.get_queryset()
+        
+        return Response({
+            'total': qs.count(),
+            'vigentes': qs.filter(estado='vigente').count(),
+            'en_revision': qs.filter(estado='revision').count(),
+            'borradores': qs.filter(estado='borrador').count(),
+            'por_tipo': list(qs.values('tipo').annotate(count=Count('id'))),
+            'por_estado': list(qs.values('estado').annotate(count=Count('id'))),
+            'requieren_revision': qs.filter(
+                fecha_revision__lte=timezone.now().date()
+            ).count()
+        })
+
+
+class PoliticaDepartamentoViewSet(viewsets.ModelViewSet):
+    """ViewSet para asignación de políticas a unidades organizacionales."""
+    queryset = PoliticaDepartamento.objects.all()
+    serializer_class = PoliticaDepartamentoSerializer
+    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related('documento', 'unidad', 'asignado_por')
+        
+        unidad_id = self.request.query_params.get('unidad')
+        documento_id = self.request.query_params.get('documento')
+        
+        if unidad_id:
+            qs = qs.filter(unidad_id=unidad_id)
+        if documento_id:
+            qs = qs.filter(documento_id=documento_id)
+        
+        return qs.filter(activo=True)
+    
+    def perform_create(self, serializer):
+        serializer.save(asignado_por=self.request.user)
+
+
+class AceptacionDocumentoViewSet(viewsets.ModelViewSet):
+    """ViewSet para aceptaciones de documentos por empleados."""
+    queryset = AceptacionDocumento.objects.all()
+    serializer_class = AceptacionDocumentoSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related('documento', 'empleado')
+        
+        # Si es empleado, solo ver sus propias aceptaciones
+        try:
+            empleado = Empleado.objects.get(usuario=user)
+            es_admin = user.roles.filter(
+                nombre__in=[Role.ROLE_SUPERADMIN, Role.ROLE_ADMIN_RRHH]
+            ).exists()
+            if not es_admin:
+                qs = qs.filter(empleado=empleado)
+        except Empleado.DoesNotExist:
+            pass
+        
+        return qs
+    
+    @action(detail=True, methods=['post'])
+    def aceptar(self, request, pk=None):
+        """Aceptar un documento."""
+        aceptacion = self.get_object()
+        
+        aceptacion.aceptado = True
+        aceptacion.fecha_aceptacion = timezone.now()
+        aceptacion.ip_aceptacion = request.META.get('REMOTE_ADDR')
+        aceptacion.comentarios = request.data.get('comentarios', '')
+        aceptacion.save()
+        
+        logger.info(f"Documento {aceptacion.documento.codigo} aceptado por empleado {aceptacion.empleado}")
+        
+        return Response({
+            'detail': 'Documento aceptado exitosamente',
+            'aceptacion': AceptacionDocumentoSerializer(aceptacion).data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def mis_pendientes(self, request):
+        """Ver documentos pendientes de aceptar del empleado actual."""
+        try:
+            empleado = Empleado.objects.get(usuario=request.user)
+            pendientes = AceptacionDocumento.objects.filter(
+                empleado=empleado,
+                aceptado=False
+            ).select_related('documento')
+            
+            return Response(AceptacionDocumentoSerializer(pendientes, many=True).data)
+        except Empleado.DoesNotExist:
+            return Response([])
+
+
+class CumplimientoDocumentalViewSet(viewsets.ReadOnlyModelViewSet):
+    """ViewSet para reportes de cumplimiento documental."""
+    queryset = CumplimientoDocumental.objects.all()
+    serializer_class = CumplimientoDocumentalSerializer
+    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related('unidad', 'generado_por')
+        
+        # Filtrar por empresa
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if not es_superadmin and user.empresa_id:
+            qs = qs.filter(empresa_id=user.empresa_id)
+        
+        unidad_id = self.request.query_params.get('unidad')
+        periodo = self.request.query_params.get('periodo')
+        
+        if unidad_id:
+            qs = qs.filter(unidad_id=unidad_id)
+        if periodo:
+            qs = qs.filter(periodo=periodo)
+        
+        return qs.order_by('-periodo', 'unidad__nombre')
+    
+    @action(detail=False, methods=['post'])
+    def generar(self, request):
+        """Generar reporte de cumplimiento para una unidad organizacional."""
+        serializer = GenerarReporteCumplimientoSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        data = serializer.validated_data
+        periodo = data.get('periodo') or timezone.now().strftime('%Y-%m')
+        
+        # Obtener unidades a procesar
+        if data.get('unidad_id'):
+            unidades = UnidadOrganizacional.objects.filter(pk=data['unidad_id'])
+        else:
+            user = request.user
+            if user.empresa_id:
+                unidades = UnidadOrganizacional.objects.filter(empresa_id=user.empresa_id)
+            else:
+                unidades = UnidadOrganizacional.objects.all()
+        
+        reportes = []
+        
+        for unidad in unidades:
+            # Contar políticas asignadas a la unidad
+            politicas = PoliticaDepartamento.objects.filter(
+                unidad=unidad, activo=True
+            )
+            
+            total_docs = politicas.count()
+            docs_obligatorios = politicas.filter(obligatorio=True).count()
+            
+            # Contar empleados de la unidad
+            empleados = Empleado.objects.filter(
+                unidad_organizacional=unidad, activo=True
+            )
+            total_empleados = empleados.count()
+            
+            # Calcular aceptaciones requeridas y completadas
+            aceptaciones_requeridas = total_docs * total_empleados
+            aceptaciones_completadas = AceptacionDocumento.objects.filter(
+                documento__asignaciones_departamento__unidad=unidad,
+                empleado__in=empleados,
+                aceptado=True
+            ).count()
+            
+            porcentaje = round(
+                aceptaciones_completadas / max(aceptaciones_requeridas, 1) * 100, 2
+            )
+            
+            # Crear o actualizar reporte
+            reporte, created = CumplimientoDocumental.objects.update_or_create(
+                unidad=unidad,
+                periodo=periodo,
+                defaults={
+                    'empresa': unidad.empresa,
+                    'total_documentos': total_docs,
+                    'documentos_obligatorios': docs_obligatorios,
+                    'total_empleados': total_empleados,
+                    'aceptaciones_requeridas': aceptaciones_requeridas,
+                    'aceptaciones_completadas': aceptaciones_completadas,
+                    'porcentaje_cumplimiento': porcentaje,
+                    'generado_por': request.user
+                }
+            )
+            reportes.append(reporte)
+        
+        logger.info(f"Reportes de cumplimiento generados para {len(reportes)} unidades por {request.user.email}")
+        
+        return Response({
+            'detail': f'Reportes generados para {len(reportes)} unidades',
+            'periodo': periodo,
+            'reportes': CumplimientoDocumentalSerializer(reportes, many=True).data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def resumen_empresa(self, request):
+        """Resumen de cumplimiento por empresa."""
+        user = request.user
+        periodo = request.query_params.get('periodo') or timezone.now().strftime('%Y-%m')
+        
+        qs = self.get_queryset().filter(periodo=periodo)
+        
+        if not qs.exists():
+            return Response({
+                'periodo': periodo,
+                'mensaje': 'No hay reportes para este período. Genere los reportes primero.',
+                'departamentos': []
+            })
+        
+        # Calcular promedios
+        total_deptos = qs.count()
+        promedio_cumplimiento = sum(r.porcentaje_cumplimiento for r in qs) / max(total_deptos, 1)
+        
+        return Response({
+            'periodo': periodo,
+            'total_departamentos': total_deptos,
+            'promedio_cumplimiento': round(promedio_cumplimiento, 2),
+            'departamentos_100': qs.filter(porcentaje_cumplimiento=100).count(),
+            'departamentos_bajo_50': qs.filter(porcentaje_cumplimiento__lt=50).count(),
+            'detalle': CumplimientoDocumentalSerializer(qs, many=True).data
         })

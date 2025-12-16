@@ -12,6 +12,12 @@ from .models_extended import (
     NotificacionMasiva,
     SesionActiva,
     MetricaUso,
+    KPIInstitucional,
+    MedicionKPI,
+    MetricaProceso,
+    AlertaAuditoria,
+    UmbralAlerta,
+    InformeAuditoria,
 )
 
 
@@ -151,3 +157,168 @@ class ForzarDesconexionSerializer(serializers.Serializer):
                 "Debe proporcionar sesion_ids o usuario_id"
             )
         return data
+
+
+# ==================== SERIALIZERS DE AUDITORÍA ====================
+
+class KPIInstitucionalSerializer(serializers.ModelSerializer):
+    """Serializer para KPIs institucionales."""
+    categoria_display = serializers.CharField(source='get_categoria_display', read_only=True)
+    tipo_medicion_display = serializers.CharField(source='get_tipo_medicion_display', read_only=True)
+    ultima_medicion = serializers.SerializerMethodField()
+    tendencia = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = KPIInstitucional
+        fields = [
+            'id', 'empresa', 'codigo', 'nombre', 'descripcion',
+            'categoria', 'categoria_display', 'tipo_medicion', 'tipo_medicion_display',
+            'valor_objetivo', 'umbral_alerta', 'umbral_critico', 'es_mayor_mejor',
+            'formula', 'origen_datos', 'activo', 'creado_el',
+            'ultima_medicion', 'tendencia'
+        ]
+        read_only_fields = ['id', 'creado_el']
+    
+    def get_ultima_medicion(self, obj):
+        ultima = obj.mediciones.first()
+        if ultima:
+            return {
+                'valor': float(ultima.valor),
+                'periodo': ultima.periodo,
+                'estado': ultima.estado,
+                'variacion': float(ultima.variacion) if ultima.variacion else None
+            }
+        return None
+    
+    def get_tendencia(self, obj):
+        mediciones = obj.mediciones.order_by('-periodo')[:6]
+        return [
+            {'periodo': m.periodo, 'valor': float(m.valor), 'estado': m.estado}
+            for m in reversed(list(mediciones))
+        ]
+
+
+class MedicionKPISerializer(serializers.ModelSerializer):
+    """Serializer para mediciones de KPI."""
+    kpi_codigo = serializers.CharField(source='kpi.codigo', read_only=True)
+    kpi_nombre = serializers.CharField(source='kpi.nombre', read_only=True)
+    unidad_nombre = serializers.CharField(source='unidad.nombre', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+    
+    class Meta:
+        model = MedicionKPI
+        fields = [
+            'id', 'kpi', 'kpi_codigo', 'kpi_nombre', 'unidad', 'unidad_nombre',
+            'periodo', 'valor', 'valor_anterior', 'variacion',
+            'estado', 'estado_display', 'notas', 'medido_el'
+        ]
+        read_only_fields = ['id', 'medido_el']
+
+
+class MetricaProcesoSerializer(serializers.ModelSerializer):
+    """Serializer para métricas de procesos."""
+    proceso_display = serializers.CharField(source='get_proceso_display', read_only=True)
+    unidad_nombre = serializers.CharField(source='unidad.nombre', read_only=True)
+    
+    class Meta:
+        model = MetricaProceso
+        fields = [
+            'id', 'empresa', 'unidad', 'unidad_nombre', 'proceso', 'proceso_display', 'periodo',
+            'tiempo_promedio_dias', 'tiempo_minimo_dias', 'tiempo_maximo_dias', 'tiempo_objetivo_dias',
+            'total_solicitudes', 'solicitudes_aprobadas', 'solicitudes_rechazadas', 'solicitudes_pendientes',
+            'porcentaje_cumplimiento', 'porcentaje_dentro_tiempo',
+            'detalles', 'generado_el'
+        ]
+        read_only_fields = ['id', 'generado_el']
+
+
+class AlertaAuditoriaSerializer(serializers.ModelSerializer):
+    """Serializer para alertas de auditoría."""
+    tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
+    severidad_display = serializers.CharField(source='get_severidad_display', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+    kpi_nombre = serializers.CharField(source='kpi_afectado.nombre', read_only=True)
+    unidad_nombre = serializers.CharField(source='unidad_afectada.nombre', read_only=True)
+    revisada_por_nombre = serializers.CharField(source='revisada_por.full_name', read_only=True)
+    
+    class Meta:
+        model = AlertaAuditoria
+        fields = [
+            'id', 'empresa', 'tipo', 'tipo_display', 'severidad', 'severidad_display',
+            'estado', 'estado_display', 'titulo', 'descripcion',
+            'proceso_afectado', 'kpi_afectado', 'kpi_nombre', 
+            'unidad_afectada', 'unidad_nombre', 'usuario_afectado',
+            'valor_detectado', 'valor_esperado', 'desviacion',
+            'datos_adicionales', 'detectada_el',
+            'revisada_por', 'revisada_por_nombre', 'revisada_el',
+            'resolucion', 'resuelta_el'
+        ]
+        read_only_fields = ['id', 'detectada_el']
+
+
+class UmbralAlertaSerializer(serializers.ModelSerializer):
+    """Serializer para configuración de umbrales."""
+    metrica_display = serializers.CharField(source='get_metrica_display', read_only=True)
+    comparador_display = serializers.CharField(source='get_comparador_display', read_only=True)
+    kpi_nombre = serializers.CharField(source='kpi.nombre', read_only=True)
+    
+    class Meta:
+        model = UmbralAlerta
+        fields = [
+            'id', 'empresa', 'nombre', 'descripcion',
+            'metrica', 'metrica_display', 'proceso', 'kpi', 'kpi_nombre',
+            'comparador', 'comparador_display', 'valor_umbral', 'valor_umbral_max',
+            'severidad_alerta', 'activo', 'creado_el'
+        ]
+        read_only_fields = ['id', 'creado_el']
+
+
+class InformeAuditoriaSerializer(serializers.ModelSerializer):
+    """Serializer para informes de auditoría."""
+    tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+    generado_por_nombre = serializers.CharField(source='generado_por.full_name', read_only=True)
+    firmado_por_nombre = serializers.CharField(source='firmado_por.full_name', read_only=True)
+    
+    class Meta:
+        model = InformeAuditoria
+        fields = [
+            'id', 'empresa', 'tipo', 'tipo_display', 'estado', 'estado_display',
+            'titulo', 'numero_informe', 'periodo_inicio', 'periodo_fin',
+            'resumen_ejecutivo', 'hallazgos', 'recomendaciones', 'conclusiones',
+            'metricas_incluidas', 'kpis_incluidos', 'archivo_pdf',
+            'firmado_digitalmente', 'firma_hash', 'firmado_por', 'firmado_por_nombre', 'firmado_el',
+            'generado_por', 'generado_por_nombre', 'generado_el'
+        ]
+        read_only_fields = ['id', 'generado_el', 'numero_informe']
+
+
+class GenerarInformeSerializer(serializers.Serializer):
+    """Serializer para generar un informe de auditoría."""
+    tipo = serializers.ChoiceField(choices=InformeAuditoria.TIPO_CHOICES)
+    titulo = serializers.CharField(max_length=200)
+    periodo_inicio = serializers.DateField()
+    periodo_fin = serializers.DateField()
+    incluir_kpis = serializers.ListField(child=serializers.UUIDField(), required=False)
+    incluir_procesos = serializers.ListField(child=serializers.CharField(), required=False)
+    resumen_ejecutivo = serializers.CharField(required=False)
+    conclusiones = serializers.CharField(required=False)
+
+
+class FirmarInformeSerializer(serializers.Serializer):
+    """Serializer para firmar digitalmente un informe."""
+    password = serializers.CharField(write_only=True)
+    observaciones = serializers.CharField(required=False)
+
+
+class RevisarAlertaSerializer(serializers.Serializer):
+    """Serializer para revisar/resolver una alerta."""
+    accion = serializers.ChoiceField(choices=['revisar', 'resolver', 'descartar'])
+    resolucion = serializers.CharField(required=False)
+
+
+class GenerarMetricasSerializer(serializers.Serializer):
+    """Serializer para generar métricas de procesos."""
+    periodo = serializers.CharField(max_length=7, required=False)  # YYYY-MM
+    procesos = serializers.ListField(child=serializers.CharField(), required=False)
+    unidad_id = serializers.UUIDField(required=False)

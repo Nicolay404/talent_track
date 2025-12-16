@@ -410,3 +410,282 @@ class IntegracionAPI(models.Model):
 
     def __str__(self):
         return f"{self.nombre} ({self.tipo})"
+
+
+# ==================== DOCUMENTOS INSTITUCIONALES ====================
+
+class DocumentoInstitucional(models.Model):
+    """Documentos institucionales de la empresa con versionado."""
+    
+    TIPO_CHOICES = [
+        ('politica', 'Política'),
+        ('procedimiento', 'Procedimiento'),
+        ('manual', 'Manual'),
+        ('reglamento', 'Reglamento'),
+        ('formato', 'Formato'),
+        ('instructivo', 'Instructivo'),
+        ('guia', 'Guía'),
+        ('normativa', 'Normativa'),
+        ('otro', 'Otro'),
+    ]
+    
+    ESTADO_CHOICES = [
+        ('borrador', 'Borrador'),
+        ('revision', 'En Revisión'),
+        ('aprobado', 'Aprobado'),
+        ('vigente', 'Vigente'),
+        ('obsoleto', 'Obsoleto'),
+    ]
+    
+    ALCANCE_CHOICES = [
+        ('empresa', 'Toda la Empresa'),
+        ('departamento', 'Por Departamento'),
+        ('area', 'Por Área'),
+        ('puesto', 'Por Puesto'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        related_name='documentos_institucionales',
+        db_column='empresa_id'
+    )
+    codigo = models.CharField(max_length=50, db_column='codigo')
+    titulo = models.CharField(max_length=255, db_column='titulo')
+    tipo = models.CharField(max_length=30, choices=TIPO_CHOICES, db_column='tipo')
+    descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
+    version_actual = models.CharField(max_length=20, default='1.0', db_column='version_actual')
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='borrador', db_column='estado')
+    alcance = models.CharField(max_length=20, choices=ALCANCE_CHOICES, default='empresa', db_column='alcance')
+    
+    # Responsables
+    responsable = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='documentos_responsable',
+        db_column='responsable_id'
+    )
+    aprobado_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='documentos_aprobados',
+        db_column='aprobado_por_id'
+    )
+    
+    # Fechas
+    fecha_emision = models.DateField(blank=True, null=True, db_column='fecha_emision')
+    fecha_aprobacion = models.DateField(blank=True, null=True, db_column='fecha_aprobacion')
+    fecha_vigencia = models.DateField(blank=True, null=True, db_column='fecha_vigencia')
+    fecha_revision = models.DateField(blank=True, null=True, db_column='fecha_revision')
+    
+    # Archivo actual
+    archivo_url = models.CharField(max_length=512, blank=True, null=True, db_column='archivo_url')
+    archivo = models.FileField(upload_to='documentos_institucionales/', blank=True, null=True)
+    
+    # Configuración
+    requiere_aceptacion = models.BooleanField(default=False, db_column='requiere_aceptacion')
+    notificar_cambios = models.BooleanField(default=True, db_column='notificar_cambios')
+    dias_para_revision = models.IntegerField(default=365, db_column='dias_para_revision')
+    
+    # Metadatos
+    palabras_clave = models.JSONField(default=list, db_column='palabras_clave')
+    activo = models.BooleanField(default=True, db_column='activo')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+
+    class Meta:
+        db_table = 'documento_institucional'
+        unique_together = ['empresa', 'codigo']
+        ordering = ['codigo']
+        verbose_name = 'Documento Institucional'
+        verbose_name_plural = 'Documentos Institucionales'
+
+    def __str__(self):
+        return f"{self.codigo} - {self.titulo}"
+
+
+class VersionDocumento(models.Model):
+    """Historial de versiones de documentos institucionales."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    documento = models.ForeignKey(
+        DocumentoInstitucional,
+        on_delete=models.CASCADE,
+        related_name='versiones',
+        db_column='documento_id'
+    )
+    version = models.CharField(max_length=20, db_column='version')
+    descripcion_cambios = models.TextField(db_column='descripcion_cambios')
+    archivo_url = models.CharField(max_length=512, blank=True, null=True, db_column='archivo_url')
+    archivo = models.FileField(upload_to='documentos_versiones/', blank=True, null=True)
+    
+    # Quién realizó el cambio
+    editado_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='ediciones_documentos',
+        db_column='editado_por_id'
+    )
+    
+    # Aprobación de la versión
+    aprobado = models.BooleanField(default=False, db_column='aprobado')
+    aprobado_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='versiones_aprobadas',
+        db_column='aprobado_por_id'
+    )
+    fecha_aprobacion = models.DateTimeField(blank=True, null=True, db_column='fecha_aprobacion')
+    
+    fecha_creacion = models.DateTimeField(default=timezone.now, editable=False, db_column='fecha_creacion')
+
+    class Meta:
+        db_table = 'version_documento'
+        ordering = ['-fecha_creacion']
+        unique_together = ['documento', 'version']
+        verbose_name = 'Versión de Documento'
+        verbose_name_plural = 'Versiones de Documentos'
+
+    def __str__(self):
+        return f"{self.documento.codigo} v{self.version}"
+
+
+class PoliticaDepartamento(models.Model):
+    """Asignación de documentos/políticas a unidades organizacionales (departamentos)."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    documento = models.ForeignKey(
+        DocumentoInstitucional,
+        on_delete=models.CASCADE,
+        related_name='asignaciones_departamento',
+        db_column='documento_id'
+    )
+    unidad = models.ForeignKey(
+        'companies.UnidadOrganizacional',
+        on_delete=models.CASCADE,
+        related_name='politicas_asignadas',
+        db_column='unidad_id'
+    )
+    
+    # Configuración
+    obligatorio = models.BooleanField(default=True, db_column='obligatorio')
+    fecha_limite_aceptacion = models.DateField(blank=True, null=True, db_column='fecha_limite_aceptacion')
+    notificar_empleados = models.BooleanField(default=True, db_column='notificar_empleados')
+    
+    asignado_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='politicas_asignadas',
+        db_column='asignado_por_id'
+    )
+    fecha_asignacion = models.DateTimeField(default=timezone.now, editable=False, db_column='fecha_asignacion')
+    activo = models.BooleanField(default=True, db_column='activo')
+
+    class Meta:
+        db_table = 'politica_departamento'
+        unique_together = ['documento', 'unidad']
+        verbose_name = 'Política por Departamento'
+        verbose_name_plural = 'Políticas por Departamento'
+
+    def __str__(self):
+        return f"{self.documento.codigo} → {self.unidad.nombre}"
+
+
+class AceptacionDocumento(models.Model):
+    """Registro de aceptación de documentos por empleados."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    documento = models.ForeignKey(
+        DocumentoInstitucional,
+        on_delete=models.CASCADE,
+        related_name='aceptaciones',
+        db_column='documento_id'
+    )
+    version = models.CharField(max_length=20, db_column='version')
+    empleado = models.ForeignKey(
+        'rrhh.Empleado',
+        on_delete=models.CASCADE,
+        related_name='documentos_aceptados',
+        db_column='empleado_id'
+    )
+    
+    aceptado = models.BooleanField(default=False, db_column='aceptado')
+    fecha_aceptacion = models.DateTimeField(blank=True, null=True, db_column='fecha_aceptacion')
+    ip_aceptacion = models.GenericIPAddressField(blank=True, null=True, db_column='ip_aceptacion')
+    
+    # Comentarios opcionales
+    comentarios = models.TextField(blank=True, null=True, db_column='comentarios')
+    
+    notificado = models.BooleanField(default=False, db_column='notificado')
+    fecha_notificacion = models.DateTimeField(blank=True, null=True, db_column='fecha_notificacion')
+    
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+
+    class Meta:
+        db_table = 'aceptacion_documento'
+        unique_together = ['documento', 'version', 'empleado']
+        verbose_name = 'Aceptación de Documento'
+        verbose_name_plural = 'Aceptaciones de Documentos'
+
+    def __str__(self):
+        estado = "Aceptado" if self.aceptado else "Pendiente"
+        return f"{self.empleado} - {self.documento.codigo} ({estado})"
+
+
+class CumplimientoDocumental(models.Model):
+    """Resumen de cumplimiento documental por unidad organizacional."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        related_name='cumplimientos_documentales',
+        db_column='empresa_id'
+    )
+    unidad = models.ForeignKey(
+        'companies.UnidadOrganizacional',
+        on_delete=models.CASCADE,
+        related_name='cumplimientos_documentales',
+        db_column='unidad_id'
+    )
+    periodo = models.CharField(max_length=7, db_column='periodo')  # YYYY-MM
+    
+    # Métricas
+    total_documentos = models.IntegerField(default=0, db_column='total_documentos')
+    documentos_obligatorios = models.IntegerField(default=0, db_column='documentos_obligatorios')
+    total_empleados = models.IntegerField(default=0, db_column='total_empleados')
+    aceptaciones_requeridas = models.IntegerField(default=0, db_column='aceptaciones_requeridas')
+    aceptaciones_completadas = models.IntegerField(default=0, db_column='aceptaciones_completadas')
+    porcentaje_cumplimiento = models.DecimalField(max_digits=5, decimal_places=2, default=0, db_column='porcentaje_cumplimiento')
+    
+    # Detalles
+    documentos_pendientes = models.JSONField(default=list, db_column='documentos_pendientes')
+    empleados_pendientes = models.JSONField(default=list, db_column='empleados_pendientes')
+    
+    generado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='generado_el')
+    generado_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='reportes_cumplimiento',
+        db_column='generado_por_id'
+    )
+
+    class Meta:
+        db_table = 'cumplimiento_documental'
+        unique_together = ['unidad', 'periodo']
+        ordering = ['-periodo', 'unidad__nombre']
+        verbose_name = 'Cumplimiento Documental'
+        verbose_name_plural = 'Cumplimientos Documentales'
+
+    def __str__(self):
+        return f"{self.unidad.nombre} - {self.periodo}: {self.porcentaje_cumplimiento}%"
+

@@ -1,5 +1,5 @@
 """
-Serializers extendidos para RRHH: catálogos, calendarios, KPIs, contratos.
+Serializers extendidos para RRHH: catálogos, calendarios, KPIs, contratos, documentos.
 """
 from rest_framework import serializers
 from .models_extended import (
@@ -12,6 +12,11 @@ from .models_extended import (
     Contrato,
     ValidacionFichaje,
     IntegracionAPI,
+    DocumentoInstitucional,
+    VersionDocumento,
+    PoliticaDepartamento,
+    AceptacionDocumento,
+    CumplimientoDocumental,
 )
 
 
@@ -184,3 +189,136 @@ class MoverEmpleadoSerializer(serializers.Serializer):
     nueva_unidad_id = serializers.UUIDField(required=False)
     fecha_efectiva = serializers.DateField()
     motivo = serializers.CharField(max_length=255)
+
+
+# ==================== SERIALIZERS DOCUMENTOS INSTITUCIONALES ====================
+
+class VersionDocumentoSerializer(serializers.ModelSerializer):
+    """Serializer para versiones de documentos."""
+    editado_por_nombre = serializers.CharField(source='editado_por.full_name', read_only=True)
+    aprobado_por_nombre = serializers.CharField(source='aprobado_por.full_name', read_only=True)
+    
+    class Meta:
+        model = VersionDocumento
+        fields = [
+            'id', 'documento', 'version', 'descripcion_cambios',
+            'archivo_url', 'archivo', 'editado_por', 'editado_por_nombre',
+            'aprobado', 'aprobado_por', 'aprobado_por_nombre',
+            'fecha_aprobacion', 'fecha_creacion'
+        ]
+        read_only_fields = ['id', 'fecha_creacion']
+
+
+class DocumentoInstitucionalSerializer(serializers.ModelSerializer):
+    """Serializer para documentos institucionales."""
+    responsable_nombre = serializers.CharField(source='responsable.full_name', read_only=True)
+    aprobado_por_nombre = serializers.CharField(source='aprobado_por.full_name', read_only=True)
+    tipo_display = serializers.CharField(source='get_tipo_display', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+    alcance_display = serializers.CharField(source='get_alcance_display', read_only=True)
+    total_versiones = serializers.SerializerMethodField()
+    departamentos_asignados = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = DocumentoInstitucional
+        fields = [
+            'id', 'empresa', 'codigo', 'titulo', 'tipo', 'tipo_display',
+            'descripcion', 'version_actual', 'estado', 'estado_display',
+            'alcance', 'alcance_display', 'responsable', 'responsable_nombre',
+            'aprobado_por', 'aprobado_por_nombre', 'fecha_emision',
+            'fecha_aprobacion', 'fecha_vigencia', 'fecha_revision',
+            'archivo_url', 'archivo', 'requiere_aceptacion', 'notificar_cambios',
+            'dias_para_revision', 'palabras_clave', 'activo',
+            'total_versiones', 'departamentos_asignados',
+            'creado_el', 'actualizado_el'
+        ]
+        read_only_fields = ['id', 'creado_el', 'actualizado_el']
+    
+    def get_total_versiones(self, obj):
+        return obj.versiones.count()
+    
+    def get_departamentos_asignados(self, obj):
+        return list(obj.asignaciones_departamento.filter(activo=True).values_list(
+            'unidad__nombre', flat=True
+        ))
+
+
+class DocumentoInstitucionalDetalleSerializer(DocumentoInstitucionalSerializer):
+    """Serializer con versiones incluidas."""
+    versiones = VersionDocumentoSerializer(many=True, read_only=True)
+    
+    class Meta(DocumentoInstitucionalSerializer.Meta):
+        fields = DocumentoInstitucionalSerializer.Meta.fields + ['versiones']
+
+
+class PoliticaDepartamentoSerializer(serializers.ModelSerializer):
+    """Serializer para asignación de políticas a unidades organizacionales."""
+    documento_codigo = serializers.CharField(source='documento.codigo', read_only=True)
+    documento_titulo = serializers.CharField(source='documento.titulo', read_only=True)
+    unidad_nombre = serializers.CharField(source='unidad.nombre', read_only=True)
+    asignado_por_nombre = serializers.CharField(source='asignado_por.full_name', read_only=True)
+    
+    class Meta:
+        model = PoliticaDepartamento
+        fields = [
+            'id', 'documento', 'documento_codigo', 'documento_titulo',
+            'unidad', 'unidad_nombre', 'obligatorio',
+            'fecha_limite_aceptacion', 'notificar_empleados',
+            'asignado_por', 'asignado_por_nombre', 'fecha_asignacion', 'activo'
+        ]
+        read_only_fields = ['id', 'fecha_asignacion']
+
+
+class AceptacionDocumentoSerializer(serializers.ModelSerializer):
+    """Serializer para aceptaciones de documentos."""
+    documento_codigo = serializers.CharField(source='documento.codigo', read_only=True)
+    documento_titulo = serializers.CharField(source='documento.titulo', read_only=True)
+    empleado_nombre = serializers.CharField(source='empleado.nombre_completo', read_only=True)
+    
+    class Meta:
+        model = AceptacionDocumento
+        fields = [
+            'id', 'documento', 'documento_codigo', 'documento_titulo',
+            'version', 'empleado', 'empleado_nombre', 'aceptado',
+            'fecha_aceptacion', 'ip_aceptacion', 'comentarios',
+            'notificado', 'fecha_notificacion', 'creado_el'
+        ]
+        read_only_fields = ['id', 'creado_el']
+
+
+class CumplimientoDocumentalSerializer(serializers.ModelSerializer):
+    """Serializer para reportes de cumplimiento documental."""
+    unidad_nombre = serializers.CharField(source='unidad.nombre', read_only=True)
+    generado_por_nombre = serializers.CharField(source='generado_por.full_name', read_only=True)
+    
+    class Meta:
+        model = CumplimientoDocumental
+        fields = [
+            'id', 'empresa', 'unidad', 'unidad_nombre', 'periodo',
+            'total_documentos', 'documentos_obligatorios', 'total_empleados',
+            'aceptaciones_requeridas', 'aceptaciones_completadas',
+            'porcentaje_cumplimiento', 'documentos_pendientes', 'empleados_pendientes',
+            'generado_el', 'generado_por', 'generado_por_nombre'
+        ]
+        read_only_fields = ['id', 'generado_el']
+
+
+class CrearVersionSerializer(serializers.Serializer):
+    """Serializer para crear nueva versión de documento."""
+    version = serializers.CharField(max_length=20)
+    descripcion_cambios = serializers.CharField()
+    archivo = serializers.FileField(required=False)
+
+
+class AsignarDepartamentosSerializer(serializers.Serializer):
+    """Serializer para asignar documento a unidades organizacionales."""
+    departamento_ids = serializers.ListField(child=serializers.UUIDField())  # Mantenemos nombre por compatibilidad
+    obligatorio = serializers.BooleanField(default=True)
+    fecha_limite = serializers.DateField(required=False)
+    notificar = serializers.BooleanField(default=True)
+
+
+class GenerarReporteCumplimientoSerializer(serializers.Serializer):
+    """Serializer para generar reporte de cumplimiento."""
+    unidad_id = serializers.UUIDField(required=False)
+    periodo = serializers.CharField(max_length=7, required=False)  # YYYY-MM

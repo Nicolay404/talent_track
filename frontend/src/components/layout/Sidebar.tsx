@@ -75,6 +75,8 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
         { id: 'requests', etiqueta: 'Solicitudes', icono: CalendarRange },
         { id: 'performance', etiqueta: 'Desempeño', icono: BarChart3 },
         { id: 'documents', etiqueta: 'Documentos', icono: Files },
+        { id: 'institutional-docs', etiqueta: 'Docs. Institucionales', icono: Files },
+        { id: 'compliance', etiqueta: 'Cumplimiento', icono: ShieldCheck },
         { id: 'reports', etiqueta: 'Reportes', icono: FileText },
       ],
       [UserRole.MANAGER]: [
@@ -94,6 +96,10 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
       [UserRole.AUDITOR]: [
         { id: 'logs', etiqueta: 'Logs de Auditoría', icono: FileText },
         { id: 'reports', etiqueta: 'Reportes Sistema', icono: BarChart3 },
+        { id: 'kpis', etiqueta: 'KPIs Institucionales', icono: Target },
+        { id: 'metrics', etiqueta: 'Métricas Procesos', icono: BarChart3 },
+        { id: 'alerts', etiqueta: 'Alertas Auditoría', icono: AlertTriangle },
+        { id: 'audit-reports', etiqueta: 'Informes Auditoría', icono: Files },
         { id: 'documents', etiqueta: 'Revisión Políticas', icono: Files },
       ],
     };

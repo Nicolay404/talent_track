@@ -26,6 +26,12 @@ from .models_extended import (
     NotificacionMasiva,
     SesionActiva,
     MetricaUso,
+    KPIInstitucional,
+    MedicionKPI,
+    MetricaProceso,
+    AlertaAuditoria,
+    UmbralAlerta,
+    InformeAuditoria,
 )
 from .serializers_extended import (
     ConfiguracionSistemaSerializer,
@@ -38,6 +44,16 @@ from .serializers_extended import (
     SesionActivaSerializer,
     MetricaUsoSerializer,
     ForzarDesconexionSerializer,
+    KPIInstitucionalSerializer,
+    MedicionKPISerializer,
+    MetricaProcesoSerializer,
+    AlertaAuditoriaSerializer,
+    UmbralAlertaSerializer,
+    InformeAuditoriaSerializer,
+    GenerarInformeSerializer,
+    FirmarInformeSerializer,
+    RevisarAlertaSerializer,
+    GenerarMetricasSerializer,
 )
 
 logger = logging.getLogger('apps.core')
@@ -700,3 +716,714 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
                 sesiones.filter(activa=True)[:50], many=True
             ).data
         })
+
+
+# ==================== VIEWSETS DE AUDITORÍA DE PROCESOS ====================
+
+class IsAuditorOrAdmin(IsAuthenticated):
+    """Permiso para auditores o admins."""
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        user = request.user
+        return user.roles.filter(
+            nombre__in=[Role.ROLE_SUPERADMIN, Role.ROLE_AUDITOR, Role.ROLE_ADMIN_RRHH]
+        ).exists()
+
+
+class KPIInstitucionalViewSet(viewsets.ModelViewSet):
+    """ViewSet para KPIs institucionales."""
+    queryset = KPIInstitucional.objects.all()
+    serializer_class = KPIInstitucionalSerializer
+    permission_classes = [IsAuditorOrAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().prefetch_related('mediciones')
+        
+        # Filtrar por empresa
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if not es_superadmin and user.empresa_id:
+            qs = qs.filter(empresa_id=user.empresa_id)
+        
+        categoria = self.request.query_params.get('categoria')
+        activo = self.request.query_params.get('activo')
+        
+        if categoria:
+            qs = qs.filter(categoria=categoria)
+        if activo is not None:
+            qs = qs.filter(activo=activo.lower() == 'true')
+        
+        return qs.order_by('categoria', 'codigo')
+    
+    @action(detail=False, methods=['get'])
+    def categorias(self, request):
+        """Listar categorías de KPIs disponibles."""
+        return Response([
+            {'value': c[0], 'label': c[1]} 
+            for c in KPIInstitucional.CATEGORIA_CHOICES
+        ])
+    
+    @action(detail=False, methods=['get'])
+    def resumen(self, request):
+        """Resumen general de KPIs."""
+        kpis = self.get_queryset().filter(activo=True)
+        
+        # Obtener última medición de cada KPI
+        resumen = {
+            'total_kpis': kpis.count(),
+            'por_categoria': {},
+            'estado_general': {'optimo': 0, 'alerta': 0, 'critico': 0}
+        }
+        
+        for kpi in kpis:
+            cat = kpi.get_categoria_display()
+            if cat not in resumen['por_categoria']:
+                resumen['por_categoria'][cat] = 0
+            resumen['por_categoria'][cat] += 1
+            
+            ultima = kpi.mediciones.first()
+            if ultima:
+                resumen['estado_general'][ultima.estado] += 1
+        
+        return Response(resumen)
+    
+    @action(detail=True, methods=['get'])
+    def tendencia(self, request, pk=None):
+        """Obtener tendencia histórica de un KPI."""
+        kpi = self.get_object()
+        meses = int(request.query_params.get('meses', 12))
+        
+        mediciones = kpi.mediciones.order_by('-periodo')[:meses]
+        
+        return Response({
+            'kpi': KPIInstitucionalSerializer(kpi).data,
+            'mediciones': MedicionKPISerializer(
+                reversed(list(mediciones)), many=True
+            ).data
+        })
+    
+    @action(detail=True, methods=['post'])
+    def registrar_medicion(self, request, pk=None):
+        """Registrar una nueva medición para el KPI."""
+        kpi = self.get_object()
+        serializer = MedicionKPISerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        data = serializer.validated_data
+        periodo = data.get('periodo') or timezone.now().strftime('%Y-%m')
+        
+        # Obtener medición anterior
+        anterior = kpi.mediciones.first()
+        valor_anterior = float(anterior.valor) if anterior else None
+        valor = float(data['valor'])
+        
+        # Calcular variación
+        variacion = None
+        if valor_anterior:
+            variacion = round(((valor - valor_anterior) / valor_anterior) * 100, 2)
+        
+        # Determinar estado
+        if kpi.es_mayor_mejor:
+            if valor >= float(kpi.valor_objetivo):
+                estado = 'optimo'
+            elif valor >= float(kpi.umbral_alerta):
+                estado = 'alerta'
+            else:
+                estado = 'critico'
+        else:
+            if valor <= float(kpi.valor_objetivo):
+                estado = 'optimo'
+            elif valor <= float(kpi.umbral_alerta):
+                estado = 'alerta'
+            else:
+                estado = 'critico'
+        
+        # Crear o actualizar medición
+        medicion, created = MedicionKPI.objects.update_or_create(
+            kpi=kpi,
+            unidad=data.get('unidad'),
+            periodo=periodo,
+            defaults={
+                'valor': valor,
+                'valor_anterior': valor_anterior,
+                'variacion': variacion,
+                'estado': estado,
+                'notas': data.get('notas', '')
+            }
+        )
+        
+        # Crear alerta si está en estado crítico
+        if estado == 'critico':
+            AlertaAuditoria.objects.create(
+                empresa_id=kpi.empresa_id,
+                tipo='umbral_kpi',
+                severidad='alta',
+                titulo=f'KPI {kpi.codigo} en estado crítico',
+                descripcion=f'El KPI "{kpi.nombre}" ha alcanzado un valor crítico: {valor}',
+                kpi_afectado=kpi,
+                unidad_afectada=data.get('unidad'),
+                valor_detectado=str(valor),
+                valor_esperado=str(kpi.valor_objetivo),
+                desviacion=f'{variacion}%' if variacion else None
+            )
+        
+        logger.info(f"Medición registrada para KPI {kpi.codigo}: {valor} ({estado})")
+        
+        return Response({
+            'detail': 'Medición registrada',
+            'medicion': MedicionKPISerializer(medicion).data
+        })
+
+
+class MetricaProcesoViewSet(viewsets.ModelViewSet):
+    """ViewSet para métricas de procesos."""
+    queryset = MetricaProceso.objects.all()
+    serializer_class = MetricaProcesoSerializer
+    permission_classes = [IsAuditorOrAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related('unidad')
+        
+        # Filtrar por empresa
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if not es_superadmin and user.empresa_id:
+            qs = qs.filter(empresa_id=user.empresa_id)
+        
+        proceso = self.request.query_params.get('proceso')
+        periodo = self.request.query_params.get('periodo')
+        unidad_id = self.request.query_params.get('unidad')
+        
+        if proceso:
+            qs = qs.filter(proceso=proceso)
+        if periodo:
+            qs = qs.filter(periodo=periodo)
+        if unidad_id:
+            qs = qs.filter(unidad_id=unidad_id)
+        
+        return qs.order_by('-periodo', 'proceso')
+    
+    @action(detail=False, methods=['get'])
+    def procesos(self, request):
+        """Listar procesos disponibles."""
+        return Response([
+            {'value': p[0], 'label': p[1]} 
+            for p in MetricaProceso.PROCESO_CHOICES
+        ])
+    
+    @action(detail=False, methods=['post'])
+    def generar(self, request):
+        """Generar métricas de procesos para un período."""
+        from apps.rrhh.models import SolicitudPermiso, Fichaje
+        
+        serializer = GenerarMetricasSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        data = serializer.validated_data
+        periodo = data.get('periodo') or timezone.now().strftime('%Y-%m')
+        procesos = data.get('procesos') or ['permisos', 'vacaciones', 'fichajes']
+        
+        user = request.user
+        empresa_id = user.empresa_id
+        
+        metricas_creadas = []
+        
+        # Calcular fechas del período
+        año, mes = map(int, periodo.split('-'))
+        fecha_inicio = datetime(año, mes, 1)
+        if mes == 12:
+            fecha_fin = datetime(año + 1, 1, 1) - timedelta(days=1)
+        else:
+            fecha_fin = datetime(año, mes + 1, 1) - timedelta(days=1)
+        
+        for proceso in procesos:
+            if proceso == 'permisos':
+                # Calcular métricas de permisos
+                solicitudes = SolicitudPermiso.objects.filter(
+                    empleado__empresa_id=empresa_id,
+                    fecha_solicitud__gte=fecha_inicio,
+                    fecha_solicitud__lte=fecha_fin,
+                    tipo_permiso__codigo__in=['permiso', 'ausencia']
+                )
+                
+                total = solicitudes.count()
+                aprobadas = solicitudes.filter(estado='aprobado').count()
+                rechazadas = solicitudes.filter(estado='rechazado').count()
+                pendientes = solicitudes.filter(estado='pendiente').count()
+                
+                # Calcular tiempos promedio de respuesta
+                con_respuesta = solicitudes.exclude(fecha_respuesta__isnull=True)
+                if con_respuesta.exists():
+                    tiempos = [(s.fecha_respuesta - s.fecha_solicitud).days for s in con_respuesta]
+                    tiempo_promedio = sum(tiempos) / len(tiempos) if tiempos else 0
+                    tiempo_min = min(tiempos) if tiempos else 0
+                    tiempo_max = max(tiempos) if tiempos else 0
+                else:
+                    tiempo_promedio = tiempo_min = tiempo_max = 0
+                
+                objetivo_dias = 3
+                dentro_tiempo = con_respuesta.filter(
+                    fecha_respuesta__lte=models.F('fecha_solicitud') + timedelta(days=objetivo_dias)
+                ).count() if con_respuesta.exists() else 0
+                
+                metrica, _ = MetricaProceso.objects.update_or_create(
+                    empresa_id=empresa_id,
+                    proceso='permisos',
+                    periodo=periodo,
+                    unidad=None,
+                    defaults={
+                        'tiempo_promedio_dias': tiempo_promedio,
+                        'tiempo_minimo_dias': tiempo_min,
+                        'tiempo_maximo_dias': tiempo_max,
+                        'tiempo_objetivo_dias': objetivo_dias,
+                        'total_solicitudes': total,
+                        'solicitudes_aprobadas': aprobadas,
+                        'solicitudes_rechazadas': rechazadas,
+                        'solicitudes_pendientes': pendientes,
+                        'porcentaje_cumplimiento': round((aprobadas / total * 100) if total > 0 else 0, 2),
+                        'porcentaje_dentro_tiempo': round((dentro_tiempo / con_respuesta.count() * 100) if con_respuesta.exists() else 0, 2)
+                    }
+                )
+                metricas_creadas.append(metrica)
+            
+            elif proceso == 'vacaciones':
+                solicitudes = SolicitudPermiso.objects.filter(
+                    empleado__empresa_id=empresa_id,
+                    fecha_solicitud__gte=fecha_inicio,
+                    fecha_solicitud__lte=fecha_fin,
+                    tipo_permiso__codigo='vacaciones'
+                )
+                
+                total = solicitudes.count()
+                aprobadas = solicitudes.filter(estado='aprobado').count()
+                rechazadas = solicitudes.filter(estado='rechazado').count()
+                pendientes = solicitudes.filter(estado='pendiente').count()
+                
+                metrica, _ = MetricaProceso.objects.update_or_create(
+                    empresa_id=empresa_id,
+                    proceso='vacaciones',
+                    periodo=periodo,
+                    unidad=None,
+                    defaults={
+                        'tiempo_promedio_dias': 0,
+                        'total_solicitudes': total,
+                        'solicitudes_aprobadas': aprobadas,
+                        'solicitudes_rechazadas': rechazadas,
+                        'solicitudes_pendientes': pendientes,
+                        'porcentaje_cumplimiento': round((aprobadas / total * 100) if total > 0 else 0, 2)
+                    }
+                )
+                metricas_creadas.append(metrica)
+            
+            elif proceso == 'fichajes':
+                fichajes = Fichaje.objects.filter(
+                    empleado__empresa_id=empresa_id,
+                    fecha__gte=fecha_inicio,
+                    fecha__lte=fecha_fin
+                )
+                
+                total = fichajes.count()
+                validos = fichajes.filter(validado=True).count()
+                
+                metrica, _ = MetricaProceso.objects.update_or_create(
+                    empresa_id=empresa_id,
+                    proceso='fichajes',
+                    periodo=periodo,
+                    unidad=None,
+                    defaults={
+                        'total_solicitudes': total,
+                        'solicitudes_aprobadas': validos,
+                        'porcentaje_cumplimiento': round((validos / total * 100) if total > 0 else 0, 2)
+                    }
+                )
+                metricas_creadas.append(metrica)
+        
+        logger.info(f"Métricas de procesos generadas para {periodo} por {user.email}")
+        
+        return Response({
+            'detail': f'Métricas generadas para {len(metricas_creadas)} procesos',
+            'periodo': periodo,
+            'metricas': MetricaProcesoSerializer(metricas_creadas, many=True).data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def resumen(self, request):
+        """Resumen de métricas de procesos."""
+        periodo = request.query_params.get('periodo') or timezone.now().strftime('%Y-%m')
+        metricas = self.get_queryset().filter(periodo=periodo)
+        
+        return Response({
+            'periodo': periodo,
+            'total_procesos': metricas.count(),
+            'metricas': MetricaProcesoSerializer(metricas, many=True).data,
+            'promedios': {
+                'tiempo_promedio_general': sum(float(m.tiempo_promedio_dias) for m in metricas) / metricas.count() if metricas.exists() else 0,
+                'cumplimiento_promedio': sum(float(m.porcentaje_cumplimiento) for m in metricas) / metricas.count() if metricas.exists() else 0,
+            }
+        })
+
+
+class AlertaAuditoriaViewSet(viewsets.ModelViewSet):
+    """ViewSet para alertas de auditoría."""
+    queryset = AlertaAuditoria.objects.all()
+    serializer_class = AlertaAuditoriaSerializer
+    permission_classes = [IsAuditorOrAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related(
+            'kpi_afectado', 'unidad_afectada', 'revisada_por'
+        )
+        
+        # Filtrar por empresa
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if not es_superadmin and user.empresa_id:
+            qs = qs.filter(empresa_id=user.empresa_id)
+        
+        tipo = self.request.query_params.get('tipo')
+        severidad = self.request.query_params.get('severidad')
+        estado = self.request.query_params.get('estado')
+        
+        if tipo:
+            qs = qs.filter(tipo=tipo)
+        if severidad:
+            qs = qs.filter(severidad=severidad)
+        if estado:
+            qs = qs.filter(estado=estado)
+        
+        return qs.order_by('-detectada_el')
+    
+    @action(detail=False, methods=['get'])
+    def tipos(self, request):
+        """Listar tipos de alertas."""
+        return Response([
+            {'value': t[0], 'label': t[1]} 
+            for t in AlertaAuditoria.TIPO_CHOICES
+        ])
+    
+    @action(detail=False, methods=['get'])
+    def nuevas(self, request):
+        """Obtener alertas nuevas sin revisar."""
+        alertas = self.get_queryset().filter(estado='nueva')
+        return Response({
+            'total': alertas.count(),
+            'criticas': alertas.filter(severidad='critica').count(),
+            'altas': alertas.filter(severidad='alta').count(),
+            'medias': alertas.filter(severidad='media').count(),
+            'bajas': alertas.filter(severidad='baja').count(),
+            'alertas': AlertaAuditoriaSerializer(alertas[:20], many=True).data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def resumen(self, request):
+        """Resumen de alertas."""
+        alertas = self.get_queryset()
+        
+        return Response({
+            'total': alertas.count(),
+            'por_estado': {
+                e[0]: alertas.filter(estado=e[0]).count()
+                for e in AlertaAuditoria.ESTADO_CHOICES
+            },
+            'por_severidad': {
+                s[0]: alertas.filter(severidad=s[0]).count()
+                for s in AlertaAuditoria.SEVERIDAD_CHOICES
+            },
+            'por_tipo': {
+                t[0]: alertas.filter(tipo=t[0]).count()
+                for t in AlertaAuditoria.TIPO_CHOICES
+            },
+            'nuevas_hoy': alertas.filter(
+                estado='nueva',
+                detectada_el__date=timezone.now().date()
+            ).count()
+        })
+    
+    @action(detail=True, methods=['post'])
+    def revisar(self, request, pk=None):
+        """Revisar o resolver una alerta."""
+        alerta = self.get_object()
+        serializer = RevisarAlertaSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        data = serializer.validated_data
+        accion = data['accion']
+        
+        if accion == 'revisar':
+            alerta.estado = 'en_revision'
+            alerta.revisada_por = request.user
+            alerta.revisada_el = timezone.now()
+        elif accion == 'resolver':
+            alerta.estado = 'resuelta'
+            alerta.resolucion = data.get('resolucion', '')
+            alerta.resuelta_el = timezone.now()
+            if not alerta.revisada_por:
+                alerta.revisada_por = request.user
+                alerta.revisada_el = timezone.now()
+        elif accion == 'descartar':
+            alerta.estado = 'descartada'
+            alerta.resolucion = data.get('resolucion', 'Descartada por el auditor')
+            alerta.resuelta_el = timezone.now()
+        
+        alerta.save()
+        logger.info(f"Alerta {alerta.id} {accion} por {request.user.email}")
+        
+        return Response({
+            'detail': f'Alerta {accion}',
+            'alerta': AlertaAuditoriaSerializer(alerta).data
+        })
+
+
+class UmbralAlertaViewSet(viewsets.ModelViewSet):
+    """ViewSet para configuración de umbrales."""
+    queryset = UmbralAlerta.objects.all()
+    serializer_class = UmbralAlertaSerializer
+    permission_classes = [IsAuditorOrAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related('kpi')
+        
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if not es_superadmin and user.empresa_id:
+            qs = qs.filter(empresa_id=user.empresa_id)
+        
+        return qs.filter(activo=True).order_by('metrica', 'nombre')
+
+
+class InformeAuditoriaViewSet(viewsets.ModelViewSet):
+    """ViewSet para informes de auditoría."""
+    queryset = InformeAuditoria.objects.all()
+    serializer_class = InformeAuditoriaSerializer
+    permission_classes = [IsAuditorOrAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset().select_related('generado_por', 'firmado_por')
+        
+        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        if not es_superadmin and user.empresa_id:
+            qs = qs.filter(empresa_id=user.empresa_id)
+        
+        tipo = self.request.query_params.get('tipo')
+        estado = self.request.query_params.get('estado')
+        
+        if tipo:
+            qs = qs.filter(tipo=tipo)
+        if estado:
+            qs = qs.filter(estado=estado)
+        
+        return qs.order_by('-generado_el')
+    
+    @action(detail=False, methods=['get'])
+    def tipos(self, request):
+        """Listar tipos de informes."""
+        return Response([
+            {'value': t[0], 'label': t[1]} 
+            for t in InformeAuditoria.TIPO_CHOICES
+        ])
+    
+    @action(detail=False, methods=['post'])
+    def generar(self, request):
+        """Generar un nuevo informe de auditoría."""
+        import hashlib
+        
+        serializer = GenerarInformeSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        data = serializer.validated_data
+        user = request.user
+        
+        # Generar número de informe
+        año = timezone.now().year
+        count = InformeAuditoria.objects.filter(
+            numero_informe__startswith=f'AUD-{año}'
+        ).count() + 1
+        numero_informe = f'AUD-{año}-{count:04d}'
+        
+        # Recopilar datos para el informe
+        hallazgos = []
+        metricas_incluidas = []
+        kpis_incluidos = []
+        
+        # Incluir KPIs si se especificaron
+        if data.get('incluir_kpis'):
+            for kpi_id in data['incluir_kpis']:
+                try:
+                    kpi = KPIInstitucional.objects.get(pk=kpi_id)
+                    ultima = kpi.mediciones.first()
+                    kpis_incluidos.append({
+                        'codigo': kpi.codigo,
+                        'nombre': kpi.nombre,
+                        'valor_actual': float(ultima.valor) if ultima else None,
+                        'estado': ultima.estado if ultima else 'sin_datos',
+                        'objetivo': float(kpi.valor_objetivo)
+                    })
+                    if ultima and ultima.estado in ['alerta', 'critico']:
+                        hallazgos.append({
+                            'tipo': 'kpi',
+                            'severidad': 'alta' if ultima.estado == 'critico' else 'media',
+                            'descripcion': f'KPI {kpi.codigo} ({kpi.nombre}) en estado {ultima.estado}: {ultima.valor}'
+                        })
+                except KPIInstitucional.DoesNotExist:
+                    pass
+        
+        # Incluir métricas de procesos
+        if data.get('incluir_procesos'):
+            periodo = data['periodo_fin'].strftime('%Y-%m')
+            for proceso in data['incluir_procesos']:
+                metricas = MetricaProceso.objects.filter(
+                    empresa_id=user.empresa_id,
+                    proceso=proceso,
+                    periodo=periodo
+                )
+                for m in metricas:
+                    metricas_incluidas.append({
+                        'proceso': m.proceso,
+                        'proceso_display': m.get_proceso_display(),
+                        'tiempo_promedio': float(m.tiempo_promedio_dias),
+                        'cumplimiento': float(m.porcentaje_cumplimiento),
+                        'total': m.total_solicitudes
+                    })
+                    if m.porcentaje_dentro_tiempo < 80:
+                        hallazgos.append({
+                            'tipo': 'proceso',
+                            'severidad': 'media',
+                            'descripcion': f'Proceso {m.get_proceso_display()} con solo {m.porcentaje_dentro_tiempo}% dentro del tiempo objetivo'
+                        })
+        
+        # Generar recomendaciones basadas en hallazgos
+        recomendaciones = []
+        for h in hallazgos:
+            if h['tipo'] == 'kpi':
+                recomendaciones.append({
+                    'prioridad': 'alta' if h['severidad'] == 'alta' else 'media',
+                    'descripcion': f"Revisar y tomar acciones correctivas sobre el KPI afectado",
+                    'responsable': 'Gerencia RRHH'
+                })
+            elif h['tipo'] == 'proceso':
+                recomendaciones.append({
+                    'prioridad': 'media',
+                    'descripcion': f"Optimizar tiempos de respuesta del proceso indicado",
+                    'responsable': 'Coordinación de procesos'
+                })
+        
+        informe = InformeAuditoria.objects.create(
+            empresa_id=user.empresa_id,
+            tipo=data['tipo'],
+            titulo=data['titulo'],
+            numero_informe=numero_informe,
+            periodo_inicio=data['periodo_inicio'],
+            periodo_fin=data['periodo_fin'],
+            resumen_ejecutivo=data.get('resumen_ejecutivo', ''),
+            hallazgos=hallazgos,
+            recomendaciones=recomendaciones,
+            conclusiones=data.get('conclusiones', ''),
+            metricas_incluidas=metricas_incluidas,
+            kpis_incluidos=kpis_incluidos,
+            estado='generado',
+            generado_por=user
+        )
+        
+        logger.info(f"Informe de auditoría {numero_informe} generado por {user.email}")
+        
+        return Response({
+            'detail': 'Informe generado exitosamente',
+            'informe': InformeAuditoriaSerializer(informe).data
+        }, status=status.HTTP_201_CREATED)
+    
+    @action(detail=True, methods=['post'])
+    def firmar(self, request, pk=None):
+        """Firmar digitalmente un informe."""
+        import hashlib
+        
+        informe = self.get_object()
+        serializer = FirmarInformeSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Verificar contraseña del usuario
+        user = request.user
+        if not user.check_password(serializer.validated_data['password']):
+            return Response(
+                {'error': 'Contraseña incorrecta'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Generar hash de firma
+        contenido = f"{informe.numero_informe}|{informe.titulo}|{user.email}|{timezone.now().isoformat()}"
+        firma_hash = hashlib.sha256(contenido.encode()).hexdigest()
+        
+        informe.firmado_digitalmente = True
+        informe.firma_hash = firma_hash
+        informe.firmado_por = user
+        informe.firmado_el = timezone.now()
+        informe.estado = 'firmado'
+        informe.save()
+        
+        logger.info(f"Informe {informe.numero_informe} firmado digitalmente por {user.email}")
+        
+        return Response({
+            'detail': 'Informe firmado digitalmente',
+            'informe': InformeAuditoriaSerializer(informe).data
+        })
+    
+    @action(detail=True, methods=['get'])
+    def descargar_pdf(self, request, pk=None):
+        """Generar y descargar PDF del informe."""
+        from django.http import HttpResponse
+        from io import BytesIO
+        
+        informe = self.get_object()
+        
+        # Generar contenido PDF simple (en producción usar reportlab o weasyprint)
+        contenido = f"""
+INFORME DE AUDITORÍA
+====================
+
+Número: {informe.numero_informe}
+Título: {informe.titulo}
+Tipo: {informe.get_tipo_display()}
+Período: {informe.periodo_inicio} al {informe.periodo_fin}
+
+RESUMEN EJECUTIVO
+-----------------
+{informe.resumen_ejecutivo or 'No especificado'}
+
+HALLAZGOS
+---------
+"""
+        for i, h in enumerate(informe.hallazgos, 1):
+            contenido += f"\n{i}. [{h.get('severidad', 'N/A').upper()}] {h.get('descripcion', '')}"
+        
+        contenido += "\n\nRECOMENDACIONES\n---------------"
+        for i, r in enumerate(informe.recomendaciones, 1):
+            contenido += f"\n{i}. [{r.get('prioridad', 'N/A').upper()}] {r.get('descripcion', '')}"
+        
+        contenido += f"\n\nCONCLUSIONES\n------------\n{informe.conclusiones or 'No especificadas'}"
+        
+        if informe.firmado_digitalmente:
+            contenido += f"""
+
+FIRMA DIGITAL
+-------------
+Firmado por: {informe.firmado_por.full_name if informe.firmado_por else 'N/A'}
+Fecha: {informe.firmado_el}
+Hash: {informe.firma_hash}
+"""
+        
+        contenido += f"\n\nGenerado el: {informe.generado_el}\nPor: {informe.generado_por.full_name if informe.generado_por else 'Sistema'}"
+        
+        # Crear respuesta como archivo de texto (en producción sería PDF real)
+        response = HttpResponse(contenido, content_type='text/plain')
+        response['Content-Disposition'] = f'attachment; filename="{informe.numero_informe}.txt"'
+        
+        return response

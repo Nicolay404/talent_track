@@ -577,6 +577,337 @@ export const servicioEmpleadosExtendido = {
   },
 };
 
+// ==================== SERVICIOS DE DOCUMENTOS INSTITUCIONALES ====================
+export const servicioDocumentosInstitucionales = {
+  // CRUD de documentos
+  listar: async (filtros?: { tipo?: string; estado?: string; alcance?: string }): Promise<any[]> => {
+    const params = new URLSearchParams();
+    if (filtros?.tipo) params.append('tipo', filtros.tipo);
+    if (filtros?.estado) params.append('estado', filtros.estado);
+    if (filtros?.alcance) params.append('alcance', filtros.alcance);
+    const respuesta = await apiClient.get(`/api/rrhh/documentos-institucionales/?${params.toString()}`);
+    return respuesta.data.results || respuesta.data;
+  },
+
+  obtener: async (id: string): Promise<any> => {
+    const respuesta = await apiClient.get(`/api/rrhh/documentos-institucionales/${id}/`);
+    return respuesta.data;
+  },
+
+  crear: async (datos: FormData): Promise<any> => {
+    const respuesta = await apiClient.post('/api/rrhh/documentos-institucionales/', datos, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return respuesta.data;
+  },
+
+  actualizar: async (id: string, datos: FormData): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/rrhh/documentos-institucionales/${id}/`, datos, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return respuesta.data;
+  },
+
+  eliminar: async (id: string): Promise<void> => {
+    await apiClient.delete(`/api/rrhh/documentos-institucionales/${id}/`);
+  },
+
+  // Versiones
+  obtenerVersiones: async (documentoId: string): Promise<any[]> => {
+    const respuesta = await apiClient.get(`/api/rrhh/documentos-institucionales/${documentoId}/versiones/`);
+    return respuesta.data;
+  },
+
+  crearVersion: async (documentoId: string, datos: FormData): Promise<any> => {
+    const respuesta = await apiClient.post(
+      `/api/rrhh/documentos-institucionales/${documentoId}/nueva_version/`,
+      datos,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+    return respuesta.data;
+  },
+
+  // Aprobación
+  aprobar: async (documentoId: string): Promise<any> => {
+    const respuesta = await apiClient.post(`/api/rrhh/documentos-institucionales/${documentoId}/aprobar/`);
+    return respuesta.data;
+  },
+
+  // Asignación a unidades
+  asignarUnidades: async (documentoId: string, datos: {
+    departamento_ids: string[];
+    obligatorio?: boolean;
+    fecha_limite?: string;
+    notificar?: boolean;
+  }): Promise<any> => {
+    const respuesta = await apiClient.post(
+      `/api/rrhh/documentos-institucionales/${documentoId}/asignar_departamentos/`,
+      datos
+    );
+    return respuesta.data;
+  },
+
+  obtenerUnidadesAsignadas: async (documentoId: string): Promise<any[]> => {
+    const respuesta = await apiClient.get(
+      `/api/rrhh/documentos-institucionales/${documentoId}/departamentos_asignados/`
+    );
+    return respuesta.data;
+  },
+
+  // Aceptaciones
+  obtenerAceptaciones: async (documentoId: string): Promise<any> => {
+    const respuesta = await apiClient.get(`/api/rrhh/documentos-institucionales/${documentoId}/aceptaciones/`);
+    return respuesta.data;
+  },
+
+  // Catálogos
+  obtenerTipos: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/rrhh/documentos-institucionales/tipos/');
+    return respuesta.data;
+  },
+
+  obtenerEstados: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/rrhh/documentos-institucionales/estados/');
+    return respuesta.data;
+  },
+
+  obtenerResumen: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/rrhh/documentos-institucionales/resumen/');
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE ACEPTACIONES DE DOCUMENTOS ====================
+export const servicioAceptacionesDocumentos = {
+  listar: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/rrhh/aceptaciones-documento/');
+    return respuesta.data.results || respuesta.data;
+  },
+
+  aceptar: async (aceptacionId: string, comentarios?: string): Promise<any> => {
+    const respuesta = await apiClient.post(
+      `/api/rrhh/aceptaciones-documento/${aceptacionId}/aceptar/`,
+      { comentarios }
+    );
+    return respuesta.data;
+  },
+
+  misPendientes: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/rrhh/aceptaciones-documento/mis_pendientes/');
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE CUMPLIMIENTO DOCUMENTAL ====================
+export const servicioCumplimientoDocumental = {
+  listar: async (filtros?: { unidad?: string; periodo?: string }): Promise<any[]> => {
+    const params = new URLSearchParams();
+    if (filtros?.unidad) params.append('unidad', filtros.unidad);
+    if (filtros?.periodo) params.append('periodo', filtros.periodo);
+    const respuesta = await apiClient.get(`/api/rrhh/cumplimiento-documental/?${params.toString()}`);
+    return respuesta.data.results || respuesta.data;
+  },
+
+  generar: async (datos: { unidad_id?: string; periodo?: string }): Promise<any> => {
+    const respuesta = await apiClient.post('/api/rrhh/cumplimiento-documental/generar/', datos);
+    return respuesta.data;
+  },
+
+  resumenEmpresa: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/rrhh/cumplimiento-documental/resumen_empresa/');
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE KPIS INSTITUCIONALES ====================
+export const servicioKPIsInstitucionales = {
+  listar: async (filtros?: { categoria?: string; activo?: boolean }): Promise<any[]> => {
+    const params = new URLSearchParams();
+    if (filtros?.categoria) params.append('categoria', filtros.categoria);
+    if (filtros?.activo !== undefined) params.append('activo', String(filtros.activo));
+    const respuesta = await apiClient.get(`/api/core/kpis-institucionales/?${params.toString()}`);
+    return respuesta.data.results || respuesta.data;
+  },
+
+  obtener: async (id: number): Promise<any> => {
+    const respuesta = await apiClient.get(`/api/core/kpis-institucionales/${id}/`);
+    return respuesta.data;
+  },
+
+  crear: async (datos: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/kpis-institucionales/', datos);
+    return respuesta.data;
+  },
+
+  actualizar: async (id: number, datos: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/core/kpis-institucionales/${id}/`, datos);
+    return respuesta.data;
+  },
+
+  eliminar: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/core/kpis-institucionales/${id}/`);
+  },
+
+  categorias: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/core/kpis-institucionales/categorias/');
+    return respuesta.data;
+  },
+
+  resumen: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/kpis-institucionales/resumen/');
+    return respuesta.data;
+  },
+
+  tendencia: async (id: number, meses?: number): Promise<any> => {
+    const params = meses ? `?meses=${meses}` : '';
+    const respuesta = await apiClient.get(`/api/core/kpis-institucionales/${id}/tendencia/${params}`);
+    return respuesta.data;
+  },
+
+  registrarMedicion: async (id: number, datos: { valor: number; periodo?: string; notas?: string; unidad?: string }): Promise<any> => {
+    const respuesta = await apiClient.post(`/api/core/kpis-institucionales/${id}/registrar_medicion/`, datos);
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE MÉTRICAS DE PROCESOS ====================
+export const servicioMetricasProcesos = {
+  listar: async (filtros?: { proceso?: string; periodo?: string; unidad?: string }): Promise<any[]> => {
+    const params = new URLSearchParams();
+    if (filtros?.proceso) params.append('proceso', filtros.proceso);
+    if (filtros?.periodo) params.append('periodo', filtros.periodo);
+    if (filtros?.unidad) params.append('unidad', filtros.unidad);
+    const respuesta = await apiClient.get(`/api/core/metricas-procesos/?${params.toString()}`);
+    return respuesta.data.results || respuesta.data;
+  },
+
+  procesos: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/core/metricas-procesos/procesos/');
+    return respuesta.data;
+  },
+
+  generar: async (datos: { periodo?: string; procesos?: string[] }): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/metricas-procesos/generar/', datos);
+    return respuesta.data;
+  },
+
+  resumen: async (periodo?: string): Promise<any> => {
+    const params = periodo ? `?periodo=${periodo}` : '';
+    const respuesta = await apiClient.get(`/api/core/metricas-procesos/resumen/${params}`);
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE ALERTAS DE AUDITORÍA ====================
+export const servicioAlertasAuditoria = {
+  listar: async (filtros?: { tipo?: string; severidad?: string; estado?: string }): Promise<any[]> => {
+    const params = new URLSearchParams();
+    if (filtros?.tipo) params.append('tipo', filtros.tipo);
+    if (filtros?.severidad) params.append('severidad', filtros.severidad);
+    if (filtros?.estado) params.append('estado', filtros.estado);
+    const respuesta = await apiClient.get(`/api/core/alertas-auditoria/?${params.toString()}`);
+    return respuesta.data.results || respuesta.data;
+  },
+
+  obtener: async (id: number): Promise<any> => {
+    const respuesta = await apiClient.get(`/api/core/alertas-auditoria/${id}/`);
+    return respuesta.data;
+  },
+
+  tipos: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/core/alertas-auditoria/tipos/');
+    return respuesta.data;
+  },
+
+  nuevas: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/alertas-auditoria/nuevas/');
+    return respuesta.data;
+  },
+
+  resumen: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/alertas-auditoria/resumen/');
+    return respuesta.data;
+  },
+
+  revisar: async (id: number, datos: { accion: 'revisar' | 'resolver' | 'descartar'; resolucion?: string }): Promise<any> => {
+    const respuesta = await apiClient.post(`/api/core/alertas-auditoria/${id}/revisar/`, datos);
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE UMBRALES DE ALERTA ====================
+export const servicioUmbralesAlerta = {
+  listar: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/core/umbrales-alerta/');
+    return respuesta.data.results || respuesta.data;
+  },
+
+  crear: async (datos: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/umbrales-alerta/', datos);
+    return respuesta.data;
+  },
+
+  actualizar: async (id: number, datos: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/core/umbrales-alerta/${id}/`, datos);
+    return respuesta.data;
+  },
+
+  eliminar: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/core/umbrales-alerta/${id}/`);
+  },
+};
+
+// ==================== SERVICIOS DE INFORMES DE AUDITORÍA ====================
+export const servicioInformesAuditoria = {
+  listar: async (filtros?: { tipo?: string; estado?: string }): Promise<any[]> => {
+    const params = new URLSearchParams();
+    if (filtros?.tipo) params.append('tipo', filtros.tipo);
+    if (filtros?.estado) params.append('estado', filtros.estado);
+    const respuesta = await apiClient.get(`/api/core/informes-auditoria/?${params.toString()}`);
+    return respuesta.data.results || respuesta.data;
+  },
+
+  obtener: async (id: number): Promise<any> => {
+    const respuesta = await apiClient.get(`/api/core/informes-auditoria/${id}/`);
+    return respuesta.data;
+  },
+
+  tipos: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/core/informes-auditoria/tipos/');
+    return respuesta.data;
+  },
+
+  generar: async (datos: {
+    tipo: string;
+    titulo: string;
+    periodo_inicio: string;
+    periodo_fin: string;
+    resumen_ejecutivo?: string;
+    conclusiones?: string;
+    incluir_kpis?: number[];
+    incluir_procesos?: string[];
+  }): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/informes-auditoria/generar/', datos);
+    return respuesta.data;
+  },
+
+  firmar: async (id: number, password: string): Promise<any> => {
+    const respuesta = await apiClient.post(`/api/core/informes-auditoria/${id}/firmar/`, { password });
+    return respuesta.data;
+  },
+
+  descargarPdf: async (id: number): Promise<Blob> => {
+    const respuesta = await apiClient.get(`/api/core/informes-auditoria/${id}/descargar_pdf/`, {
+      responseType: 'blob',
+    });
+    return respuesta.data;
+  },
+
+  eliminar: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/core/informes-auditoria/${id}/`);
+  },
+};
+
 // ==================== EXPORTAR TODO ====================
 export const serviciosExtendidos = {
   rolesPermisos: servicioRolesPermisos,
@@ -599,6 +930,15 @@ export const serviciosExtendidos = {
   integraciones: servicioIntegraciones,
   configAuth: servicioConfigAuth,
   empleadosExtendido: servicioEmpleadosExtendido,
+  documentosInstitucionales: servicioDocumentosInstitucionales,
+  aceptacionesDocumentos: servicioAceptacionesDocumentos,
+  cumplimientoDocumental: servicioCumplimientoDocumental,
+  // Auditoría de procesos
+  kpisInstitucionales: servicioKPIsInstitucionales,
+  metricasProcesos: servicioMetricasProcesos,
+  alertasAuditoria: servicioAlertasAuditoria,
+  umbralesAlerta: servicioUmbralesAlerta,
+  informesAuditoria: servicioInformesAuditoria,
 };
 
 export default serviciosExtendidos;

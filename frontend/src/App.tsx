@@ -30,6 +30,8 @@ import OrganigramaPage from './pages/rrhh/OrganigramaPage';
 import DesempenoRRHH from './pages/rrhh/DesempenoPage';
 import DocumentosRRHH from './pages/rrhh/DocumentosPage';
 import ReportesPage from './pages/rrhh/ReportesPage';
+import DocumentosInstitucionalesPage from './pages/rrhh/DocumentosInstitucionalesPage';
+import CumplimientoDocumentalPage from './pages/rrhh/CumplimientoDocumentalPage';
 
 // Páginas Manager
 import DashboardManager from './pages/manager/DashboardPage';
@@ -52,6 +54,10 @@ import DashboardAuditor from './pages/auditor/DashboardPage';
 import LogsPage from './pages/auditor/LogsPage';
 import ReportesSistemaPage from './pages/auditor/ReportesSistemaPage';
 import DocumentosAuditor from './pages/auditor/DocumentosPage';
+import KPIsInstitucionalesPage from './pages/auditor/KPIsInstitucionalesPage';
+import MetricasProcesosPage from './pages/auditor/MetricasProcesosPage';
+import AlertasAuditoriaPage from './pages/auditor/AlertasAuditoriaPage';
+import InformesAuditoriaPage from './pages/auditor/InformesAuditoriaPage';
 
 // Páginas compartidas
 import PerfilPage from './pages/PerfilPage';
@@ -160,6 +166,8 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'requests') navegar('/rrhh/solicitudes');
         else if (pestana === 'performance') navegar('/rrhh/desempeno');
         else if (pestana === 'documents') navegar('/rrhh/documentos');
+        else if (pestana === 'institutional-docs') navegar('/rrhh/documentos-institucionales');
+        else if (pestana === 'compliance') navegar('/rrhh/cumplimiento-documental');
         else if (pestana === 'reports') navegar('/rrhh/reportes');
         else if (pestana === 'profile') navegar('/perfil');
         break;
@@ -189,6 +197,10 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'logs') navegar('/auditor/logs');
         else if (pestana === 'reports') navegar('/auditor/reportes');
         else if (pestana === 'documents') navegar('/auditor/documentos');
+        else if (pestana === 'kpis') navegar('/auditor/kpis');
+        else if (pestana === 'metrics') navegar('/auditor/metricas');
+        else if (pestana === 'alerts') navegar('/auditor/alertas');
+        else if (pestana === 'audit-reports') navegar('/auditor/informes');
         else if (pestana === 'profile') navegar('/perfil');
         break;
     }
@@ -230,6 +242,8 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/rrhh/solicitudes" element={<SolicitudesPage />} />
             <Route path="/rrhh/desempeno" element={<DesempenoRRHH />} />
             <Route path="/rrhh/documentos" element={<DocumentosRRHH />} />
+            <Route path="/rrhh/documentos-institucionales" element={<DocumentosInstitucionalesPage />} />
+            <Route path="/rrhh/cumplimiento-documental" element={<CumplimientoDocumentalPage />} />
             <Route path="/rrhh/reportes" element={<ReportesPage />} />
           </>
         )}
@@ -265,6 +279,10 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/auditor/logs" element={<LogsPage />} />
             <Route path="/auditor/reportes" element={<ReportesSistemaPage />} />
             <Route path="/auditor/documentos" element={<DocumentosAuditor />} />
+            <Route path="/auditor/kpis" element={<KPIsInstitucionalesPage />} />
+            <Route path="/auditor/metricas" element={<MetricasProcesosPage />} />
+            <Route path="/auditor/alertas" element={<AlertasAuditoriaPage />} />
+            <Route path="/auditor/informes" element={<InformesAuditoriaPage />} />
           </>
         )}
 

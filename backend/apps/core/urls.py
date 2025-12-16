@@ -17,6 +17,12 @@ from .views_extended import (
     MetricaUsoViewSet,
     ReportesGlobalesViewSet,
     AuditoriaViewSet,
+    # Auditoría de procesos
+    KPIInstitucionalViewSet,
+    MetricaProcesoViewSet,
+    AlertaAuditoriaViewSet,
+    UmbralAlertaViewSet,
+    InformeAuditoriaViewSet,
 )
 
 router = DefaultRouter()
@@ -32,6 +38,13 @@ router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
 router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
 router.register(r'auditoria', AuditoriaViewSet, basename='auditoria')
 router.register(r'logs', LogAuditoriaViewSet, basename='log')
+
+# Auditoría de procesos y KPIs
+router.register(r'kpis-institucionales', KPIInstitucionalViewSet, basename='kpi-institucional')
+router.register(r'metricas-procesos', MetricaProcesoViewSet, basename='metrica-proceso')
+router.register(r'alertas-auditoria', AlertaAuditoriaViewSet, basename='alerta-auditoria')
+router.register(r'umbrales-alerta', UmbralAlertaViewSet, basename='umbral-alerta')
+router.register(r'informes-auditoria', InformeAuditoriaViewSet, basename='informe-auditoria')
 
 urlpatterns = [
     path('', include(router.urls)),

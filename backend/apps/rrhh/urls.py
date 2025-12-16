@@ -15,6 +15,10 @@ from .views_extended import (
     ValidacionFichajeViewSet,
     IntegracionAPIViewSet,
     EmpleadoExtendedViewSet,
+    DocumentoInstitucionalViewSet,
+    PoliticaDepartamentoViewSet,
+    AceptacionDocumentoViewSet,
+    CumplimientoDocumentalViewSet,
 )
 
 router = DefaultRouter()
@@ -40,6 +44,12 @@ router.register('contratos', ContratoViewSet, basename='contrato')
 # Configuración de fichaje e integraciones
 router.register('config-fichaje', ValidacionFichajeViewSet, basename='config-fichaje')
 router.register('integraciones', IntegracionAPIViewSet, basename='integracion')
+
+# Documentos Institucionales
+router.register('documentos-institucionales', DocumentoInstitucionalViewSet, basename='documento-institucional')
+router.register('politicas-departamento', PoliticaDepartamentoViewSet, basename='politica-departamento')
+router.register('aceptaciones-documento', AceptacionDocumentoViewSet, basename='aceptacion-documento')
+router.register('cumplimiento-documental', CumplimientoDocumentalViewSet, basename='cumplimiento-documental')
 
 # Acciones extendidas
 router.register('empleados-acciones', EmpleadoExtendedViewSet, basename='empleado-accion')
