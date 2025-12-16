@@ -34,3 +34,56 @@ class IsSuperAdminOrEmpresaAdmin(permissions.BasePermission):
                 and obj.empresa_id == user.empresa_id
             )
         return False
+
+class IsSuperAdminOrAuditor(permissions.BasePermission):
+    """Permite acceso a SuperAdmin o Auditor (solo lectura para auditor)."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        
+        # SuperAdmin tiene acceso total
+        if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+            return True
+        
+        # Auditor solo tiene acceso de lectura
+        if user.roles.filter(nombre=Role.ROLE_AUDITOR).exists():
+            return request.method in permissions.SAFE_METHODS
+        
+        return False
+
+
+class IsAuditor(permissions.BasePermission):
+    """Permite acceso solo a usuarios con rol auditor (solo lectura)."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        
+        if not user.roles.filter(nombre=Role.ROLE_AUDITOR).exists():
+            return False
+        
+        # Auditor solo puede hacer operaciones de lectura
+        return request.method in permissions.SAFE_METHODS
+
+
+class IsManager(permissions.BasePermission):
+    """Permite acceso a usuarios con rol manager."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        return user.roles.filter(nombre=Role.ROLE_MANAGER).exists()
+
+
+class IsEmpleado(permissions.BasePermission):
+    """Permite acceso a usuarios con rol empleado."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        return user.roles.filter(nombre=Role.ROLE_EMPLEADO).exists()

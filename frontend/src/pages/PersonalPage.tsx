@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Search, Users, Mail, Shield, UserCog, Edit2, Trash2, Eye, Filter } from 'lucide-react';
+import { Plus, Search, Users, Mail, Shield, UserCog, Edit2, Trash2, Eye, Filter, ToggleLeft, ToggleRight } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
 import { Input } from '../components/ui/Input';
 import { serviciosAPI } from '../services/serviciosAPI';
+import { serviciosExtendidos } from '../services/serviciosExtendidos';
 import { User } from '../types';
 import { useAuth } from '../hooks/useAuth';
 
@@ -94,6 +95,26 @@ const PersonalPage: React.FC = () => {
     } catch (error) {
       console.error('Error al eliminar usuario:', error);
       alert('Error al eliminar el usuario');
+    }
+  };
+
+  const cambiarEstadoUsuario = async (usuario: User) => {
+    const nuevoEstado = usuario.estado === 'activo' ? 'bloqueado' : 'activo';
+    const accion = nuevoEstado === 'bloqueado' ? 'bloquear' : 'activar';
+    
+    if (!confirm(`¿Estás seguro de ${accion} al usuario ${usuario.full_name || usuario.email}?`)) {
+      return;
+    }
+
+    try {
+      await serviciosExtendidos.usuariosExtendido.cambiarEstadoUsuario(usuario.id, nuevoEstado);
+      // Actualizar localmente
+      establecerUsuarios(usuarios.map(u => 
+        u.id === usuario.id ? { ...u, estado: nuevoEstado } : u
+      ));
+    } catch (error) {
+      console.error('Error al cambiar estado:', error);
+      alert('Error al cambiar el estado del usuario');
     }
   };
 
@@ -298,15 +319,21 @@ const PersonalPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      <button
+                        onClick={() => cambiarEstadoUsuario(usuario)}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                           usuario.estado === 'activo'
-                            ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
-                            : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400 hover:bg-green-200'
+                            : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400 hover:bg-red-200'
                         }`}
+                        title={usuario.estado === 'activo' ? 'Clic para bloquear' : 'Clic para activar'}
                       >
-                        {usuario.estado || 'activo'}
-                      </span>
+                        {usuario.estado === 'activo' ? (
+                          <><ToggleRight className="w-4 h-4" /> Activo</>
+                        ) : (
+                          <><ToggleLeft className="w-4 h-4" /> Bloqueado</>
+                        )}
+                      </button>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex gap-2 justify-end">

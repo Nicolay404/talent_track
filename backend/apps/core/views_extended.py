@@ -15,6 +15,7 @@ from apps.users.models import Role
 from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
 
 from .models import LogAuditoria
+from .serializers import LogAuditoriaSerializer
 from .models_extended import (
     ConfiguracionSistema,
     PlantillaEmail,
@@ -308,18 +309,63 @@ class NotificacionMasivaViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Aquí iría la lógica de envío real
-        # Por ahora solo actualizamos el estado
+        # Actualizar estado a enviando
         notificacion.estado = 'enviando'
-        notificacion.fecha_envio = timezone.now()
         notificacion.save()
         
-        # TODO: Implementar envío real con Celery o similar
-        logger.info(f"Notificación masiva {notificacion.id} iniciada por {request.user.email}")
+        # Enviar emails realmente
+        from .email_service import EmailService
+        
+        try:
+            resultado = EmailService.enviar_notificacion_masiva(notificacion)
+            
+            logger.info(f"Notificación masiva {notificacion.id} completada por {request.user.email}: {resultado}")
+            
+            return Response({
+                'detail': 'Envío completado',
+                'enviados': resultado['enviados'],
+                'fallidos': resultado['fallidos'],
+                'notificacion': NotificacionMasivaSerializer(notificacion).data
+            })
+        except Exception as e:
+            notificacion.estado = 'fallida'
+            notificacion.save()
+            logger.error(f"Error en notificación masiva {notificacion.id}: {e}")
+            return Response(
+                {'error': f'Error durante el envío: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    
+    @action(detail=False, methods=['post'])
+    def enviar_a_admins_rrhh(self, request):
+        """Enviar notificación a todos los administradores de RRHH."""
+        asunto = request.data.get('asunto')
+        mensaje = request.data.get('mensaje')
+        
+        if not asunto or not mensaje:
+            return Response(
+                {'error': 'asunto y mensaje son requeridos'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Crear notificación masiva
+        notificacion = NotificacionMasiva.objects.create(
+            asunto=asunto,
+            mensaje=mensaje,
+            canal='email',
+            destinatarios_tipo='admins_rrhh',
+            destinatarios_filtro={},
+            enviado_por=request.user
+        )
+        
+        # Enviar
+        from .email_service import EmailService
+        resultado = EmailService.enviar_notificacion_masiva(notificacion)
         
         return Response({
-            'detail': 'Envío iniciado',
-            'notificacion': NotificacionMasivaSerializer(notificacion).data
+            'detail': 'Notificación enviada a administradores de RRHH',
+            'enviados': resultado['enviados'],
+            'fallidos': resultado['fallidos']
         })
 
 
@@ -460,4 +506,197 @@ class ReportesGlobalesViewSet(viewsets.ViewSet):
             'por_estado': list(alertas.values('estado').annotate(count=Count('id'))),
             'resueltas': alertas.filter(estado='resuelta').count(),
             'pendientes': alertas.filter(estado__in=['nueva', 'en_proceso']).count(),
+        })
+    
+    @action(detail=False, methods=['get'])
+    def empleados(self, request):
+        """Reporte de empleados por empresa."""
+        from apps.rrhh.models import Empleado, SolicitudPermiso
+        from apps.users.models import User
+        
+        dias = int(request.query_params.get('dias', 30))
+        fecha_inicio = timezone.now() - timedelta(days=dias)
+        
+        return Response({
+            'periodo': {'dias': dias},
+            'total_empleados': Empleado.objects.count(),
+            'nuevos_empleados': Empleado.objects.filter(creado_el__gte=fecha_inicio).count(),
+            'solicitudes_periodo': SolicitudPermiso.objects.filter(fecha_solicitud__gte=fecha_inicio.date()).count(),
+            'solicitudes_por_estado': list(
+                SolicitudPermiso.objects.filter(fecha_solicitud__gte=fecha_inicio.date())
+                .values('estado').annotate(count=Count('id'))
+            ),
+            'usuarios_activos': User.objects.filter(is_active=True).count(),
+            'usuarios_bloqueados': User.objects.filter(estado='bloqueado').count(),
+        })
+    
+    @action(detail=False, methods=['get'])
+    def exportar_logs(self, request):
+        """Exportar logs de auditoría en formato JSON."""
+        dias = int(request.query_params.get('dias', 7))
+        fecha_inicio = timezone.now() - timedelta(days=dias)
+        
+        logs = LogAuditoria.objects.filter(fecha__gte=fecha_inicio).order_by('-fecha')[:1000]
+        
+        data = []
+        for log in logs:
+            data.append({
+                'id': str(log.id),
+                'fecha': log.fecha.isoformat(),
+                'usuario_id': str(log.usuario_id) if log.usuario_id else None,
+                'accion': log.accion,
+                'entidad': log.entidad,
+                'entidad_id': log.entidad_id,
+                'detalles': log.detalles,
+                'ip': log.ip,
+            })
+        
+        return Response({
+            'periodo': {'dias': dias},
+            'total': len(data),
+            'logs': data
+        })
+
+
+class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet para auditoría - acceso para rol Auditor.
+    Permite consultar todos los registros de actividad del sistema.
+    """
+    queryset = LogAuditoria.objects.all().order_by('-fecha')
+    serializer_class = LogAuditoriaSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_permissions(self):
+        """Permite acceso a SuperAdmin y Auditor."""
+        from apps.users.permissions import IsSuperAdminOrAuditor
+        return [IsSuperAdminOrAuditor()]
+    
+    def get_queryset(self):
+        qs = super().get_queryset()
+        
+        # Filtros
+        usuario_id = self.request.query_params.get('usuario_id')
+        accion = self.request.query_params.get('accion')
+        entidad = self.request.query_params.get('entidad')
+        fecha_inicio = self.request.query_params.get('fecha_inicio')
+        fecha_fin = self.request.query_params.get('fecha_fin')
+        empresa_id = self.request.query_params.get('empresa_id')
+        
+        if usuario_id:
+            qs = qs.filter(usuario_id=usuario_id)
+        if accion:
+            qs = qs.filter(accion__icontains=accion)
+        if entidad:
+            qs = qs.filter(entidad__icontains=entidad)
+        if fecha_inicio:
+            qs = qs.filter(fecha__gte=fecha_inicio)
+        if fecha_fin:
+            qs = qs.filter(fecha__lte=fecha_fin)
+        if empresa_id:
+            qs = qs.filter(empresa_id=empresa_id)
+        
+        return qs
+    
+    @action(detail=False, methods=['get'])
+    def resumen(self, request):
+        """Resumen de actividad del sistema."""
+        dias = int(request.query_params.get('dias', 7))
+        fecha_inicio = timezone.now() - timedelta(days=dias)
+        
+        qs = self.get_queryset().filter(fecha__gte=fecha_inicio)
+        
+        return Response({
+            'periodo': {'dias': dias},
+            'total_registros': qs.count(),
+            'acciones_mas_frecuentes': list(
+                qs.values('accion').annotate(count=Count('id')).order_by('-count')[:10]
+            ),
+            'entidades_mas_afectadas': list(
+                qs.values('entidad').annotate(count=Count('id')).order_by('-count')[:10]
+            ),
+            'usuarios_mas_activos': list(
+                qs.values('usuario_id').annotate(count=Count('id')).order_by('-count')[:10]
+            ),
+            'actividad_por_dia': list(
+                qs.extra({'dia': "date(fecha)"})
+                .values('dia').annotate(count=Count('id')).order_by('dia')
+            ),
+        })
+    
+    @action(detail=False, methods=['get'])
+    def intentos_login(self, request):
+        """Ver intentos de login (exitosos y fallidos)."""
+        from apps.users.models_extended import IntentoLogin
+        
+        dias = int(request.query_params.get('dias', 7))
+        fecha_inicio = timezone.now() - timedelta(days=dias)
+        
+        intentos = IntentoLogin.objects.filter(fecha__gte=fecha_inicio).order_by('-fecha')
+        
+        # Agrupar por estado
+        exitosos = intentos.filter(exitoso=True).count()
+        fallidos = intentos.filter(exitoso=False).count()
+        
+        # Top IPs con más fallos
+        ips_sospechosas = list(
+            intentos.filter(exitoso=False)
+            .values('ip').annotate(count=Count('id'))
+            .order_by('-count')[:10]
+        )
+        
+        return Response({
+            'periodo': {'dias': dias},
+            'total_intentos': intentos.count(),
+            'exitosos': exitosos,
+            'fallidos': fallidos,
+            'tasa_fallo': round(fallidos / max(intentos.count(), 1) * 100, 2),
+            'ips_sospechosas': ips_sospechosas,
+            'ultimos_intentos': [
+                {
+                    'email': i.email,
+                    'exitoso': i.exitoso,
+                    'ip': i.ip,
+                    'fecha': i.fecha.isoformat(),
+                    'razon_fallo': i.razon_fallo
+                }
+                for i in intentos[:50]
+            ]
+        })
+    
+    @action(detail=False, methods=['get'])
+    def alertas_seguridad(self, request):
+        """Ver alertas de seguridad para auditoría."""
+        dias = int(request.query_params.get('dias', 30))
+        fecha_inicio = timezone.now() - timedelta(days=dias)
+        
+        alertas = AlertaCritica.objects.filter(creado_el__gte=fecha_inicio).order_by('-creado_el')
+        
+        return Response({
+            'periodo': {'dias': dias},
+            'total_alertas': alertas.count(),
+            'por_tipo': list(alertas.values('tipo').annotate(count=Count('id'))),
+            'por_estado': list(alertas.values('estado').annotate(count=Count('id'))),
+            'por_prioridad': list(alertas.values('prioridad').annotate(count=Count('id'))),
+            'alertas': AlertaCriticaSerializer(alertas[:100], many=True).data
+        })
+    
+    @action(detail=False, methods=['get'])
+    def sesiones(self, request):
+        """Ver información de sesiones para auditoría."""
+        sesiones = SesionActiva.objects.all().order_by('-ultimo_acceso')
+        
+        activas = sesiones.filter(activa=True).count()
+        forzadas_cerrar = sesiones.filter(forzar_cierre=True).count()
+        
+        return Response({
+            'total_sesiones': sesiones.count(),
+            'activas': activas,
+            'cerradas_forzosamente': forzadas_cerrar,
+            'por_dispositivo': list(
+                sesiones.values('dispositivo').annotate(count=Count('id'))
+            ),
+            'sesiones_activas': SesionActivaSerializer(
+                sesiones.filter(activa=True)[:50], many=True
+            ).data
         })

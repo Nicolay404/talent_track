@@ -216,6 +216,75 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response({"detail": "Relación no encontrada"}, status=status.HTTP_404_NOT_FOUND)
         return Response({"detail": "Rol removido correctamente"})
 
+    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    def cambiar_estado(self, request, pk=None):
+        """Cambiar estado del usuario (activo/bloqueado)."""
+        user = self.get_object()
+        nuevo_estado = request.data.get("estado")
+        
+        if nuevo_estado not in [User.ESTADO_ACTIVO, User.ESTADO_BLOQUEADO]:
+            return Response(
+                {"detail": "Estado inválido. Use 'activo' o 'bloqueado'"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # No permitir auto-bloqueo
+        if user.id == request.user.id and nuevo_estado == User.ESTADO_BLOQUEADO:
+            return Response(
+                {"detail": "No puede bloquearse a sí mismo"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        estado_anterior = user.estado
+        user.estado = nuevo_estado
+        user.is_active = (nuevo_estado == User.ESTADO_ACTIVO)
+        user.save()
+        
+        # Registrar en auditoría
+        from apps.core.models import LogAuditoria
+        LogAuditoria.objects.create(
+            empresa_id=user.empresa_id,
+            usuario_id=request.user.id,
+            accion='cambio_estado_usuario',
+            entidad='User',
+            entidad_id=str(user.id),
+            detalles={
+                'estado_anterior': estado_anterior,
+                'estado_nuevo': nuevo_estado,
+                'usuario_afectado': user.email
+            },
+            ip=request.META.get('REMOTE_ADDR')
+        )
+        
+        logger.info(f"Estado de usuario {user.email} cambiado de {estado_anterior} a {nuevo_estado} por {request.user.email}")
+        
+        return Response({
+            "detail": f"Estado actualizado a {nuevo_estado}",
+            "usuario": UserSerializer(user).data
+        })
+
+    @action(detail=False, methods=["get"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    def estadisticas(self, request):
+        """Obtener estadísticas de usuarios."""
+        qs = self.get_queryset()
+        
+        total = qs.count()
+        activos = qs.filter(estado=User.ESTADO_ACTIVO).count()
+        bloqueados = qs.filter(estado=User.ESTADO_BLOQUEADO).count()
+        
+        # Contar por rol
+        from django.db.models import Count
+        por_rol = UserRole.objects.filter(
+            usuario__in=qs
+        ).values('rol__nombre').annotate(count=Count('id'))
+        
+        return Response({
+            'total': total,
+            'activos': activos,
+            'bloqueados': bloqueados,
+            'por_rol': list(por_rol)
+        })
+
 
 class RoleViewSet(viewsets.ModelViewSet):
     queryset = Role.objects.all().order_by("id")

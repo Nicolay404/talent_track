@@ -1,60 +1,53 @@
-# Talent Track v2.0
+# TalentTrack v2.0
 
-Monorepo con backend (Django) y frontend (React + Vite + Tailwind).
+Sistema de gestión de talento humano con backend Django y frontend React.
 
-## Estructura
+## 📁 Estructura del Proyecto
 
-- `backend/` — API REST (Django 6, DRF, JWT, PostgreSQL/SQLite)
-- `frontend/` — SPA (React, TypeScript, Vite, Tailwind)
+```
+talent_track/
+├── backend/           # API REST (Django 6, DRF, JWT, PostgreSQL)
+│   ├── apps/          # Aplicaciones Django (users, core, rrhh, companies)
+│   ├── locale/        # Traducciones i18n
+│   ├── logs/          # Logs del sistema
+│   ├── media/         # Archivos subidos (avatars, documentos)
+│   └── talenttrack_api/  # Configuración Django
+└── frontend/          # SPA (React, TypeScript, Vite, Tailwind)
+    ├── src/
+    │   ├── components/   # Componentes reutilizables
+    │   ├── pages/        # Páginas por rol
+    │   ├── services/     # Servicios API
+    │   ├── locales/      # Traducciones ES/EN
+    │   └── context/      # Contextos React
+    └── public/
+```
 
 ---
 
-## 1. Backend (Django)
+## 🚀 Instalación Rápida
 
-### Requisitos
-
-- Python 3.12+
-
-### Paso a paso
+### Backend (Django)
 
 ```bash
 cd backend
-# Crear entorno virtual (una sola vez)
-python -m venv venv
 
-# Activar venv (Windows PowerShell)
-venv\Scripts\Activate.ps1
+# Crear y activar entorno virtual
+python -m venv venv
+venv\Scripts\Activate.ps1      # Windows PowerShell
+# source venv/bin/activate     # Linux/Mac
 
 # Instalar dependencias
 pip install -r requirements.txt
 
-# Migraciones y arranque
+# Configurar variables de entorno (crear archivo .env)
+# Ver sección "Variables de Entorno" más abajo
+
+# Ejecutar migraciones e iniciar
 python manage.py migrate
-python manage.py createsuperuser  # opcional para acceder a /admin
 python manage.py runserver 0.0.0.0:8000
 ```
 
-### Base de datos
-
-Por defecto el proyecto usa **SQLite** (rápido para desarrollo).
-Para usar PostgreSQL, definir variables de entorno antes de ejecutar `runserver`:
-
-- `DB_ENGINE=postgres`
-- `POSTGRES_DB`
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_HOST` (ej. `localhost`)
-- `POSTGRES_PORT` (por defecto `5432`)
-
----
-
-## 2. Frontend (React + Vite)
-
-### Requisitos
-
-- Node.js 18+ (recomendado)
-
-### Paso a paso
+### Frontend (React)
 
 ```bash
 cd frontend
@@ -62,55 +55,217 @@ npm install
 npm run dev
 ```
 
-La app se levantará en `http://localhost:5173` (por defecto).
+La app se levanta en `http://localhost:5173`
 
-### Conexión con el backend
+---
 
-El cliente Axios usa por defecto `http://localhost:8000` como API (`VITE_API_URL`).
+## 🔐 Credenciales de Prueba
 
-Si el backend corre en otra URL/puerto, crear un archivo `.env` en `frontend/` con:
+Ejecutar `python init_data.py` en el backend para crear usuarios de prueba:
 
-```bash
-VITE_API_URL=http://IP_O_PUERTO
+| Rol | Email | Contraseña |
+|-----|-------|------------|
+| **Super Admin** | admin@talenttrack.com | admin123 |
+| **HR Admin** | rrhh@empresa.com | rrhh123 |
+| **Manager** | manager@empresa.com | manager123 |
+| **Empleado** | empleado@empresa.com | empleado123 |
+| **Auditor** | auditor@talenttrack.com | auditor123 |
+
+> ⚠️ Estas credenciales son solo para desarrollo. Usar contraseñas seguras en producción.
+
+---
+
+## 🎯 Funcionalidades por Rol
+
+### Super Admin
+- Dashboard con estadísticas globales
+- Gestión de empresas (CRUD)
+- Roles y permisos
+- Catálogos del sistema (tipos de ausencia, calendarios, festivos)
+- Alertas críticas y notificaciones masivas
+- Sesiones activas y desconexión forzada
+- KPIs globales
+- Plantillas de email
+- Textos legales
+- Configuración del sistema
+
+### HR Admin (RRHH)
+- Gestión de empleados
+- Control de asistencia
+- Solicitudes de permisos/vacaciones
+- Onboarding
+- Organigrama
+- Reportes
+
+### Manager
+- Gestión de equipo
+- Tareas
+- Aprobaciones
+- Desempeño del equipo
+
+### Empleado
+- Mi asistencia
+- Mis solicitudes
+- Mis tareas
+- Mi desempeño
+
+### Auditor
+- Logs de auditoría completos
+- Estadísticas de seguridad (intentos de login, IPs sospechosas)
+- Sesiones activas
+- Reportes del sistema
+
+---
+
+## 🔌 API Endpoints Principales
+
+### Autenticación
+```
+POST /api/auth/login/          # Login (email, password)
+POST /api/auth/refresh/        # Refresh token
+GET  /api/users/users/me/      # Usuario actual
+```
+
+### Documentación Interactiva
+```
+GET /api/docs/                 # Swagger UI
+GET /api/redoc/                # ReDoc
+GET /api/schema/               # OpenAPI Schema
+```
+
+El header `X-Active-Role` se usa para indicar el rol activo del usuario.
+
+---
+
+## 🌐 Internacionalización
+
+El sistema soporta **Español** e **Inglés**:
+
+- **Frontend**: Selector de idioma en header (banderas 🇪🇸 🇺🇸) y en login
+- **Backend**: Configurado con Django i18n y LocaleMiddleware
+
+El idioma seleccionado se guarda en localStorage y persiste entre sesiones.
+
+---
+
+## 🎨 Características Técnicas
+
+### Backend
+- Django 6 + Django REST Framework
+- JWT Authentication (SimpleJWT)
+- PostgreSQL (configurable)
+- Rate limiting y throttling
+- Logging profesional
+- Servicio de emails real
+- Tests unitarios y de integración
+- Paginación global (20 items/página)
+- Queries optimizadas (select_related, prefetch_related)
+
+### Frontend
+- React 18 + TypeScript
+- Vite (build tool)
+- Tailwind CSS
+- React Router v6
+- Axios con interceptors (refresh automático de tokens)
+- React Hook Form
+- i18next para traducciones
+- Recharts para gráficos
+- Lucide React para iconos
+- Modo oscuro
+- Diseño responsive (mobile-first)
+
+---
+
+## 📋 Variables de Entorno
+
+### Backend (.env)
+```env
+# General
+DEBUG=True
+DJANGO_SECRET_KEY=tu-clave-secreta-cambiar-en-produccion
+ALLOWED_HOSTS=localhost,127.0.0.1
+
+# Base de datos PostgreSQL
+DB_ENGINE=postgres
+POSTGRES_DB=talenttrack
+POSTGRES_USER=usuario
+POSTGRES_PASSWORD=password
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+
+# Email (opcional, para notificaciones)
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=tu-email@gmail.com
+EMAIL_HOST_PASSWORD=tu-app-password
+DEFAULT_FROM_EMAIL=TalentTrack <noreply@talenttrack.com>
+
+# CORS (producción)
+CORS_ALLOWED_ORIGINS=https://tudominio.com
+```
+
+### Frontend (.env)
+```env
+VITE_API_URL=http://localhost:8000
 ```
 
 ---
 
-## 3. Flujo de trabajo para el equipo
+## 🧪 Tests
 
-### Backend devs
+```bash
+cd backend
+python manage.py test
+```
 
-1. Clonar el repo.
-2. `cd backend`
-3. Crear/activar `venv` y `pip install -r requirements.txt`.
-4. `python manage.py migrate`.
-5. `python manage.py runserver`.
-
-### Frontend devs
-
-1. Clonar el repo.
-2. `cd frontend`
-3. `npm install`.
-4. `npm run dev`.
-
-Cada parte (backend/frontend) tiene su entorno aislado:
-
-- Backend: `backend/venv` (Python + pip).
-- Frontend: `frontend/node_modules` + `package.json`.
+Los tests incluyen:
+- Tests de modelos (User, Role, etc.)
+- Tests de API (endpoints, autenticación)
+- Tests de permisos (por rol)
 
 ---
 
-## 4. Autenticación y roles
+## 📱 Diseño Responsive
 
-- Login: `POST /api/auth/login/` con `email` y `password`.
-- El frontend guarda el `access token` en `localStorage` (`tt_access`).
-- El rol activo se envía en el header `X-Active-Role`.
+El sistema está optimizado para:
+- **Mobile**: 320px - 639px
+- **Tablet**: 640px - 1023px
+- **Desktop**: 1024px+
 
-Para ver el panel de **SuperAdmin** en el frontend:
+Componentes responsive incluidos:
+- Sidebar con logo adaptativo
+- Header con búsqueda colapsable
+- Tablas que se convierten en cards en mobile
+- Grids adaptativos
 
-1. Crear usuario con rol `superadmin` en el backend.
-2. Loguearse en `http://localhost:5173/login`.
-3. Acceder a `/superadmin` y módulos:
-   - Dashboard general.
-   - `/superadmin/empresas` — CRUD de empresas.
-   - `/superadmin/auditoria` — auditoría global.
+---
+
+## 📝 Notas de Desarrollo
+
+| Servicio | Puerto | URL |
+|----------|--------|-----|
+| Backend | 8000 | http://localhost:8000 |
+| Frontend | 5173 | http://localhost:5173 |
+| API Docs | 8000 | http://localhost:8000/api/docs/ |
+
+- El CORS está configurado para desarrollo local
+- Los archivos media se guardan en `backend/media/`
+- Los logs se guardan en `backend/logs/`
+- El venv del backend está en `backend/venv/` (no subir a Git)
+
+---
+
+## 🔒 Seguridad Implementada
+
+- Secret key en variable de entorno
+- DEBUG controlado por entorno
+- CORS restringido en producción
+- Rate limiting (prevención de ataques)
+- Validación de contraseñas
+- Refresh token automático
+- Headers de seguridad HTTPS
+
+---
+
+*TalentTrack © 2025*

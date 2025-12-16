@@ -4,6 +4,7 @@ URLs para el módulo core extendido.
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
+from .views import LogAuditoriaViewSet
 from .views_extended import (
     ConfiguracionSistemaViewSet,
     PlantillaEmailViewSet,
@@ -15,6 +16,7 @@ from .views_extended import (
     SesionActivaViewSet,
     MetricaUsoViewSet,
     ReportesGlobalesViewSet,
+    AuditoriaViewSet,
 )
 
 router = DefaultRouter()
@@ -28,6 +30,8 @@ router.register(r'notificaciones-masivas', NotificacionMasivaViewSet, basename='
 router.register(r'sesiones', SesionActivaViewSet, basename='sesion')
 router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
 router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
+router.register(r'auditoria', AuditoriaViewSet, basename='auditoria')
+router.register(r'logs', LogAuditoriaViewSet, basename='log')
 
 urlpatterns = [
     path('', include(router.urls)),

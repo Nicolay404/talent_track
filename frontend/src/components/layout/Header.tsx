@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Bell, Moon, Sun, Search, Menu } from 'lucide-react';
 import { User } from '../../types';
+import LanguageSelector from '../ui/LanguageSelector';
 
 interface PropiedadesHeader {
   usuario: User;
@@ -51,6 +52,9 @@ const Header: React.FC<PropiedadesHeader> = ({
 
       {/* Right side */}
       <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3">
+        {/* Selector de Idioma */}
+        <LanguageSelector variant="minimal" />
+
         {/* Alternador de Tema */}
         <button
           onClick={alternarTema}

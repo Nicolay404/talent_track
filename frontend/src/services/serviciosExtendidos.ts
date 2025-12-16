@@ -435,6 +435,68 @@ export const servicioReportes = {
     const respuesta = await apiClient.get('/api/core/reportes/seguridad/', { params });
     return respuesta.data;
   },
+
+  reporteEmpleados: async (dias?: number): Promise<any> => {
+    const params = dias ? { dias } : {};
+    const respuesta = await apiClient.get('/api/core/reportes/empleados/', { params });
+    return respuesta.data;
+  },
+
+  exportarLogs: async (dias?: number): Promise<any> => {
+    const params = dias ? { dias } : {};
+    const respuesta = await apiClient.get('/api/core/reportes/exportar_logs/', { params });
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE AUDITORÍA ====================
+export const servicioAuditoria = {
+  listarLogs: async (filtros?: {
+    usuario_id?: string;
+    accion?: string;
+    entidad?: string;
+    fecha_inicio?: string;
+    fecha_fin?: string;
+  }): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/core/auditoria/', { params: filtros });
+    return respuesta.data.results || respuesta.data;
+  },
+
+  obtenerResumen: async (dias?: number): Promise<any> => {
+    const params = dias ? { dias } : {};
+    const respuesta = await apiClient.get('/api/core/auditoria/resumen/', { params });
+    return respuesta.data;
+  },
+
+  obtenerIntentosLogin: async (dias?: number): Promise<any> => {
+    const params = dias ? { dias } : {};
+    const respuesta = await apiClient.get('/api/core/auditoria/intentos_login/', { params });
+    return respuesta.data;
+  },
+
+  obtenerAlertasSeguridad: async (dias?: number): Promise<any> => {
+    const params = dias ? { dias } : {};
+    const respuesta = await apiClient.get('/api/core/auditoria/alertas_seguridad/', { params });
+    return respuesta.data;
+  },
+
+  obtenerSesiones: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/auditoria/sesiones/');
+    return respuesta.data;
+  },
+};
+
+// ==================== SERVICIOS DE USUARIOS EXTENDIDOS ====================
+export const servicioUsuariosExtendido = {
+  cambiarEstadoUsuario: async (usuarioId: string, estado: 'activo' | 'bloqueado'): Promise<any> => {
+    const respuesta = await apiClient.post(`/api/users/users/${usuarioId}/cambiar_estado/`, { estado });
+    return respuesta.data;
+  },
+
+  obtenerEstadisticas: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/users/users/estadisticas/');
+    return respuesta.data;
+  },
 };
 
 // ==================== SERVICIOS DE FICHAJE ====================
@@ -531,6 +593,8 @@ export const serviciosExtendidos = {
   sesiones: servicioSesiones,
   metricas: servicioMetricas,
   reportes: servicioReportes,
+  auditoria: servicioAuditoria,
+  usuariosExtendido: servicioUsuariosExtendido,
   fichaje: servicioFichaje,
   integraciones: servicioIntegraciones,
   configAuth: servicioConfigAuth,

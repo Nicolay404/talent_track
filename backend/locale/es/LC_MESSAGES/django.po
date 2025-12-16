@@ -1,0 +1,153 @@
+# Spanish translations for TalentTrack
+# Copyright (C) 2024 TalentTrack
+# This file is distributed under the same license as the TalentTrack package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: TalentTrack 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-01-01 00:00+0000\n"
+"PO-Revision-Date: 2024-01-01 00:00+0000\n"
+"Last-Translator: TalentTrack Team\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# General
+msgid "User"
+msgstr "Usuario"
+
+msgid "Users"
+msgstr "Usuarios"
+
+msgid "Company"
+msgstr "Empresa"
+
+msgid "Companies"
+msgstr "Empresas"
+
+msgid "Employee"
+msgstr "Empleado"
+
+msgid "Employees"
+msgstr "Empleados"
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Roles"
+msgstr "Roles"
+
+msgid "Permission"
+msgstr "Permiso"
+
+msgid "Permissions"
+msgstr "Permisos"
+
+# Actions
+msgid "Created successfully"
+msgstr "Creado exitosamente"
+
+msgid "Updated successfully"
+msgstr "Actualizado exitosamente"
+
+msgid "Deleted successfully"
+msgstr "Eliminado exitosamente"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Not found"
+msgstr "No encontrado"
+
+msgid "Access denied"
+msgstr "Acceso denegado"
+
+msgid "Invalid credentials"
+msgstr "Credenciales inválidas"
+
+msgid "Session expired"
+msgstr "Sesión expirada"
+
+# User Status
+msgid "Active"
+msgstr "Activo"
+
+msgid "Inactive"
+msgstr "Inactivo"
+
+msgid "Blocked"
+msgstr "Bloqueado"
+
+msgid "User activated successfully"
+msgstr "Usuario activado exitosamente"
+
+msgid "User blocked successfully"
+msgstr "Usuario bloqueado exitosamente"
+
+msgid "Cannot block yourself"
+msgstr "No puedes bloquearte a ti mismo"
+
+# Alerts
+msgid "Critical alert"
+msgstr "Alerta crítica"
+
+msgid "High priority"
+msgstr "Prioridad alta"
+
+msgid "Medium priority"
+msgstr "Prioridad media"
+
+msgid "Low priority"
+msgstr "Prioridad baja"
+
+# Notifications
+msgid "Notification sent successfully"
+msgstr "Notificación enviada exitosamente"
+
+msgid "Email sent successfully"
+msgstr "Email enviado exitosamente"
+
+msgid "Failed to send email"
+msgstr "Error al enviar email"
+
+# Audit
+msgid "Login"
+msgstr "Inicio de sesión"
+
+msgid "Logout"
+msgstr "Cierre de sesión"
+
+msgid "Create"
+msgstr "Crear"
+
+msgid "Update"
+msgstr "Actualizar"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "View"
+msgstr "Ver"
+
+# Requests
+msgid "Request submitted"
+msgstr "Solicitud enviada"
+
+msgid "Request approved"
+msgstr "Solicitud aprobada"
+
+msgid "Request rejected"
+msgstr "Solicitud rechazada"
+
+msgid "Pending"
+msgstr "Pendiente"
+
+msgid "Approved"
+msgstr "Aprobado"
+
+msgid "Rejected"
+msgstr "Rechazado"

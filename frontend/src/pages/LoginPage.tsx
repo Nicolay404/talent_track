@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { GlassCard } from '../components/layout/GlassCard';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../hooks/useAuth';
 import { DEFAULT_ROUTES, mapBackendRole } from '../constants/roles';
+import LanguageSelector from '../components/ui/LanguageSelector';
 
 interface ValoresFormularioLogin {
   email: string;
@@ -13,6 +15,7 @@ interface ValoresFormularioLogin {
 }
 
 const LoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const { register, handleSubmit } = useForm<ValoresFormularioLogin>();
   const [error, establecerError] = useState<string | null>(null);
   const [cargando, establecerCargando] = useState(false);
@@ -40,7 +43,7 @@ const LoginPage: React.FC = () => {
       // Marcar login exitoso para que el useEffect maneje la redirección
       setLoginExitoso(true);
     } catch (e) {
-      establecerError('Credenciales inválidas o error en el servidor');
+      establecerError(t('auth.invalidCredentials'));
       setLoginExitoso(false);
     } finally {
       establecerCargando(false);
@@ -49,6 +52,11 @@ const LoginPage: React.FC = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4 py-8">
+      {/* Selector de idioma en esquina superior derecha */}
+      <div className="absolute top-4 right-4">
+        <LanguageSelector variant="dropdown" />
+      </div>
+
       <GlassCard className="w-full max-w-md">
         {/* Logo y título */}
         <div className="mb-6 sm:mb-8 text-center">
@@ -60,23 +68,23 @@ const LoginPage: React.FC = () => {
             />
           </div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Bienvenido a TalentTrack
+            {t('auth.welcomeBack')}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2">
-            Acceso seguro al panel corporativo
+            {t('auth.accessYourAccount')}
           </p>
         </div>
 
         <form className="flex flex-col gap-4 sm:gap-5" onSubmit={handleSubmit(alEnviar)}>
           <Input
-            label="Correo electrónico"
+            label={t('auth.email')}
             type="email"
             placeholder="usuario@empresa.com"
             required
             {...register('email')}
           />
           <Input
-            label="Contraseña"
+            label={t('auth.password')}
             type="password"
             placeholder="••••••••"
             required
@@ -96,15 +104,15 @@ const LoginPage: React.FC = () => {
             {cargando ? (
               <span className="flex items-center gap-2">
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                Ingresando…
+                {t('auth.loggingIn')}
               </span>
-            ) : 'Iniciar sesión'}
+            ) : t('auth.loginButton')}
           </Button>
         </form>
 
         <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700 text-center">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            ¿Problemas para acceder? Contacta a tu administrador
+            {t('auth.forgotPassword')}
           </p>
         </div>
       </GlassCard>
