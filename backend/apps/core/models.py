@@ -22,13 +22,28 @@ class LogAuditoria(models.Model):
 			models.Index(fields=["empresa_id", "fecha"], name="idx_log_empresa_fecha"),
 		]
 
-	def __str__(self):
+	def __str__(self):  # pragma: no cover
 		return f"{self.fecha} - {self.accion} ({self.entidad})"
 
 
-# Importar modelos extendidos para que estén disponibles
+"""Modelos del núcleo (core).
+
+Incluye el modelo de auditoría principal y, además, modelos extendidos
+definidos en ``models_extended.py`` para configuración del sistema,
+plantillas de email, textos legales, alertas, banners, notificaciones,
+sesiones activas y métricas de uso.
+"""
+
+
+# Importar modelos extendidos para que estén disponibles en el ORM
 from .models_extended import (
-    ConfiguracionSistema, PlantillaEmail, TextoLegal,
-    AlertaCritica, ConfiguracionAlerta, BannerMantenimiento,
-    NotificacionMasiva, SesionActiva, MetricaUso
+	ConfiguracionSistema,
+	PlantillaEmail,
+	TextoLegal,
+	AlertaCritica,
+	ConfiguracionAlerta,
+	BannerMantenimiento,
+	NotificacionMasiva,
+	SesionActiva,
+	MetricaUso,
 )

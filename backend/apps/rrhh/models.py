@@ -292,9 +292,8 @@ class Documento(models.Model):
         return self.nombre
 
 
-# Importar modelos extendidos para que estén disponibles
-from .models_extended import (
-    TipoAusencia, CalendarioLaboral, FeriadoInstitucional,
-    DefinicionKPI, KPIEmpleado, PlantillaContrato, Contrato,
-    ValidacionFichaje, IntegracionAPI
-)
+"""Modelos legacy de RRHH.
+
+Los modelos extendidos asociados (TipoAusencia, CalendarioLaboral, etc.)
+ya no forman parte del dominio actual y se han desactivado.
+"""

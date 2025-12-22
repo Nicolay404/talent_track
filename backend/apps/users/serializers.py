@@ -25,14 +25,14 @@ User = get_user_model()
 class RoleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Role
-        fields = ["id", "empresa", "nombre", "descripcion"]
+        fields = ["id", "nombre", "descripcion"]
         read_only_fields = ["id"]
 
 
 class UserSummaryRoleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Role
-        fields = ["id", "nombre", "empresa"]
+        fields = ["id", "nombre"]
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -56,8 +56,8 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "email",
             "username",
-            "empresa",
-            "empleado_id",
+            "empresa_id",
+            "telefono",
             "mfa_habilitado",
             "estado",
             "ultimo_acceso",

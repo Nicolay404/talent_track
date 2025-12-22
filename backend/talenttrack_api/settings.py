@@ -9,10 +9,6 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 
-=== CONCEPTOS APLICADOS ===
-- Semana 7: Seguridad (variables de entorno, CORS, protección)
-- Semana 10: Performance (paginación, throttling)
-- Semana 11: Clean Code (configuración organizada)
 """
 
 import os
@@ -63,13 +59,14 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'corsheaders',
-    'drf_spectacular',  # [SEMANA 5] Documentación API Swagger/OpenAPI
+    'drf_spectacular',  
 
     # Local apps
     'apps.core',
     'apps.users',
     'apps.companies',
-    'apps.rrhh',
+    # 'apps.rrhh',  # Legacy RRHH (deshabilitado tras migrar al nuevo dominio)
+    'apps.hr',    # Nuevo módulo de dominio RRHH alineado al modelo TalentTrack
 ]
 
 MIDDLEWARE = [

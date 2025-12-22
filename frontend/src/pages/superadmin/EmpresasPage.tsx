@@ -305,14 +305,16 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
   const [formulario, establecerFormulario] = useState({
     razon_social: empresa?.name || empresa?.razon_social || '',
     nombre_comercial: empresa?.nombre_comercial || '',
-    ruc: empresa?.ruc || '',
+    ruc_nit: (empresa as any)?.ruc_nit || (empresa as any)?.ruc || '',
     email: empresa?.email || '',
     telefono: empresa?.telefono || '',
     direccion: empresa?.direccion || '',
-    pais: empresa?.pais || 'Ecuador',
-    moneda: empresa?.moneda || 'USD',
-    logo_url: empresa?.logo_url || empresa?.logo || '',
+    pais: (empresa as any)?.pais || 'Ecuador',
+    moneda: (empresa as any)?.moneda || 'USD',
+    estado: ((empresa as any)?.estado as 'ACTIVO' | 'INACTIVO') || 'ACTIVO',
   });
+
+  const [logoFile, setLogoFile] = useState<File | null>(null);
 
   const [adminRRHH, establecerAdminRRHH] = useState({
     email: '',
@@ -333,31 +335,86 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
     e.preventDefault();
     establecerError('');
     
+    // Validaciones de datos de Empresa (obligatorios)
     if (!formulario.razon_social.trim()) {
       establecerError('La razón social es requerida');
+      establecerTabActivo('empresa');
       return;
     }
 
-    if (!modoEdicion && tabActivo === 'admin') {
-      if (adminRRHH.email && !adminRRHH.password) {
-        establecerError('Debes proporcionar una contraseña para el administrador');
+    if (!formulario.nombre_comercial.trim()) {
+      establecerError('El nombre comercial es requerido');
+      establecerTabActivo('empresa');
+      return;
+    }
+
+    if (!formulario.ruc_nit.trim()) {
+      establecerError('El RUC/RUC-NIT es requerido');
+      establecerTabActivo('empresa');
+      return;
+    }
+
+    if (!formulario.pais.trim()) {
+      establecerError('El país es requerido');
+      establecerTabActivo('empresa');
+      return;
+    }
+
+    if (!formulario.moneda.trim()) {
+      establecerError('La moneda es requerida');
+      establecerTabActivo('empresa');
+      return;
+    }
+
+    if (!formulario.estado) {
+      establecerError('El estado es requerido');
+      establecerTabActivo('empresa');
+      return;
+    }
+
+    // Validaciones de Admin RRHH (obligatorio al crear)
+    if (!modoEdicion) {
+      if (!adminRRHH.email.trim()) {
+        establecerError('Debes ingresar el email del Administrador RRHH');
+        establecerTabActivo('admin');
         return;
       }
-      if (adminRRHH.password && adminRRHH.password !== adminRRHH.confirmarPassword) {
-        establecerError('Las contraseñas no coinciden');
+
+      if (!adminRRHH.password) {
+        establecerError('Debes ingresar la contraseña del Administrador RRHH');
+        establecerTabActivo('admin');
         return;
       }
-      if (adminRRHH.password && adminRRHH.password.length < 8) {
+
+      if (adminRRHH.password.length < 8) {
         establecerError('La contraseña debe tener al menos 8 caracteres');
+        establecerTabActivo('admin');
+        return;
+      }
+
+      if (adminRRHH.password !== adminRRHH.confirmarPassword) {
+        establecerError('Las contraseñas no coinciden');
+        establecerTabActivo('admin');
         return;
       }
     }
 
     try {
       establecerGuardando(true);
-      const datos: any = { ...formulario };
-      
-      if (!modoEdicion && adminRRHH.email && adminRRHH.password) {
+
+      const datos: any = {
+        ...formulario,
+      };
+
+      // Asegurar que el nombre de campo enviado sea ruc_nit
+      datos.ruc_nit = formulario.ruc_nit;
+
+      if (logoFile) {
+        // Dejar que la capa de servicio decida cómo serializar el archivo
+        datos.logo = logoFile;
+      }
+
+      if (!modoEdicion) {
         datos.admin_rrhh = {
           email: adminRRHH.email,
           password: adminRRHH.password,
@@ -400,7 +457,7 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
             }`}
           >
             <UserCog className="inline mr-2" size={16} />
-            Administrador RRHH (Opcional)
+            Administrador RRHH
           </button>
         </div>
       )}
@@ -420,12 +477,18 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
             required
           />
           <Input
-            label="Nombre Comercial"
+            label="Nombre Comercial *"
             value={formulario.nombre_comercial}
             onChange={(e) => manejarCambio('nombre_comercial', e.target.value)}
+            required
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input label="RUC" value={formulario.ruc} onChange={(e) => manejarCambio('ruc', e.target.value)} />
+            <Input
+              label="RUC / RUC-NIT *"
+              value={formulario.ruc_nit}
+              onChange={(e) => manejarCambio('ruc_nit', e.target.value)}
+              required
+            />
             <Input
               label="Email"
               type="email"
@@ -440,22 +503,48 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
               onChange={(e) => manejarCambio('telefono', e.target.value)}
             />
             <Input
-              label="País"
+              label="País *"
               value={formulario.pais}
               onChange={(e) => manejarCambio('pais', e.target.value)}
+              required
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
-              label="Moneda"
+              label="Moneda *"
               value={formulario.moneda}
               onChange={(e) => manejarCambio('moneda', e.target.value)}
+              required
             />
-            <Input
-              label="URL del Logo"
-              value={formulario.logo_url}
-              onChange={(e) => manejarCambio('logo_url', e.target.value)}
-            />
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Estado *
+              </label>
+              <select
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                value={formulario.estado}
+                onChange={(e) => manejarCambio('estado', e.target.value)}
+                required
+              >
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Logo de la empresa
+              </label>
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+              />
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Opcional. Puedes cargar un archivo de imagen para el logo.
+              </p>
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">

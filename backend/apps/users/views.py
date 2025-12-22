@@ -18,7 +18,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import Role, UserRole
+from .models import Role, UserRole, EstadoUsuario
 from .serializers import UserSerializer, RoleSerializer, UserRoleSerializer, CustomTokenObtainPairSerializer
 from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
 
@@ -40,14 +40,13 @@ class UserViewSet(viewsets.ModelViewSet):
     Optimizado: 3 queries siempre (constante)
     """
     # [PERFORMANCE] Optimización de queries N+1
-    queryset = User.objects.select_related(
-        'empresa'  # Trae la empresa en la misma query
-    ).prefetch_related(
+    # Nota: empresa_id es un campo simple, no FK; no se usa select_related aquí.
+    queryset = User.objects.prefetch_related(
         'roles',  # Trae los roles en 1 query adicional
         Prefetch(
             'usuario_roles',
-            queryset=UserRole.objects.select_related('rol')
-        )
+            queryset=UserRole.objects.select_related('rol'),
+        ),
     ).order_by("-creado_el")
     
     serializer_class = UserSerializer
@@ -64,7 +63,8 @@ class UserViewSet(viewsets.ModelViewSet):
         qs = super().get_queryset()
         
         # [PERFORMANCE] Cachear la verificación de rol para evitar queries repetidas
-        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
+        # Rol SUPERADMIN identificado por nombre, sin constante en modelo
+        es_superadmin = user.roles.filter(nombre="SUPERADMIN").exists()
         
         if es_superadmin:
             logger.debug(f"Usuario {user.email} (superadmin) accediendo a todos los usuarios")
@@ -87,7 +87,6 @@ class UserViewSet(viewsets.ModelViewSet):
             user = User.objects.get(pk=response.data['id'])
             try:
                 role, _ = Role.objects.get_or_create(
-                    empresa=None,
                     nombre=rol_nombre,
                     defaults={'descripcion': f'Rol de {rol_nombre}'}
                 )
@@ -113,7 +112,6 @@ class UserViewSet(viewsets.ModelViewSet):
             try:
                 # Obtener o crear el nuevo rol
                 new_role, _ = Role.objects.get_or_create(
-                    empresa=None,
                     nombre=rol_nombre,
                     defaults={'descripcion': f'Rol de {rol_nombre}'}
                 )
@@ -138,11 +136,8 @@ class UserViewSet(viewsets.ModelViewSet):
         [PERFORMANCE] Optimizamos para incluir el empleado relacionado
         y evitar queries adicionales.
         """
-        # Recargar usuario con relaciones necesarias para evitar N+1
-        user = User.objects.select_related(
-            'empresa',
-            'empleado'  # Relación OneToOne con Empleado
-        ).prefetch_related('roles').get(pk=request.user.pk)
+        # Recargar usuario optimizando solo la relación de roles
+        user = User.objects.prefetch_related('roles').get(pk=request.user.pk)
         
         serializer = self.get_serializer(user)
         return Response(serializer.data)
@@ -222,14 +217,14 @@ class UserViewSet(viewsets.ModelViewSet):
         user = self.get_object()
         nuevo_estado = request.data.get("estado")
         
-        if nuevo_estado not in [User.ESTADO_ACTIVO, User.ESTADO_BLOQUEADO]:
+        if nuevo_estado not in [EstadoUsuario.ACTIVO, EstadoUsuario.BLOQUEADO]:
             return Response(
                 {"detail": "Estado inválido. Use 'activo' o 'bloqueado'"},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
         # No permitir auto-bloqueo
-        if user.id == request.user.id and nuevo_estado == User.ESTADO_BLOQUEADO:
+        if user.id == request.user.id and nuevo_estado == EstadoUsuario.BLOQUEADO:
             return Response(
                 {"detail": "No puede bloquearse a sí mismo"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -237,7 +232,7 @@ class UserViewSet(viewsets.ModelViewSet):
         
         estado_anterior = user.estado
         user.estado = nuevo_estado
-        user.is_active = (nuevo_estado == User.ESTADO_ACTIVO)
+        user.is_active = (nuevo_estado == EstadoUsuario.ACTIVO)
         user.save()
         
         # Registrar en auditoría
@@ -269,8 +264,8 @@ class UserViewSet(viewsets.ModelViewSet):
         qs = self.get_queryset()
         
         total = qs.count()
-        activos = qs.filter(estado=User.ESTADO_ACTIVO).count()
-        bloqueados = qs.filter(estado=User.ESTADO_BLOQUEADO).count()
+        activos = qs.filter(estado=EstadoUsuario.ACTIVO).count()
+        bloqueados = qs.filter(estado=EstadoUsuario.BLOQUEADO).count()
         
         # Contar por rol
         from django.db.models import Count

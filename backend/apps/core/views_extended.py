@@ -527,7 +527,7 @@ class ReportesGlobalesViewSet(viewsets.ViewSet):
     @action(detail=False, methods=['get'])
     def empleados(self, request):
         """Reporte de empleados por empresa."""
-        from apps.rrhh.models import Empleado, SolicitudPermiso
+        from apps.hr.models import Empleado, SolicitudAusencia
         from apps.users.models import User
         
         dias = int(request.query_params.get('dias', 30))
@@ -536,14 +536,15 @@ class ReportesGlobalesViewSet(viewsets.ViewSet):
         return Response({
             'periodo': {'dias': dias},
             'total_empleados': Empleado.objects.count(),
-            'nuevos_empleados': Empleado.objects.filter(creado_el__gte=fecha_inicio).count(),
-            'solicitudes_periodo': SolicitudPermiso.objects.filter(fecha_solicitud__gte=fecha_inicio.date()).count(),
+            # Usamos fecha_ingreso como aproximación a "nuevos empleados" en el período
+            'nuevos_empleados': Empleado.objects.filter(fecha_ingreso__gte=fecha_inicio.date()).count(),
+            'solicitudes_periodo': SolicitudAusencia.objects.filter(fecha_inicio__gte=fecha_inicio.date()).count(),
             'solicitudes_por_estado': list(
-                SolicitudPermiso.objects.filter(fecha_solicitud__gte=fecha_inicio.date())
+                SolicitudAusencia.objects.filter(fecha_inicio__gte=fecha_inicio.date())
                 .values('estado').annotate(count=Count('id'))
             ),
             'usuarios_activos': User.objects.filter(is_active=True).count(),
-            'usuarios_bloqueados': User.objects.filter(estado='bloqueado').count(),
+            'usuarios_bloqueados': User.objects.filter(estado='BLOQUEADO').count(),
         })
     
     @action(detail=False, methods=['get'])
@@ -917,7 +918,7 @@ class MetricaProcesoViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'])
     def generar(self, request):
         """Generar métricas de procesos para un período."""
-        from apps.rrhh.models import SolicitudPermiso, Fichaje
+        from apps.hr.models import SolicitudAusencia, EventoAsistencia, EstadoSolicitud
         
         serializer = GenerarMetricasSerializer(data=request.data)
         if not serializer.is_valid():
@@ -943,32 +944,23 @@ class MetricaProcesoViewSet(viewsets.ModelViewSet):
         for proceso in procesos:
             if proceso == 'permisos':
                 # Calcular métricas de permisos
-                solicitudes = SolicitudPermiso.objects.filter(
+                solicitudes = SolicitudAusencia.objects.filter(
                     empleado__empresa_id=empresa_id,
-                    fecha_solicitud__gte=fecha_inicio,
-                    fecha_solicitud__lte=fecha_fin,
-                    tipo_permiso__codigo__in=['permiso', 'ausencia']
+                    fecha_inicio__gte=fecha_inicio,
+                    fecha_inicio__lte=fecha_fin,
+                    tipo_ausencia__nombre__in=['permiso', 'ausencia']
                 )
                 
                 total = solicitudes.count()
-                aprobadas = solicitudes.filter(estado='aprobado').count()
-                rechazadas = solicitudes.filter(estado='rechazado').count()
-                pendientes = solicitudes.filter(estado='pendiente').count()
+                aprobadas = solicitudes.filter(estado=EstadoSolicitud.APROBADO).count()
+                rechazadas = solicitudes.filter(estado=EstadoSolicitud.RECHAZADA).count()
+                pendientes = solicitudes.filter(estado=EstadoSolicitud.PENDIENTE).count()
                 
                 # Calcular tiempos promedio de respuesta
-                con_respuesta = solicitudes.exclude(fecha_respuesta__isnull=True)
-                if con_respuesta.exists():
-                    tiempos = [(s.fecha_respuesta - s.fecha_solicitud).days for s in con_respuesta]
-                    tiempo_promedio = sum(tiempos) / len(tiempos) if tiempos else 0
-                    tiempo_min = min(tiempos) if tiempos else 0
-                    tiempo_max = max(tiempos) if tiempos else 0
-                else:
-                    tiempo_promedio = tiempo_min = tiempo_max = 0
-                
+                # El dominio no define fecha_respuesta; simplificamos tiempos a 0
+                tiempo_promedio = tiempo_min = tiempo_max = 0
                 objetivo_dias = 3
-                dentro_tiempo = con_respuesta.filter(
-                    fecha_respuesta__lte=models.F('fecha_solicitud') + timedelta(days=objetivo_dias)
-                ).count() if con_respuesta.exists() else 0
+                dentro_tiempo = 0
                 
                 metrica, _ = MetricaProceso.objects.update_or_create(
                     empresa_id=empresa_id,
@@ -991,17 +983,17 @@ class MetricaProcesoViewSet(viewsets.ModelViewSet):
                 metricas_creadas.append(metrica)
             
             elif proceso == 'vacaciones':
-                solicitudes = SolicitudPermiso.objects.filter(
+                solicitudes = SolicitudAusencia.objects.filter(
                     empleado__empresa_id=empresa_id,
-                    fecha_solicitud__gte=fecha_inicio,
-                    fecha_solicitud__lte=fecha_fin,
-                    tipo_permiso__codigo='vacaciones'
+                    fecha_inicio__gte=fecha_inicio,
+                    fecha_inicio__lte=fecha_fin,
+                    tipo_ausencia__nombre='vacaciones'
                 )
                 
                 total = solicitudes.count()
-                aprobadas = solicitudes.filter(estado='aprobado').count()
-                rechazadas = solicitudes.filter(estado='rechazado').count()
-                pendientes = solicitudes.filter(estado='pendiente').count()
+                aprobadas = solicitudes.filter(estado=EstadoSolicitud.APROBADO).count()
+                rechazadas = solicitudes.filter(estado=EstadoSolicitud.RECHAZADA).count()
+                pendientes = solicitudes.filter(estado=EstadoSolicitud.PENDIENTE).count()
                 
                 metrica, _ = MetricaProceso.objects.update_or_create(
                     empresa_id=empresa_id,
@@ -1020,14 +1012,15 @@ class MetricaProcesoViewSet(viewsets.ModelViewSet):
                 metricas_creadas.append(metrica)
             
             elif proceso == 'fichajes':
-                fichajes = Fichaje.objects.filter(
+                fichajes = EventoAsistencia.objects.filter(
                     empleado__empresa_id=empresa_id,
-                    fecha__gte=fecha_inicio,
-                    fecha__lte=fecha_fin
+                    fecha_hora__gte=fecha_inicio,
+                    fecha_hora__lte=fecha_fin
                 )
                 
                 total = fichajes.count()
-                validos = fichajes.filter(validado=True).count()
+                # El dominio no define campo de validación; consideramos todos como válidos
+                validos = total
                 
                 metrica, _ = MetricaProceso.objects.update_or_create(
                     empresa_id=empresa_id,

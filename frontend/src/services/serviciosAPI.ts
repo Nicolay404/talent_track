@@ -143,7 +143,7 @@ export const servicioAsistencia = {
     fechaInicio?: string;
     fechaFin?: string;
   }): Promise<AttendanceRecord[]> => {
-    const respuesta = await apiClient.get('/api/rrhh/asistencia/', {
+    const respuesta = await apiClient.get('/api/hr/asistencia/', {
       params: filtros,
     });
     if (respuesta.data.results) {
@@ -177,7 +177,7 @@ export const servicioSolicitudes = {
     estado?: string;
     tipo?: string;
   }): Promise<LeaveRequest[]> => {
-    const respuesta = await apiClient.get('/api/rrhh/solicitudes/', {
+    const respuesta = await apiClient.get('/api/hr/solicitudes/', {
       params: filtros,
     });
     if (respuesta.data.results) {
@@ -187,22 +187,22 @@ export const servicioSolicitudes = {
   },
 
   obtenerSolicitud: async (id: string): Promise<LeaveRequest> => {
-    const respuesta = await apiClient.get<LeaveRequest>(`/api/rrhh/solicitudes/${id}/`);
+    const respuesta = await apiClient.get<LeaveRequest>(`/api/hr/solicitudes/${id}/`);
     return respuesta.data;
   },
 
   crearSolicitud: async (datos: Partial<LeaveRequest>): Promise<LeaveRequest> => {
-    const respuesta = await apiClient.post<LeaveRequest>('/api/rrhh/solicitudes/', datos);
+    const respuesta = await apiClient.post<LeaveRequest>('/api/hr/solicitudes/', datos);
     return respuesta.data;
   },
 
   aprobarSolicitud: async (id: string): Promise<LeaveRequest> => {
-    const respuesta = await apiClient.post<LeaveRequest>(`/api/rrhh/solicitudes/${id}/aprobar/`);
+    const respuesta = await apiClient.post<LeaveRequest>(`/api/hr/solicitudes/${id}/aprobar/`);
     return respuesta.data;
   },
 
   rechazarSolicitud: async (id: string, razon: string): Promise<LeaveRequest> => {
-    const respuesta = await apiClient.post<LeaveRequest>(`/api/rrhh/solicitudes/${id}/rechazar/`, {
+    const respuesta = await apiClient.post<LeaveRequest>(`/api/hr/solicitudes/${id}/rechazar/`, {
       razon,
     });
     return respuesta.data;

@@ -63,13 +63,14 @@ urlpatterns = [
     path("api/", include(router.urls)),
     path("api/users/", include("apps.users.urls")),
     path("api/companies/", include("apps.companies.urls")),
-    path("api/rrhh/", include("apps.rrhh.urls")),
+    # path("api/rrhh/", include("apps.rrhh.urls")),  # Legacy RRHH API (deshabilitada)
+    path("api/hr/", include("apps.hr.urls")),
     path("api/core/", include("apps.core.urls")),
     
-    # Aliases para compatibilidad frontend
-    path("api/attendance/records/", include("apps.rrhh.urls")),  # Asistencia
-    path("api/requests/leave/", include("apps.rrhh.urls")),  # Solicitudes
-    path("api/tasks/", include("apps.rrhh.urls")),  # Tareas
+    # Aliases legacy que apuntaban a apps.rrhh quedan deshabilitados
+    # path("api/attendance/records/", include("apps.rrhh.urls")),  # Asistencia
+    # path("api/requests/leave/", include("apps.rrhh.urls")),  # Solicitudes
+    # path("api/tasks/", include("apps.rrhh.urls")),  # Tareas
 ]
 
 # Servir archivos media en desarrollo

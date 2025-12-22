@@ -1,6 +1,8 @@
 from django.utils.deprecation import MiddlewareMixin
 
-
+"""
+AUTENTICACION
+"""
 class ActiveRoleMiddleware(MiddlewareMixin):
     """Middleware que adjunta el rol activo del usuario a la request.
 

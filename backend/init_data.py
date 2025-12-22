@@ -5,9 +5,9 @@ import django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'talenttrack_api.settings')
 django.setup()
 
-from apps.users.models import Role, User, UserRole
-from apps.companies.models import Empresa
-from apps.rrhh.models import Empleado
+from apps.users.models import Role, User, UserRole, EstadoUsuario
+from apps.companies.models import Empresa, EstadoEmpresa
+from apps.hr.models import Empleado, EstadoEmpleado
 from datetime import date
 
 def init_data():
@@ -87,22 +87,19 @@ def init_data():
         except Exception as e:
             print(f"Error al crear usuario {user_data['email']}: {e}")
     
-    # 3. Crear empresa de prueba y empleados
+    # 3. Crear empresa de prueba y empleados (alineado al nuevo dominio)
     print("\nCreando empresa y empleados...")
     empresa, created = Empresa.objects.get_or_create(
-        razon_social='TechGlobal Inc.',
+        nombre='TechGlobal Inc.',
         defaults={
-            'nombre_comercial': 'TechGlobal',
             'ruc': '900123456-7',
-            'pais': 'USA',
-            'moneda': 'USD',
-            'estado': 'activa'
+            'estado': EstadoEmpresa.ACTIVA,
         }
     )
     if created:
-        print(f"Empresa creada: {empresa.razon_social}")
+        print(f"Empresa creada: {empresa.nombre}")
     else:
-        print(f"Empresa ya existe: {empresa.razon_social}")
+        print(f"Empresa ya existe: {empresa.nombre}")
     
     # Asignar empresa a usuarios y crear perfiles de empleados
     empleados_config = [
@@ -151,19 +148,18 @@ def init_data():
     for emp_data in empleados_config:
         try:
             user = User.objects.get(email=emp_data['email'])
-            user.empresa = empresa
+            user.empresa_id = empresa.id
+            user.estado = EstadoUsuario.ACTIVO
             user.save()
-            
+
             empleado, created = Empleado.objects.get_or_create(
-                usuario=user,
+                empresa_id=empresa.id,
+                codigo_empleado=f"EMP-{user.id}",
                 defaults={
-                    'empresa': empresa,
                     'nombres': emp_data['nombres'],
                     'apellidos': emp_data['apellidos'],
-                    'telefono': emp_data.get('telefono'),
-                    'salario': emp_data.get('salario'),
-                    'fecha_contratacion': emp_data.get('fecha_contratacion'),
-                    'estado': 'activo'
+                    'estado': EstadoEmpleado.ACTIVO,
+                    'fecha_ingreso': emp_data.get('fecha_contratacion') or date.today(),
                 }
             )
             
