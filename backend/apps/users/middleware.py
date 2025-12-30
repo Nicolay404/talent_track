@@ -1,3 +1,24 @@
+
+from django.utils.deprecation import MiddlewareMixin
+from django.http import JsonResponse
+from apps.companies.models import Empresa, EstadoEmpresa
+
+class TenantActivoMiddleware(MiddlewareMixin):
+    """Bloquea acceso a endpoints de empresa si la empresa está INACTIVA."""
+    def process_request(self, request):
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return
+        # Solo aplica a usuarios con empresa asignada
+        empresa_id = getattr(user, "empresa_id", None)
+        if not empresa_id:
+            return
+        try:
+            empresa = Empresa.objects.only("estado").get(id=empresa_id)
+        except Empresa.DoesNotExist:
+            return
+        if empresa.estado == EstadoEmpresa.INACTIVO:
+            return JsonResponse({"detail": "Acceso bloqueado: la empresa está inactiva."}, status=403)
 from django.utils.deprecation import MiddlewareMixin
 
 """

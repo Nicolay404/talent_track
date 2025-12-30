@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 import { Plus, Search, MoreVertical, Edit2, Trash2, Users, Building2, Mail, Phone, MapPin, UserCog, Shield, Eye } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -93,6 +94,26 @@ const EmpresasPage: React.FC = () => {
       (empresa.email || '').toLowerCase().includes(busqueda.toLowerCase())
   );
 
+
+  // Cambiar estado de empresa (suspender/activar)
+  const cambiarEstadoEmpresa = async (empresa: Company) => {
+    const nuevoEstado = empresa.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+    const accion = nuevoEstado === 'INACTIVO' ? 'desactivar' : 'activar';
+    const confirmMsg = nuevoEstado === 'INACTIVO'
+      ? 'Al desactivar la empresa, todos los usuarios perderán acceso inmediato. ¿Desea continuar?'
+      : '¿Está seguro de activar esta empresa y restaurar el acceso a sus usuarios?';
+    if (window.confirm(confirmMsg)) {
+      try {
+        await serviciosAPI.empresas.cambiarEstadoEmpresa(empresa.id, nuevoEstado);
+        toast.success(`Empresa ${accion === 'desactivar' ? 'desactivada' : 'activada'} correctamente.`);
+        await cargarEmpresas();
+      } catch (error) {
+        toast.error('Error al cambiar el estado de la empresa.');
+        console.error('Error al cambiar estado de empresa:', error);
+      }
+    }
+  };
+
   if (cargando) {
     return (
       <div className="animate-fade-in space-y-6">
@@ -162,12 +183,7 @@ const EmpresasPage: React.FC = () => {
                   <MoreVertical size={16} className="text-slate-500" />
                 </button>
                 <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
-                  <button
-                    onClick={() => abrirModalUsuarios(empresa)}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-t-lg"
-                  >
-                    <Eye size={14} /> Ver Personal
-                  </button>
+                  {/* Botón Ver Personal eliminado por privacidad */}
                   <button
                     onClick={() => abrirModalEditar(empresa)}
                     className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -175,10 +191,18 @@ const EmpresasPage: React.FC = () => {
                     <Edit2 size={14} /> Editar
                   </button>
                   <button
-                    onClick={() => eliminarEmpresa(empresa.id)}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-b-lg"
+                    onClick={() => cambiarEstadoEmpresa(empresa)}
+                    className={`w-full flex items-center gap-2 px-4 py-2 text-sm ${empresa.estado === 'ACTIVO' ? 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20' : 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'} rounded-b-lg`}
                   >
-                    <Trash2 size={14} /> Eliminar
+                    {empresa.estado === 'ACTIVO' ? (
+                      <>
+                        <Trash2 size={14} /> Suspender
+                      </>
+                    ) : (
+                      <>
+                        <Shield size={14} /> Activar
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -234,6 +258,9 @@ const EmpresasPage: React.FC = () => {
                   {empresa.estado || 'Activo'}
                 </span>
                 <span className="text-slate-500">{empresa.pais || 'Ecuador'}</span>
+              </div>
+              <div className="flex justify-between text-xs mt-2">
+                <span className="text-slate-400">Alta: {empresa.creada_el ? new Date(empresa.creada_el).toLocaleDateString() : 'N/D'}</span>
               </div>
             </div>
           </Card>
@@ -423,6 +450,7 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
       }
 
       await alGuardar(datos);
+      toast.success(modoEdicion ? 'Empresa actualizada correctamente. (Auditoría registrada)' : 'Empresa creada correctamente.');
     } catch (error: any) {
       console.error('Error al guardar:', error);
       establecerError(error.response?.data?.detail || 'Error al guardar la empresa');
@@ -488,6 +516,7 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
               value={formulario.ruc_nit}
               onChange={(e) => manejarCambio('ruc_nit', e.target.value)}
               required
+              disabled={modoEdicion}
             />
             <Input
               label="Email"
@@ -596,13 +625,20 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
         </div>
       )}
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-        <Button type="button" variant="outline" onClick={alCancelar} disabled={guardando}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={guardando}>
-          {guardando ? 'Guardando...' : modoEdicion ? 'Actualizar' : 'Crear Empresa'}
-        </Button>
+      <div className="flex flex-col gap-2 pt-4 border-t border-slate-200 dark:border-slate-700">
+        {modoEdicion && (
+          <div className="p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded text-yellow-800 dark:text-yellow-300 text-xs">
+            <b>Auditoría:</b> Toda modificación será registrada en el log inmutable del sistema.
+          </div>
+        )}
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="outline" onClick={alCancelar} disabled={guardando}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={guardando}>
+            {guardando ? 'Guardando...' : modoEdicion ? 'Actualizar' : 'Crear Empresa'}
+          </Button>
+        </div>
       </div>
     </form>
   );

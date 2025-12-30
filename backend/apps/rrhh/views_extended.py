@@ -62,7 +62,7 @@ class TipoAusenciaViewSet(viewsets.ModelViewSet):
     """ViewSet para catálogo de tipos de ausencia."""
     queryset = TipoAusencia.objects.all()
     serializer_class = TipoAusenciaSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         user = self.request.user
@@ -88,7 +88,7 @@ class CalendarioLaboralViewSet(viewsets.ModelViewSet):
     """ViewSet para calendarios laborales."""
     queryset = CalendarioLaboral.objects.all()
     serializer_class = CalendarioLaboralSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         user = self.request.user
@@ -138,7 +138,7 @@ class FeriadoInstitucionalViewSet(viewsets.ModelViewSet):
     """ViewSet para feriados institucionales."""
     queryset = FeriadoInstitucional.objects.all()
     serializer_class = FeriadoInstitucionalSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         user = self.request.user
@@ -177,7 +177,7 @@ class DefinicionKPIViewSet(viewsets.ModelViewSet):
     """ViewSet para definición de KPIs globales."""
     queryset = DefinicionKPI.objects.all()
     serializer_class = DefinicionKPISerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         user = self.request.user
@@ -280,7 +280,7 @@ class PlantillaContratoViewSet(viewsets.ModelViewSet):
     """ViewSet para plantillas de contrato."""
     queryset = PlantillaContrato.objects.all()
     serializer_class = PlantillaContratoSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         user = self.request.user
@@ -324,7 +324,7 @@ class ContratoViewSet(viewsets.ModelViewSet):
     """ViewSet para contratos."""
     queryset = Contrato.objects.all()
     serializer_class = ContratoSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         user = self.request.user
@@ -416,7 +416,7 @@ class ValidacionFichajeViewSet(viewsets.ModelViewSet):
     """ViewSet para configuración de validación de fichaje."""
     queryset = ValidacionFichaje.objects.all()
     serializer_class = ValidacionFichajeSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         user = self.request.user

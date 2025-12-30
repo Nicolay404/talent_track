@@ -73,6 +73,13 @@ export const servicioUsuarios = {
 
 // ==================== SERVICIOS DE EMPRESAS ====================
 export const servicioEmpresas = {
+    cambiarEstadoEmpresa: async (empresaId: string, nuevoEstado: string): Promise<void> => {
+      if (nuevoEstado === 'ACTIVO') {
+        await apiClient.post(`/api/companies/empresas/${empresaId}/activar/`);
+      } else {
+        await apiClient.post(`/api/companies/empresas/${empresaId}/desactivar/`);
+      }
+    },
   listarEmpresas: async (): Promise<Company[]> => {
     const respuesta = await apiClient.get('/api/companies/empresas/');
     // La API puede devolver datos paginados o array directo

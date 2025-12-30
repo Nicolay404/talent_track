@@ -42,7 +42,7 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
         'puesto'
     )
     serializer_class = EmpleadoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         """
@@ -53,10 +53,10 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
         user = self.request.user
         queryset = super().get_queryset()
         
-        # Superadmins ven todos
+        # Superadmin no puede acceder
         if user.roles.filter(nombre='superadmin').exists():
-            logger.debug(f"Superadmin {user.email} accediendo a todos los empleados")
-            return queryset
+            logger.warning(f"Intento de acceso de Superadmin {user.email} a empleados - denegado")
+            return queryset.none()
         
         # Admin RRHH, Managers y otros roles solo ven empleados de su empresa
         if user.empresa_id:
@@ -99,7 +99,7 @@ class RegistroAsistenciaViewSet(viewsets.ModelViewSet):
     
     queryset = RegistroAsistencia.objects.all()
     serializer_class = RegistroAsistenciaSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         """Filtrar registros por usuario y empresa."""
@@ -111,9 +111,10 @@ class RegistroAsistenciaViewSet(viewsets.ModelViewSet):
         fecha_inicio = self.request.query_params.get('fecha_inicio')
         fecha_fin = self.request.query_params.get('fecha_fin')
         
-        # Superadmins ven todos
+        # Superadmin no puede acceder
         if user.roles.filter(nombre='superadmin').exists():
-            pass
+            logger.warning(f"Intento de acceso de Superadmin {user.email} a asistencia - denegado")
+            return queryset.none()
         # Admin RRHH y managers ven de su empresa
         elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
             if hasattr(user, 'empresa') and user.empresa:
@@ -215,7 +216,7 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
     
     queryset = SolicitudPermiso.objects.all()
     serializer_class = SolicitudPermisoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         """Filtrar solicitudes por usuario y empresa."""
@@ -226,9 +227,10 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
         estado = self.request.query_params.get('estado')
         tipo = self.request.query_params.get('tipo')
         
-        # Superadmins ven todos
+        # Superadmin no puede acceder
         if user.roles.filter(nombre='superadmin').exists():
-            pass
+            logger.warning(f"Intento de acceso de Superadmin {user.email} a solicitudes - denegado")
+            return queryset.none()
         # Admin RRHH y managers ven de su empresa
         elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
             if hasattr(user, 'empresa') and user.empresa:
@@ -264,7 +266,7 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
         user = request.user
         
         # Verificar permisos
-        if not user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'superadmin']).exists():
+        if not user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
             return Response(
                 {'error': 'No tiene permisos para aprobar solicitudes'},
                 status=status.HTTP_403_FORBIDDEN
@@ -292,7 +294,7 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
         user = request.user
         
         # Verificar permisos
-        if not user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'superadmin']).exists():
+        if not user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
             return Response(
                 {'error': 'No tiene permisos para rechazar solicitudes'},
                 status=status.HTTP_403_FORBIDDEN
@@ -319,7 +321,7 @@ class TareaViewSet(viewsets.ModelViewSet):
     
     queryset = Tarea.objects.all()
     serializer_class = TareaSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         """Filtrar tareas por usuario y empresa."""
@@ -331,9 +333,10 @@ class TareaViewSet(viewsets.ModelViewSet):
         prioridad = self.request.query_params.get('prioridad')
         asignado_a = self.request.query_params.get('asignadoA')
         
-        # Superadmins ven todos
+        # Superadmin no puede acceder
         if user.roles.filter(nombre='superadmin').exists():
-            pass
+            logger.warning(f"Intento de acceso de Superadmin {user.email} a tareas - denegado")
+            return queryset.none()
         # Admin RRHH y managers ven de su empresa
         elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
             if hasattr(user, 'empresa') and user.empresa:
@@ -402,7 +405,7 @@ class DocumentoViewSet(viewsets.ModelViewSet):
     
     queryset = Documento.objects.all()
     serializer_class = DocumentoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
         """Filtrar documentos por usuario y empresa."""
@@ -413,9 +416,10 @@ class DocumentoViewSet(viewsets.ModelViewSet):
         tipo = self.request.query_params.get('tipo')
         empleado_id = self.request.query_params.get('empleadoId')
         
-        # Superadmins ven todos
+        # Superadmin no puede acceder
         if user.roles.filter(nombre='superadmin').exists():
-            pass
+            logger.warning(f"Intento de acceso de Superadmin {user.email} a documentos - denegado")
+            return queryset.none()
         # Admin RRHH y managers ven de su empresa
         elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
             if hasattr(user, 'empresa') and user.empresa:

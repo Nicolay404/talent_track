@@ -1,3 +1,4 @@
+from apps.core.models import LogAuditoria
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import status, viewsets
@@ -14,49 +15,67 @@ User = get_user_model()
 
 
 class EmpresaViewSet(viewsets.ModelViewSet):
+
 	queryset = Empresa.objects.all().order_by("-fecha_creacion")
 	serializer_class = EmpresaSerializer
 	permission_classes = [IsSuperAdmin]
 
+	def update(self, request, *args, **kwargs):
+		response = super().update(request, *args, **kwargs)
+		empresa = self.get_object()
+		LogAuditoria.objects.create(
+			empresa_id=empresa.id,
+			usuario_id=request.user.id,
+			accion="MODIFICAR_EMPRESA",
+			entidad="Empresa",
+			entidad_id=str(empresa.id),
+			detalles={"cambios": request.data},
+			ip=request.META.get("REMOTE_ADDR"),
+		)
+		return response
+
 	def create(self, request, *args, **kwargs):
-		"""Crear empresa y opcionalmente su administrador de RRHH."""
+		"""Crear empresa y su administrador de RRHH (obligatorio)."""
+		admin_data = request.data.get("admin_rrhh")
+		if not admin_data or not admin_data.get("email") or not admin_data.get("password"):
+			return Response(
+				{"detail": "El bloque 'admin_rrhh' con email y password es obligatorio para crear una empresa."},
+				status=status.HTTP_400_BAD_REQUEST,
+			)
 		with transaction.atomic():
 			# Crear empresa
 			serializer = self.get_serializer(data=request.data)
 			serializer.is_valid(raise_exception=True)
 			empresa = serializer.save()
 
-			# Crear admin RRHH si se proporcionan los datos
-			admin_data = request.data.get("admin_rrhh")
-			if admin_data and admin_data.get("email") and admin_data.get("password"):
-				email = admin_data.get("email")
-				password = admin_data.get("password")
-				username = admin_data.get("username", email.split("@")[0])
-				
-				if User.objects.filter(email=email).exists():
-					return Response(
-						{"detail": "Ya existe un usuario con ese email"},
-						status=status.HTTP_400_BAD_REQUEST,
-					)
-				
-				# Crear usuario admin
-				user = User.objects.create_user(
-					email=email,
-					password=password,
-					username=username,
+			email = admin_data.get("email")
+			password = admin_data.get("password")
+			username = admin_data.get("username", email.split("@")[0])
+
+			if User.objects.filter(email=email).exists():
+				return Response(
+					{"detail": "Ya existe un usuario con ese email"},
+					status=status.HTTP_400_BAD_REQUEST,
 				)
-				
-				# Asignar rol admin_rrhh
-				role, _ = Role.objects.get_or_create(
-					nombre=Role.ROLE_ADMIN_RRHH,
-					defaults={"descripcion": "Admin de RRHH"},
-				)
-				UserRole.objects.get_or_create(usuario=user, rol=role)
-				EmpresaUsuario.objects.get_or_create(
-					empresa=empresa,
-					usuario=user,
-					defaults={"rol_principal": role},
-				)
+
+			# Crear usuario admin
+			user = User.objects.create_user(
+				email=email,
+				password=password,
+				username=username,
+			)
+
+			# Asignar rol admin_rrhh
+			role, _ = Role.objects.get_or_create(
+				nombre=Role.ROLE_ADMIN_RRHH,
+				defaults={"descripcion": "Admin de RRHH"},
+			)
+			UserRole.objects.get_or_create(usuario=user, rol=role)
+			EmpresaUsuario.objects.get_or_create(
+				empresa=empresa,
+				usuario=user,
+				defaults={"rol_principal": role},
+			)
 
 			headers = self.get_success_headers(serializer.data)
 			return Response(
@@ -79,6 +98,17 @@ class EmpresaViewSet(viewsets.ModelViewSet):
 		empresa = self.get_object()
 		empresa.estado = EstadoEmpresa.ACTIVO
 		empresa.save(update_fields=["estado"])
+		# Restaurar acceso a todos los usuarios de la empresa
+		User.objects.filter(empresa_usuarios__empresa=empresa).update(is_active=True)
+		LogAuditoria.objects.create(
+			empresa_id=empresa.id,
+			usuario_id=request.user.id,
+			accion="ACTIVAR_EMPRESA",
+			entidad="Empresa",
+			entidad_id=str(empresa.id),
+			detalles={"mensaje": f"SuperAdmin activó la empresa {empresa.razon_social}"},
+			ip=request.META.get("REMOTE_ADDR"),
+		)
 		return Response({"detail": "Empresa activada"})
 
 	@action(detail=True, methods=["post"], permission_classes=[IsSuperAdmin])
@@ -86,6 +116,17 @@ class EmpresaViewSet(viewsets.ModelViewSet):
 		empresa = self.get_object()
 		empresa.estado = EstadoEmpresa.INACTIVO
 		empresa.save(update_fields=["estado"])
+		# Bloquear acceso a todos los usuarios de la empresa
+		User.objects.filter(empresa_usuarios__empresa=empresa).update(is_active=False)
+		LogAuditoria.objects.create(
+			empresa_id=empresa.id,
+			usuario_id=request.user.id,
+			accion="DESACTIVAR_EMPRESA",
+			entidad="Empresa",
+			entidad_id=str(empresa.id),
+			detalles={"mensaje": f"SuperAdmin desactivó la empresa {empresa.razon_social}"},
+			ip=request.META.get("REMOTE_ADDR"),
+		)
 		return Response({"detail": "Empresa desactivada"})
 
 	@action(detail=True, methods=["post"], permission_classes=[IsSuperAdmin])

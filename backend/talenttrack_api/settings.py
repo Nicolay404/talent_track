@@ -80,6 +80,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.users.middleware.ActiveRoleMiddleware',
+    'apps.users.middleware.TenantActivoMiddleware',
 ]
 
 ROOT_URLCONF = 'talenttrack_api.urls'

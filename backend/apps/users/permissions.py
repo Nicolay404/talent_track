@@ -1,6 +1,19 @@
-from rest_framework import permissions
 
+from rest_framework import permissions
 from .models import Role
+
+class IsEmpresaOperativa(permissions.BasePermission):
+    """Permite acceso solo a usuarios operativos de empresa (NO superadmin)."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        # Bloquea superadmin
+        if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+            return False
+        # Permite admin_rrhh, manager, empleado
+        return user.roles.filter(nombre__in=[Role.ROLE_ADMIN_RRHH, Role.ROLE_MANAGER, Role.ROLE_EMPLEADO]).exists()
 
 
 class IsSuperAdmin(permissions.BasePermission):

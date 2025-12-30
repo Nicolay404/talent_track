@@ -591,7 +591,7 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
     
     def get_queryset(self):
         qs = super().get_queryset()
-        
+        user = self.request.user
         # Filtros
         usuario_id = self.request.query_params.get('usuario_id')
         accion = self.request.query_params.get('accion')
@@ -599,7 +599,14 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
         fecha_inicio = self.request.query_params.get('fecha_inicio')
         fecha_fin = self.request.query_params.get('fecha_fin')
         empresa_id = self.request.query_params.get('empresa_id')
-        
+
+        # Si es SuperAdmin, solo puede ver logs técnicos globales
+        if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+            entidades_tecnicas = [
+                'login', 'configuracion', 'sistema', 'empresa', 'usuario', 'alerta', 'notificacion', 'banner', 'sesion', 'metrica', 'kpi', 'auditoria', 'seguridad', 'reporte', 'api', 'token', 'permiso', 'rol', 'grupo', 'legal', 'plantillaemail', 'texto_legal', 'mantenimiento'
+            ]
+            qs = qs.filter(entidad__in=entidades_tecnicas)
+
         if usuario_id:
             qs = qs.filter(usuario_id=usuario_id)
         if accion:
@@ -612,7 +619,7 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(fecha__lte=fecha_fin)
         if empresa_id:
             qs = qs.filter(empresa_id=empresa_id)
-        
+
         return qs
     
     @action(detail=False, methods=['get'])
