@@ -1,0 +1,365 @@
+TALENT TRACK VERSION 2.0 MULTIEMPRESA
+
+1. Resumen del proyecto
+Plataforma web de Control de Personal y Talento Humano enfocada a empresas que necesitan:
+• Controlar presencia (entradas/salidas/jornadas) con app móvil y web.
+• Gestionar permisos, vacaciones y ausencias.
+• Medir rendimiento mediante KPIs configurables (competencias, puntualidad,
+desempeño).
+• Integración por API con cualquier ERP financiero (exportar nómina, contabilidad,
+movimientos).
+• Interfaz fácil de usar y configurable por admins de RRHH.
+2. Objetivos principales
+• Automatizar control horario y registros de asistencia.
+• Centralizar información de permisos y vacaciones.
+• Proveer métricas accionables y paneles de KPI configurables.
+• Permitir integración directa con ERPs mediante API (REST).
+• Ofrecer experiencia móvil simple para empleados y gestores.
+3. Alcance / MVP (mínimo viable)
+Incluye lo esencial para validar producto:
+• Registro inicial de Empresas
+• Registro de empleados y organización (departamentos, puestos).
+• Check-in / Check-out vía app móvil (con geolocalización opcional y foto).
+• Gestión de permisos y vacaciones (solicitud → aprobación → calendario).
+• Dashboard de RRHH con métricas básicas: asistencia, horas trabajadas, puntualidad.
+• Configuración básica de KPI (plantillas por puesto).
+• Exportación CSV y endpoints API para integración ERP.
+• Roles: Admin RRHH, Manager, Empleado.
+4. Módulos funcionales (detallado)
+1. Administración:
+o Gestión de empresas/filiales, unidades org., puestos, turnos.
+o Configuración de reglas de jornada (horarios, tolerancias, turnos rotativos).
+2. Empleados:
+o Perfil (datos personales, contrato, salario, documentos).
+o Historial de asistencias y ausencias.
+3. Asistencia:
+o Registro por app (check-in/out), por web y por lector (integraciones).
+o Geofencing / GPS (opcional), foto selfie, detección de IP.
+o Manejo de horas extras y tolerancias automáticas.
+4. Permisos y Vacaciones:
+o Solicitud, flujo de aprobación configurable (nivel 1/2/RRHH).
+o Calendario compartido por equipo.
+o Acumulación automática de días según reglas.
+5. KPI y Evaluaciones:
+o Definición de KPI por plantilla (competencias, puntualidad, objetivos).
+o Fórmulas personalizables (p. ej. puntualidad = 1 - (minutos retraso / minutos
+trabajados)).
+o Evaluaciones periódicas (autoevaluación, evaluación manager).
+o Alertas y recomendaciones (p. ej. empleado con KPI bajo).
+6. Reportes y Dashboards:
+o Dashboards por empresa, por unidad y por empleado.
+o Reportes exportables (CSV / XLS / PDF).
+7. Integración (API / Webhooks):
+o Endpoints para exportar nómina, importar empleados, enviar eventos de
+asistencia.
+o Webhooks para eventos (nuevo permiso, check-in).
+8. Configuración y Seguridad:
+o SSO / SAML / OAuth (opcional).
+o Gestión de roles y permisos.
+o Logs de auditoría.
+5. Roles y permisos
+• SuperAdmin (configuración global, multiempresa).
+• Admin RRHH (gestiona empleados, KPI, aprobaciones).
+• Manager (aprueba permisos, ve reportes equipo).
+• Empleado (solicita permisos, ve su historial).
+• Auditor (solo lectura ampliada para auditorías).
+6. Casos de uso clave (historias de usuario
+cortas)
+• Como empleado, quiero registrar mi entrada con la app y dejar una foto, para que quede
+comprobado mi horario.
+• Como manager, quiero aprobar una solicitud de vacaciones desde el móvil, para no
+perder tiempo.
+• Como admin RRHH, quiero definir una plantilla de KPI por puesto con fórmula, para
+medir rendimiento automáticamente.
+• Como sistema contable, quiero consumir un endpoint que me entregue el resumen de
+horas trabajadas por periodo, para integrarlo en la nómina.
+7. Requerimientos no funcionales
+• Usabilidad: interfaz limpia, onboarding rápido (<3 minutos para usuario nuevo).
+• Rendimiento: soportar concurrencia (tamaño de cliente objetivo; escalar
+horizontalmente).
+• Disponibilidad: SLA según cliente (p. ej. 99.9% para empresas críticas).
+• Escalabilidad: arquitectura basada en microservicios o servicios desacoplados.
+• Internacionalización: multi-idioma y zonas horarias.
+• Cumplimiento: protección de datos (GDPR/LOPD según jurisdicción).
+• Backup y Retención: backups diarios y retención configurable.
+8. Modelo de datos simplificado (entidadprincipal)
+• Empresa
+• UnidadOrganizacional
+• Empleado (id, nombre, ci, email, puesto_id, manager_id, salario, fecha
+Requerimientos de la Plataforma
+1. Requerimientos Funcionales (RF)
+Módulo de Administración
+• RF1: El sistema debe permitir la creación y administración de empresas, sucursales y
+departamentos.
+• RF2: El sistema debe permitir registrar, editar, suspender y eliminar empleados.
+• RF3: El sistema debe gestionar roles y permisos de usuario (Admin RRHH, Manager,
+Empleado, Auditor).
+• RF4: El sistema debe permitir configurar jornadas laborales, turnos y reglas de asistencia
+(horarios, tolerancia, horas extras).
+Módulo de Asistencia
+• RF5: La app móvil debe permitir a los empleados registrar entradas y salidas (checkin/check-out).
+• RF6: El sistema debe registrar la asistencia con opciones de GPS y/o fotografía para
+validación.
+• RF7: El sistema debe permitir gestionar horas extras y retrasos según reglas predefinidas.
+• RF8: El sistema debe generar reportes de asistencia diarios, semanales y mensuales por
+empleado/departamento.
+Módulo de Permisos y Vacaciones
+• RF9: El empleado debe poder solicitar permisos y vacaciones desde la app/web.
+• RF10: El manager o responsable debe aprobar/rechazar solicitudes con notificación
+automática.
+• RF11: El sistema debe llevar un calendario de vacaciones visible para cada equipo.
+• RF12: El sistema debe acumular y descontar automáticamente días de vacaciones según
+políticas de la empresa.
+Módulo de KPI y Evaluaciones
+• RF13: El sistema debe permitir configurar KPI por empleado, puesto o área (ej.
+puntualidad, competencias, desempeño).
+• RF14: El sistema debe calcular automáticamente los indicadores con base en datos de
+asistencia y evaluaciones.
+• RF15: El sistema debe permitir evaluaciones periódicas (auto, manager, RRHH).
+• RF16: El sistema debe mostrar dashboards con gráficos de KPI a nivel de empresa,
+departamento y empleado.
+Módulo de Reportes e Integración
+• RF17: El sistema debe generar reportes exportables en CSV, XLS y PDF.
+• RF18: El sistema debe contar con una API REST para integración con ERP financieros
+(ej. nómina, contabilidad).
+• RF19: El sistema debe emitir webhooks para eventos (ej. nuevo check-in, permiso
+aprobado).
+• RF20: El sistema debe permitir importar empleados desde archivos Excel/CSV.
+2. Requerimientos No Funcionales (RNF)
+Usabilidad
+• RNF1: La interfaz debe ser intuitiva y responsiva (adaptada a web y móvil).
+• RNF2: El tiempo de aprendizaje para un empleado nuevo no debe superar los 5 minutos.
+• RNF3: La app móvil debe funcionar en Android e iOS.
+Rendimiento
+• RNF4: El sistema debe soportar al menos 5.000 usuarios concurrentes en la primera
+versión.
+• RNF5: El registro de check-in/out no debe tardar más de 2 segundos en confirmarse.
+Escalabilidad
+• RNF6: El sistema debe poder escalar horizontalmente para soportar empresas con más de
+50.000 empleados.
+• RNF7: La arquitectura debe ser modular para permitir añadir nuevos módulos sin afectar
+los existentes.
+Seguridad
+• RNF8: Todas las comunicaciones deben estar cifradas bajo HTTPS/TLS 1.2+.
+• RNF9: El sistema debe soportar autenticación multifactor (MFA) opcional.
+• RNF10: El sistema debe registrar logs de auditoría de accesos y cambios críticos.
+• RNF11: El sistema debe cumplir normativas de protección de datos personales (ej.
+GDPR, LOPD, según país).
+Disponibilidad y Confiabilidad
+• RNF12: El sistema debe garantizar un SLA mínimo del 99.5% de disponibilidad
+mensual.
+• RNF13: El sistema debe tener backups automáticos diarios con retención de al menos
+30 días.
+Mantenibilidad
+• RNF14: El sistema debe estar desarrollado siguiendo principios Clean Code y SOLID.
+• RNF15: El código debe contar con al menos 70% de cobertura de pruebas unitarias.
+• RNF16: La documentación técnica y de usuario debe estar disponible en línea.
+Internacionalización
+• RNF17: El sistema debe soportar multi-idioma (mínimo Español e Inglés).
+• RNF18: El sistema debe soportar múltiples zonas horarias.
+
+
+ESTRUCTURA DE BASE DE DATOS
+Entidades, atributos sugeridos y tipos de datos “legibles” para
+que construya la BD y el Backend de la plataforma.
+Generalidades
+• Tipos de dato (nivel negocio):
+Texto corto (≤150), Texto largo, Número entero, Número decimal, Fecha, Fecha/Hora,
+Booleano (Sí/No), Enumerado (lista fija), Moneda, Archivo, JSON.
+• Claves y multitenencia: casi todas las entidades llevan empresa_id.
+• IDs: usa id (UUID o entero autoincremental), y codigo si necesitas identificadores
+humanos.
+1) Núcleo multiempresa
+Empresa
+• id (ID)
+• razon_social (Texto corto), nombre_comercial (Texto corto)
+• ruc/nit (Texto corto), pais (Enumerado), moneda (Enumerado)
+• logo_url (Texto corto/Archivo), estado (Enumerado: activo/inactivo)
+• creada_el (Fecha/Hora)
+Sucursal / UnidadOrganizacional
+• id, empresa_id
+• nombre (Texto corto), tipo (Enumerado: sede, área, depto)
+• padre_id (ID, opcional para jerarquía), ubicacion (Texto corto)
+• estado (Enumerado), creada_el (Fecha/Hora)
+Puesto (Cargo)
+• id, empresa_id
+• nombre (Texto corto), descripcion (Texto largo)
+• unidad_id (ID, referencia a Unidad), nivel (Texto corto)
+• salario_referencial (Moneda, opcional)
+2) Personas y contratos
+Empleado
+• id, empresa_id
+• nombres, apellidos (Texto corto), documento (Texto corto)
+• email, telefono (Texto corto), direccion (Texto largo)
+• fecha_nacimiento (Fecha), fecha_ingreso (Fecha)
+• unidad_id (ID), puesto_id (ID), manager_id (ID, empleado)
+• foto_url (Archivo), estado (Enumerado: activo, suspendido, baja)
+Contrato
+• id, empresa_id, empleado_id
+• tipo (Enumerado: indefinido, plazo, temporal, practicante)
+• fecha_inicio (Fecha), fecha_fin (Fecha, opcional)
+• salario_base (Moneda), jornada_semanal_horas (Número entero)
+• turno_base_id (ID, opcional), estado (Enumerado)
+DocumentoEmpleado (expediente)
+• id, empresa_id, empleado_id
+• tipo (Enumerado: contrato, anexo, certificado, otro)
+• archivo_url (Archivo), observaciones (Texto largo)
+• cargado_el (Fecha/Hora), vigente (Booleano)
+3) Reglas, turnos y asistencia
+Turno (Plantilla)
+• id, empresa_id, nombre (Texto corto)
+• hora_inicio (Hora), hora_fin (Hora)
+• dias_semana (JSON: [1..7])
+• tolerancia_minutos (Número entero)
+• requiere_gps (Booleano), requiere_foto (Booleano)
+AsignacionTurno
+• id, empresa_id, empleado_id, turno_id
+• fecha_inicio (Fecha), fecha_fin (Fecha, opcional)
+• es_rotativo (Booleano)
+ReglaAsistencia (empresa)
+• id, empresa_id
+• considera_tardanza_desde_min (Número entero)
+• calculo_horas_extra (Enumerado: tope_diario, tope_semanal)
+• geocerca_id (ID, opcional), ip_permitidas (JSON lista, opcional)
+Geocerca
+• id, empresa_id, nombre (Texto corto)
+• tipo (Enumerado: circulo, poligono)
+• coordenadas (JSON: centro/radio o lista de puntos)
+• activo (Booleano)
+DispositivoEmpleado (opcional, control)
+• id, empresa_id, empleado_id
+• tipo (Enumerado: movil, web, lector), device_uid (Texto corto)
+• ultimo_uso_el (Fecha/Hora), activo (Booleano)
+EventoAsistencia
+• id, empresa_id, empleado_id
+• tipo (Enumerado: check_in, check_out, pausa_in, pausa_out)
+• registrado_el (Fecha/Hora), fuente (Enumerado: app, web, lector)
+• gps_lat, gps_lng (Decimal), dentro_geocerca (Booleano)
+• foto_url (Archivo, opcional), ip (Texto corto, opcional)
+• observacion (Texto corto)
+JornadaCalculada (resultado diario)
+• id, empresa_id, empleado_id, fecha (Fecha)
+• hora_primera_entrada (Fecha/Hora), hora_ultimo_salida (Fecha/Hora)
+• minutos_trabajados (Entero), minutos_tardanza (Entero)
+• minutos_extra (Entero), estado (Enumerado: completo, incompleto, sin_registros)
+4) Permisos y vacaciones
+TipoAusencia
+• id, empresa_id, nombre (Texto corto)
+• afecta_sueldo (Booleano), requiere_soporte (Booleano)
+SolicitudAusencia
+• id, empresa_id, empleado_id, tipo_ausencia_id
+• fecha_inicio (Fecha), fecha_fin (Fecha)
+• dias_habiles (Entero calculado), motivo (Texto largo)
+• estado (Enumerado: pendiente, aprobado, rechazado, cancelado)
+• flujo_actual (Número entero, nivel de aprobación)
+• adjunto_url (Archivo, opcional), creada_el (Fecha/Hora)
+AprobacionAusencia (historial)
+• id, solicitud_id, aprobador_id (empleado/usuario)
+• accion (Enumerado: aprobar, rechazar), comentario (Texto largo)
+• fecha (Fecha/Hora)
+SaldoVacaciones
+• id, empresa_id, empleado_id, periodo (Texto corto: 2025)
+• dias_asignados (Decimal), dias_tomados (Decimal), dias_disponibles (Decimal)
+5) KPI y desempeño
+KPI (catálogo)
+• id, empresa_id
+• codigo (Texto corto), nombre (Texto corto)
+• descripcion (Texto largo)
+• unidad (Enumerado: %, puntos, minutos, horas)
+• origen_datos (Enumerado: asistencia, evaluacion, mixto)
+• formula (Texto largo/JSON, opcional si se calcula desde asistencia)
+PlantillaKPI (por puesto o área)
+• id, empresa_id, nombre (Texto corto)
+• aplica_a (Enumerado: puesto, unidad, empleado)
+• objetivos (JSON: lista de {kpi_id, meta, umbral_rojo, umbral_amarillo})
+AsignacionKPI
+• id, empresa_id, empleado_id
+• plantilla_kpi_id (ID), desde (Fecha), hasta (Fecha, opcional)
+• ajustes_personalizados (JSON, opcional)
+ResultadoKPI (período)
+• id, empresa_id, empleado_id, kpi_id
+• periodo (Texto corto: 2025-10, 2025-S2)
+• valor (Decimal), cumplimiento_pct (Decimal)
+• clasificacion (Enumerado: verde, amarillo, rojo)
+• calculado_el (Fecha/Hora), fuente (Texto corto)
+EvaluacionDesempeno
+• id, empresa_id, empleado_id
+• periodo (Texto corto), tipo (Enumerado: auto, manager, 360)
+• instrumento (JSON: lista de competencias, ítems, ponderaciones)
+• puntaje_total (Decimal), comentarios (Texto largo)
+• evaluador_id (usuario/empleado), fecha (Fecha/Hora)
+6) Usuarios, seguridad y roles
+Usuario
+• id, empresa_id (o multiempresa si es SuperAdmin)
+• email (Texto corto), phone (Texto corto, opcional)
+• hash_password (Texto corto), mfa_habilitado (Booleano)
+• empleado_id (ID, opcional si el usuario es también empleado)
+• estado (Enumerado: activo/bloqueado), ultimo_acceso (Fecha/Hora)
+Rol
+• id, empresa_id, nombre (Enumerado: superadmin, rrhh, manager, empleado, auditor)
+• descripcion (Texto largo)
+UsuarioRol
+• id, usuario_id, rol_id
+Permiso (opcional si necesitas granularidad)
+• id, codigo (Texto corto: attendance.view), descripcion (Texto)
+• rol_id (ID) o relación N:M con Rol
+7) Reportes, exportaciones e integración
+ReporteProgramado
+• id, empresa_id, nombre (Texto corto)
+• tipo (Enumerado: asistencia, kpi, ausencias)
+• parametros (JSON: fechas, filtros), frecuencia_cron (Texto corto)
+• formato (Enumerado: CSV, XLS, PDF)
+• destinatarios (JSON lista de correos), activo (Booleano)
+IntegracionERP
+• id, empresa_id, erp_nombre (Texto corto)
+• tipo (Enumerado: nomina, contabilidad)
+• metodo (Enumerado: API, SFTP, Archivo)
+• endpoint/base_url (Texto corto), credenciales (JSON seguro)
+• mapeos (JSON: campos origen → destino), activo (Booleano)
+Webhook
+• id, empresa_id, evento (Enumerado: check_in, permiso_aprobado, kpi_listo)
+• url (Texto corto), secreto (Texto corto), activo (Booleano)
+• reintentos_max (Entero), ultimo_envio_el (Fecha/Hora)
+ExportacionNomina (resumen por período)
+• id, empresa_id, periodo (Texto corto: 2025-10)
+• total_horas (Decimal), total_extras (Decimal), observaciones (Texto)
+• archivo_url (Archivo), generado_el (Fecha/Hora), estado (Enumerado)
+8) Notificaciones y auditoría
+Notificacion
+• id, empresa_id, usuario_id o empleado_id
+• canal (Enumerado: app, email, whatsapp, webhook)
+• titulo (Texto corto), mensaje (Texto largo)
+• enviada_el (Fecha/Hora), leida_el (Fecha/Hora, opcional)
+• accion_url (Texto corto, opcional)
+LogAuditoria
+• id, empresa_id, usuario_id
+• accion (Texto corto: “CREAR_SOLICITUD_AUSENCIA”)
+• entidad (Texto corto), entidad_id (ID)
+• detalles (JSON), fecha (Fecha/Hora), ip (Texto corto)
+9) Catálogos útiles (Enumerados sugeridos)
+• Estado empleado: activo, suspendido, baja
+• Tipo contrato: indefinido, plazo, temporal, practicante
+• Tipo evento asistencia: check_in, check_out, pausa_in, pausa_out
+• Fuente marcación: app, web, lector
+• Estado jornada: completo, incompleto, sin_registros
+• Estado solicitud: pendiente, aprobado, rechazado, cancelado
+• Unidad KPI: %, puntos, minutos, horas
+• Semáforo KPI: verde, amarillo, rojo
+10) Vistas/Dashboards (materializable o API)
+• Resumen Asistencia Diario (empresa/unidad): fecha, total empleados, % presentes,
+llegadas tarde, horas extra.
+• Histórico KPI (empleado): periodo, kpi, valor, meta, semáforo.
+• Calendario de Ausencias (unidad): empleado, tipo, rango fechas, estado.
+Tips prácticos para el backend (sin ponernos demasiado
+técnicos)
+• Multitenencia: agrega empresa_id e índices en tablas grandes (EventoAsistencia,
+JornadaCalculada).
+• Integridad ligera: valida en backend que check_in tenga su check_out (o marca
+pendientes al cierre del día).
+• Privacidad: separa datos sensibles (salario/contrato) de la ficha pública del empleado.
+• Cómputo diario: una tarea nocturna que consolide JornadaCalculada a partir de
+EventoAsistencia y reglas.
+• KPIs: empieza con 3 (puntualidad, asistencia, horas extra) y deja formula abierta para
+crecer.
+• Auditoría: registra quién aprobó/rechazó y por qué (útil para RRHH y compliance).
+

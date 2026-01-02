@@ -90,16 +90,16 @@ def init_data():
     # 3. Crear empresa de prueba y empleados (alineado al nuevo dominio)
     print("\nCreando empresa y empleados...")
     empresa, created = Empresa.objects.get_or_create(
-        nombre='TechGlobal Inc.',
+        razon_social='TechGlobal Inc.',
         defaults={
-            'ruc': '900123456-7',
-            'estado': EstadoEmpresa.ACTIVA,
+            'ruc_nit': '900123456-7',
+            'estado': EstadoEmpresa.ACTIVO,
         }
     )
     if created:
-        print(f"Empresa creada: {empresa.nombre}")
+        print(f"Empresa creada: {empresa.razon_social}")
     else:
-        print(f"Empresa ya existe: {empresa.nombre}")
+        print(f"Empresa ya existe: {empresa.razon_social}")
     
     # Asignar empresa a usuarios y crear perfiles de empleados
     empleados_config = [

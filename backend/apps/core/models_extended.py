@@ -820,3 +820,115 @@ class InformeAuditoria(models.Model):
     
     def __str__(self):
         return f"{self.numero_informe} - {self.titulo}"
+
+
+# ==================== WEBHOOKS Y EVENTOS ====================
+
+class Webhook(models.Model):
+    """Configuración de webhooks para notificaciones externas."""
+    
+    EVENTO_CHOICES = [
+        ('check_in', 'Check-in Registrado'),
+        ('check_out', 'Check-out Registrado'),
+        ('solicitud_creada', 'Solicitud de Ausencia Creada'),
+        ('solicitud_aprobada', 'Solicitud Aprobada'),
+        ('solicitud_rechazada', 'Solicitud Rechazada'),
+        ('empleado_creado', 'Empleado Creado'),
+        ('empleado_actualizado', 'Empleado Actualizado'),
+        ('contrato_firmado', 'Contrato Firmado'),
+        ('kpi_calculado', 'KPI Calculado'),
+        ('jornada_calculada', 'Jornada Diaria Calculada'),
+        ('alerta_critica', 'Alerta Crítica'),
+        ('exportacion_nomina', 'Exportación de Nómina'),
+    ]
+    
+    ESTADO_CHOICES = [
+        ('activo', 'Activo'),
+        ('inactivo', 'Inactivo'),
+        ('error', 'Con Error'),
+        ('pausado', 'Pausado'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        related_name='webhooks',
+        db_column='empresa_id'
+    )
+    nombre = models.CharField(max_length=150, db_column='nombre')
+    evento = models.CharField(max_length=50, choices=EVENTO_CHOICES, db_column='evento')
+    url = models.CharField(max_length=512, db_column='url')
+    secreto = models.CharField(max_length=255, db_column='secreto')
+    headers_adicionales = models.JSONField(default=dict, db_column='headers_adicionales')
+    reintentos_max = models.IntegerField(default=3, db_column='reintentos_max')
+    timeout_segundos = models.IntegerField(default=30, db_column='timeout_segundos')
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='activo', db_column='estado')
+    ultimo_envio_el = models.DateTimeField(null=True, blank=True, db_column='ultimo_envio_el')
+    ultimo_estado_http = models.IntegerField(null=True, blank=True, db_column='ultimo_estado_http')
+    ultimo_error = models.TextField(blank=True, null=True, db_column='ultimo_error')
+    total_envios = models.IntegerField(default=0, db_column='total_envios')
+    total_exitosos = models.IntegerField(default=0, db_column='total_exitosos')
+    total_fallidos = models.IntegerField(default=0, db_column='total_fallidos')
+    activo = models.BooleanField(default=True, db_column='activo')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
+    
+    class Meta:
+        db_table = 'webhook'
+        unique_together = ['empresa', 'nombre']
+        indexes = [
+            models.Index(fields=['empresa', 'evento'], name='idx_webhook_empresa_evento'),
+        ]
+        verbose_name = 'Webhook'
+        verbose_name_plural = 'Webhooks'
+    
+    def __str__(self):
+        return f"{self.nombre} - {self.get_evento_display()}"
+
+
+class EventoSistema(models.Model):
+    """Cola de eventos del sistema para procesamiento de webhooks."""
+    
+    ESTADO_CHOICES = [
+        ('pendiente', 'Pendiente'),
+        ('procesando', 'Procesando'),
+        ('enviado', 'Enviado'),
+        ('error', 'Error'),
+        ('cancelado', 'Cancelado'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    empresa_id = models.BigIntegerField(db_column='empresa_id')
+    webhook = models.ForeignKey(
+        Webhook,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='eventos',
+        db_column='webhook_id'
+    )
+    tipo_evento = models.CharField(max_length=50, db_column='tipo_evento')
+    datos = models.JSONField(db_column='datos')
+    payload_enviado = models.JSONField(null=True, blank=True, db_column='payload_enviado')
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='pendiente', db_column='estado')
+    intentos = models.IntegerField(default=0, db_column='intentos')
+    ultimo_intento_el = models.DateTimeField(null=True, blank=True, db_column='ultimo_intento_el')
+    respuesta_http = models.IntegerField(null=True, blank=True, db_column='respuesta_http')
+    respuesta_body = models.TextField(blank=True, null=True, db_column='respuesta_body')
+    error = models.TextField(blank=True, null=True, db_column='error')
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+    procesado_el = models.DateTimeField(null=True, blank=True, db_column='procesado_el')
+    
+    class Meta:
+        db_table = 'evento_sistema'
+        indexes = [
+            models.Index(fields=['empresa_id', 'tipo_evento'], name='idx_evento_empresa_tipo'),
+            models.Index(fields=['estado', 'creado_el'], name='idx_evento_estado_fecha'),
+        ]
+        ordering = ['-creado_el']
+        verbose_name = 'Evento del Sistema'
+        verbose_name_plural = 'Eventos del Sistema'
+    
+    def __str__(self):
+        return f"{self.tipo_evento} - {self.estado}"

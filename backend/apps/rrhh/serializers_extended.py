@@ -17,6 +17,8 @@ from .models_extended import (
     PoliticaDepartamento,
     AceptacionDocumento,
     CumplimientoDocumental,
+    SincronizacionLog,
+    ErrorIntegracion,
 )
 
 
@@ -301,6 +303,55 @@ class CumplimientoDocumentalSerializer(serializers.ModelSerializer):
             'generado_el', 'generado_por', 'generado_por_nombre'
         ]
         read_only_fields = ['id', 'generado_el']
+
+
+# ==================== SINCRONIZACIÓN E INTEGRACIONES ====================
+
+class SincronizacionLogSerializer(serializers.ModelSerializer):
+    """Serializer para logs de sincronización."""
+    
+    integracion_nombre = serializers.CharField(source='integracion.nombre', read_only=True)
+    tipo_sync_display = serializers.CharField(source='get_tipo_sync_display', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+    ejecutado_por_nombre = serializers.CharField(source='ejecutado_por.email', read_only=True)
+    duracion_minutos = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = SincronizacionLog
+        fields = [
+            'id', 'integracion', 'integracion_nombre', 'tipo_sync', 'tipo_sync_display',
+            'direccion', 'estado', 'estado_display', 'registros_procesados',
+            'registros_exitosos', 'registros_error', 'tiempo_ejecucion_segundos',
+            'duracion_minutos', 'payload_enviado', 'respuesta_recibida', 'errores',
+            'inicio_el', 'finalizado_el', 'ejecutado_por', 'ejecutado_por_nombre'
+        ]
+        read_only_fields = ['id', 'inicio_el', 'finalizado_el']
+    
+    def get_duracion_minutos(self, obj):
+        """Calcula la duración en minutos."""
+        if obj.tiempo_ejecucion_segundos:
+            return round(obj.tiempo_ejecucion_segundos / 60, 2)
+        return None
+
+
+class ErrorIntegracionSerializer(serializers.ModelSerializer):
+    """Serializer para errores de integración."""
+    
+    integracion_nombre = serializers.CharField(source='integracion.nombre', read_only=True)
+    sincronizacion_tipo = serializers.CharField(source='sincronizacion.tipo_sync', read_only=True)
+    resuelto_por_nombre = serializers.CharField(source='resuelto_por.email', read_only=True)
+    severidad_display = serializers.CharField(source='get_severidad_display', read_only=True)
+    
+    class Meta:
+        model = ErrorIntegracion
+        fields = [
+            'id', 'sincronizacion', 'sincronizacion_tipo', 'integracion',
+            'integracion_nombre', 'codigo_error', 'mensaje', 'detalle_tecnico',
+            'stack_trace', 'severidad', 'severidad_display', 'endpoint',
+            'metodo_http', 'codigo_http', 'resuelto', 'resuelto_el',
+            'resuelto_por', 'resuelto_por_nombre', 'notas_resolucion', 'ocurrido_el'
+        ]
+        read_only_fields = ['id', 'ocurrido_el']
 
 
 class CrearVersionSerializer(serializers.Serializer):

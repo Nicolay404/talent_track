@@ -18,6 +18,8 @@ from .models_extended import (
     AlertaAuditoria,
     UmbralAlerta,
     InformeAuditoria,
+    Webhook,
+    EventoSistema,
 )
 
 
@@ -322,3 +324,68 @@ class GenerarMetricasSerializer(serializers.Serializer):
     periodo = serializers.CharField(max_length=7, required=False)  # YYYY-MM
     procesos = serializers.ListField(child=serializers.CharField(), required=False)
     unidad_id = serializers.UUIDField(required=False)
+
+
+# ==================== WEBHOOKS Y EVENTOS ====================
+
+class WebhookSerializer(serializers.ModelSerializer):
+    """Serializer para Webhook."""
+    
+    empresa_nombre = serializers.CharField(source='empresa.razon_social', read_only=True)
+    evento_display = serializers.CharField(source='get_evento_display', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+    tasa_exito = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Webhook
+        fields = [
+            'id', 'empresa', 'empresa_nombre', 'nombre', 'evento', 'evento_display',
+            'url', 'secreto', 'headers_adicionales', 'reintentos_max',
+            'timeout_segundos', 'estado', 'estado_display',
+            'ultimo_envio_el', 'ultimo_estado_http', 'ultimo_error',
+            'total_envios', 'total_exitosos', 'total_fallidos', 'tasa_exito',
+            'activo', 'creado_el', 'actualizado_el'
+        ]
+        read_only_fields = [
+            'id', 'ultimo_envio_el', 'ultimo_estado_http', 'ultimo_error',
+            'total_envios', 'total_exitosos', 'total_fallidos',
+            'creado_el', 'actualizado_el'
+        ]
+        extra_kwargs = {
+            'secreto': {'write_only': True}
+        }
+    
+    def get_tasa_exito(self, obj):
+        """Calcula la tasa de éxito del webhook."""
+        if obj.total_envios == 0:
+            return 0.0
+        return round((obj.total_exitosos / obj.total_envios) * 100, 2)
+
+
+class EventoSistemaSerializer(serializers.ModelSerializer):
+    """Serializer para EventoSistema."""
+    
+    webhook_nombre = serializers.CharField(source='webhook.nombre', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+    tiempo_procesamiento = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = EventoSistema
+        fields = [
+            'id', 'empresa_id', 'webhook', 'webhook_nombre',
+            'tipo_evento', 'datos', 'payload_enviado', 'estado', 'estado_display',
+            'intentos', 'ultimo_intento_el', 'respuesta_http',
+            'respuesta_body', 'error', 'creado_el', 'procesado_el',
+            'tiempo_procesamiento'
+        ]
+        read_only_fields = [
+            'id', 'intentos', 'ultimo_intento_el', 'respuesta_http',
+            'respuesta_body', 'error', 'creado_el', 'procesado_el'
+        ]
+    
+    def get_tiempo_procesamiento(self, obj):
+        """Calcula el tiempo de procesamiento en segundos."""
+        if obj.procesado_el and obj.creado_el:
+            delta = obj.procesado_el - obj.creado_el
+            return round(delta.total_seconds(), 2)
+        return None

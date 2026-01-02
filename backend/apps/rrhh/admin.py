@@ -1,12 +1,13 @@
 from django.contrib import admin
-from .models import Empleado, RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+# from .models import Empleado  # Ahora es abstracto, usar hr.Empleado
+from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
 
 
-@admin.register(Empleado)
-class EmpleadoAdmin(admin.ModelAdmin):
-    list_display = ('nombres', 'apellidos', 'empresa', 'puesto', 'estado')
-    list_filter = ('empresa', 'estado')
-    search_fields = ('nombres', 'apellidos', 'usuario__email')
+# @admin.register(Empleado)  # Modelo abstracto, registrado en hr.admin
+# class EmpleadoAdmin(admin.ModelAdmin):
+#     list_display = ('nombres', 'apellidos', 'empresa', 'puesto', 'estado')
+#     list_filter = ('empresa', 'estado')
+#     search_fields = ('nombres', 'apellidos', 'usuario__email')
 
 
 @admin.register(RegistroAsistencia)

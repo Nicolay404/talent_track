@@ -40,7 +40,7 @@ DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
 # [SEGURIDAD - Semana 7] Hosts permitidos
 # En producción: ALLOWED_HOSTS=tudominio.com,api.tudominio.com
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,192.168.110.200').split(',')
 if DEBUG:
     ALLOWED_HOSTS += ['*']  # Solo para desarrollo
 
@@ -65,7 +65,7 @@ INSTALLED_APPS = [
     'apps.core',
     'apps.users',
     'apps.companies',
-    # 'apps.rrhh',  # Legacy RRHH (deshabilitado tras migrar al nuevo dominio)
+    'apps.rrhh',  # RRHH extended models (IntegracionAPI, CalendarioLaboral, etc.)
     'apps.hr',    # Nuevo módulo de dominio RRHH alineado al modelo TalentTrack
 ]
 
@@ -103,21 +103,25 @@ TEMPLATES = [
 WSGI_APPLICATION = 'talenttrack_api.wsgi.application'
 
 
-# Database
-# Por defecto usa SQLite para desarrollo rápido, pero se puede
-# cambiar a PostgreSQL vía variables de entorno.
+# =============================================================================
+# BASE DE DATOS - SQLite (Desarrollo) / PostgreSQL (Producción)
+# =============================================================================
+# Usa SQLite en desarrollo, PostgreSQL en producción
 
-DB_ENGINE = os.environ.get('DB_ENGINE', 'sqlite').lower()
+USE_POSTGRES = os.environ.get('USE_POSTGRES', 'False').lower() == 'true'
 
-if DB_ENGINE == 'postgres':
+if USE_POSTGRES:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.environ.get('POSTGRES_DB', 'talenttrack'),
-            'USER': os.environ.get('POSTGRES_USER', 'talenttrack'),
+            'USER': os.environ.get('POSTGRES_USER', 'postgres'),
             'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
             'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
             'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+            'OPTIONS': {
+                'client_encoding': 'UTF8',
+            },
         }
     }
 else:

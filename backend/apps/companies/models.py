@@ -156,6 +156,7 @@ class EmpresaUsuario(models.Model):
 	depender del campo numérico ``empresa_id`` de ``users.User``.
 	"""
 
+	id = models.BigAutoField(primary_key=True)
 	empresa = models.ForeignKey(
 		Empresa,
 		on_delete=models.CASCADE,

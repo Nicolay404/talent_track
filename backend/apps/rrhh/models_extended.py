@@ -32,11 +32,12 @@ class TipoAusencia(models.Model):
     creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
 
     class Meta:
-        db_table = 'tipo_ausencia'
-        unique_together = ['empresa', 'codigo']
+        abstract = True  # Usar hr.TipoAusencia en su lugar
+        # db_table = 'tipo_ausencia'
+        # unique_together = ['empresa', 'codigo']
         ordering = ['orden', 'nombre']
-        verbose_name = 'Tipo de Ausencia'
-        verbose_name_plural = 'Tipos de Ausencia'
+        verbose_name = 'Tipo de Ausencia (Legacy)'
+        verbose_name_plural = 'Tipos de Ausencia (Legacy)'
 
     def __str__(self):
         return self.nombre
@@ -162,7 +163,7 @@ class DefinicionKPI(models.Model):
     categoria = models.CharField(max_length=50, blank=True, null=True, db_column='categoria')
     es_global = models.BooleanField(default=False, db_column='es_global')
     aplica_a_puesto = models.ForeignKey(
-        'companies.Puesto',
+        'hr.Puesto',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -188,9 +189,9 @@ class KPIEmpleado(models.Model):
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     empleado = models.ForeignKey(
-        'Empleado',
+        'hr.Empleado',
         on_delete=models.CASCADE,
-        related_name='kpis',
+        related_name='kpis_rrhh',
         db_column='empleado_id'
     )
     definicion_kpi = models.ForeignKey(
@@ -272,9 +273,9 @@ class Contrato(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     empleado = models.ForeignKey(
-        'Empleado',
+        'hr.Empleado',
         on_delete=models.CASCADE,
-        related_name='contratos',
+        related_name='contratos_rrhh',
         db_column='empleado_id'
     )
     plantilla = models.ForeignKey(
@@ -310,10 +311,11 @@ class Contrato(models.Model):
     actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
 
     class Meta:
-        db_table = 'contrato'
+        abstract = True  # Usar hr.Contrato en su lugar
+        # db_table = 'contrato'
         ordering = ['-fecha_inicio']
-        verbose_name = 'Contrato'
-        verbose_name_plural = 'Contratos'
+        verbose_name = 'Contrato (Legacy)'
+        verbose_name_plural = 'Contratos (Legacy)'
 
     def __str__(self):
         return f"{self.numero_contrato} - {self.empleado}"
@@ -611,7 +613,7 @@ class AceptacionDocumento(models.Model):
     )
     version = models.CharField(max_length=20, db_column='version')
     empleado = models.ForeignKey(
-        'rrhh.Empleado',
+        'hr.Empleado',
         on_delete=models.CASCADE,
         related_name='documentos_aceptados',
         db_column='empleado_id'
@@ -688,4 +690,143 @@ class CumplimientoDocumental(models.Model):
 
     def __str__(self):
         return f"{self.unidad.nombre} - {self.periodo}: {self.porcentaje_cumplimiento}%"
+
+
+# ==================== SINCRONIZACIÓN E INTEGRACIONES ====================
+
+class SincronizacionLog(models.Model):
+    """Registro histórico de sincronizaciones con sistemas externos."""
+    
+    ESTADO_CHOICES = [
+        ('exitoso', 'Exitoso'),
+        ('parcial', 'Parcial'),
+        ('error', 'Error'),
+        ('en_progreso', 'En Progreso'),
+    ]
+    
+    TIPO_SYNC_CHOICES = [
+        ('empleados', 'Empleados'),
+        ('asistencia', 'Asistencia'),
+        ('nomina', 'Nómina'),
+        ('contratos', 'Contratos'),
+        ('custom', 'Personalizado'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    integracion = models.ForeignKey(
+        IntegracionAPI,
+        on_delete=models.CASCADE,
+        related_name='sincronizaciones',
+        db_column='integracion_id'
+    )
+    tipo_sync = models.CharField(max_length=30, choices=TIPO_SYNC_CHOICES, db_column='tipo_sync')
+    direccion = models.CharField(
+        max_length=20,
+        choices=[('entrada', 'Entrada'), ('salida', 'Salida')],
+        db_column='direccion'
+    )
+    estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, db_column='estado')
+    
+    # Estadísticas
+    registros_procesados = models.IntegerField(default=0, db_column='registros_procesados')
+    registros_exitosos = models.IntegerField(default=0, db_column='registros_exitosos')
+    registros_error = models.IntegerField(default=0, db_column='registros_error')
+    tiempo_ejecucion_segundos = models.IntegerField(null=True, blank=True, db_column='tiempo_ejecucion_segundos')
+    
+    # Detalles
+    payload_enviado = models.JSONField(null=True, blank=True, db_column='payload_enviado')
+    respuesta_recibida = models.JSONField(null=True, blank=True, db_column='respuesta_recibida')
+    errores = models.JSONField(default=list, db_column='errores')
+    
+    # Auditoría
+    inicio_el = models.DateTimeField(default=timezone.now, db_column='inicio_el')
+    finalizado_el = models.DateTimeField(null=True, blank=True, db_column='finalizado_el')
+    ejecutado_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sincronizaciones_ejecutadas',
+        db_column='ejecutado_por_id'
+    )
+    
+    class Meta:
+        db_table = 'sincronizacion_log'
+        indexes = [
+            models.Index(fields=['integracion', 'tipo_sync'], name='idx_sync_log_integ_tipo'),
+            models.Index(fields=['estado', 'inicio_el'], name='idx_sync_log_estado_fecha'),
+        ]
+        ordering = ['-inicio_el']
+        verbose_name = 'Log de Sincronización'
+        verbose_name_plural = 'Logs de Sincronización'
+    
+    def __str__(self):
+        return f"{self.integracion.nombre} - {self.get_tipo_sync_display()} - {self.estado}"
+
+
+class ErrorIntegracion(models.Model):
+    """Registro detallado de errores en integraciones."""
+    
+    SEVERIDAD_CHOICES = [
+        ('baja', 'Baja'),
+        ('media', 'Media'),
+        ('alta', 'Alta'),
+        ('critica', 'Crítica'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    sincronizacion = models.ForeignKey(
+        SincronizacionLog,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='errores_detallados',
+        db_column='sincronizacion_id'
+    )
+    integracion = models.ForeignKey(
+        IntegracionAPI,
+        on_delete=models.CASCADE,
+        related_name='errores',
+        db_column='integracion_id'
+    )
+    
+    codigo_error = models.CharField(max_length=50, blank=True, null=True, db_column='codigo_error')
+    mensaje = models.TextField(db_column='mensaje')
+    detalle_tecnico = models.TextField(blank=True, null=True, db_column='detalle_tecnico')
+    stack_trace = models.TextField(blank=True, null=True, db_column='stack_trace')
+    severidad = models.CharField(max_length=20, choices=SEVERIDAD_CHOICES, db_column='severidad')
+    
+    # Contexto
+    endpoint = models.CharField(max_length=255, blank=True, null=True, db_column='endpoint')
+    metodo_http = models.CharField(max_length=10, blank=True, null=True, db_column='metodo_http')
+    codigo_http = models.IntegerField(null=True, blank=True, db_column='codigo_http')
+    
+    # Resolución
+    resuelto = models.BooleanField(default=False, db_column='resuelto')
+    resuelto_el = models.DateTimeField(null=True, blank=True, db_column='resuelto_el')
+    resuelto_por = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='errores_resueltos',
+        db_column='resuelto_por_id'
+    )
+    notas_resolucion = models.TextField(blank=True, null=True, db_column='notas_resolucion')
+    
+    ocurrido_el = models.DateTimeField(default=timezone.now, db_column='ocurrido_el')
+    
+    class Meta:
+        db_table = 'error_integracion'
+        indexes = [
+            models.Index(fields=['integracion', 'resuelto'], name='idx_err_integ_resuelto'),
+            models.Index(fields=['severidad', 'ocurrido_el'], name='idx_err_integ_sev_fecha'),
+        ]
+        ordering = ['-ocurrido_el']
+        verbose_name = 'Error de Integración'
+        verbose_name_plural = 'Errores de Integración'
+    
+    def __str__(self):
+        return f"{self.integracion.nombre} - {self.codigo_error or 'Error'} - {self.severidad}"
+
 

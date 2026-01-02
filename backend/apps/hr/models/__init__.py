@@ -6,6 +6,8 @@ from .ausencia import (
 	SolicitudAusencia,
 	EstadoSolicitud,
 	SaldoVacaciones,
+	AprobacionAusencia,
+	AccionAprobacion,
 )
 from .asistencia import (
 	Turno,
@@ -24,4 +26,22 @@ from .kpi import (
 	PlantillaKPI,
 	AsignacionKPI,
 	EvaluacionDesempeno,
+)
+from .geocerca import (
+	Geocerca,
+	TipoGeocerca,
+	EventoGeocerca,
+)
+from .exportacion import (
+	ReporteProgramado,
+	EjecucionReporte,
+	ExportacionNomina,
+	DetalleNominaEmpleado,
+	FormatoReporte,
+	TipoReporte,
+	EstadoReporte,
+)
+from .historial import (
+	HistorialPuesto,
+	MotivoMovimiento,
 )

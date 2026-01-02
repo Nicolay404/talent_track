@@ -4,19 +4,19 @@ import uuid
 
 
 class Empleado(models.Model):
-    """Modelo de empleado para gestión de RRHH."""
+    """Modelo de empleado para gestión de RRHH (LEGACY - usar hr.Empleado)."""
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     usuario = models.OneToOneField(
         'users.User',
         on_delete=models.CASCADE,
-        related_name='empleado',
+        related_name='empleado_legacy',
         db_column='usuario_id'
     )
     empresa = models.ForeignKey(
         'companies.Empresa',
         on_delete=models.CASCADE,
-        related_name='empleados',
+        related_name='empleados_legacy',
         db_column='empresa_id'
     )
     nombres = models.CharField(max_length=150, db_column='nombres')
@@ -27,21 +27,22 @@ class Empleado(models.Model):
     fecha_contratacion = models.DateField(blank=True, null=True, db_column='fecha_contratacion')
     salario = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True, db_column='salario')
     puesto = models.ForeignKey(
-        'companies.Puesto',
+        'hr.Puesto',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='empleados',
+        related_name='empleados_legacy',
         db_column='puesto_id'
     )
     estado = models.CharField(max_length=20, default='activo', db_column='estado')
     creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
 
     class Meta:
-        db_table = 'empleado'
-        indexes = [
-            models.Index(fields=['empresa'], name='idx_empleado_empresa'),
-        ]
+        abstract = True  # Usar hr.Empleado en su lugar
+        # db_table = 'empleado'
+        # indexes = [
+        #     models.Index(fields=['empresa'], name='idx_empleado_empresa'),
+        # ]
 
     def __str__(self):
         return f"{self.nombres} {self.apellidos}"
@@ -52,9 +53,9 @@ class RegistroAsistencia(models.Model):
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     empleado = models.ForeignKey(
-        Empleado,
+        'hr.Empleado',
         on_delete=models.CASCADE,
-        related_name='asistencias',
+        related_name='asistencias_legacy',
         db_column='empleado_id'
     )
     fecha = models.DateField(db_column='fecha')
@@ -91,9 +92,9 @@ class SolicitudPermiso(models.Model):
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     empleado = models.ForeignKey(
-        Empleado,
+        'hr.Empleado',
         on_delete=models.CASCADE,
-        related_name='solicitudes',
+        related_name='solicitudes_legacy',
         db_column='empleado_id'
     )
     tipo_solicitud = models.CharField(max_length=50, choices=TIPO_CHOICES, db_column='tipo_solicitud')
@@ -261,11 +262,11 @@ class Documento(models.Model):
         db_column='empresa_id'
     )
     empleado = models.ForeignKey(
-        Empleado,
+        'hr.Empleado',
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='documentos',
+        related_name='documentos_legacy',
         db_column='empleado_id'
     )
     nombre = models.CharField(max_length=255, db_column='nombre')
@@ -297,3 +298,22 @@ class Documento(models.Model):
 Los modelos extendidos asociados (TipoAusencia, CalendarioLaboral, etc.)
 ya no forman parte del dominio actual y se han desactivado.
 """
+
+# Importar modelos extendidos para que Django los reconozca
+# NOTA: Empleado, Contrato, TipoAusencia están en hr.models, NO importar desde aquí
+from .models_extended import (
+    CalendarioLaboral, FeriadoInstitucional, 
+    DefinicionKPI, KPIEmpleado, PlantillaContrato,
+    ValidacionFichaje, IntegracionAPI, DocumentoInstitucional,
+    VersionDocumento, PoliticaDepartamento, AceptacionDocumento,
+    CumplimientoDocumental, SincronizacionLog, ErrorIntegracion
+)
+
+__all__ = [
+    'Empleado', 'RegistroAsistencia', 'SolicitudPermiso', 'Tarea', 'Documento',
+    'CalendarioLaboral', 'FeriadoInstitucional', 
+    'DefinicionKPI', 'KPIEmpleado', 'PlantillaContrato',
+    'ValidacionFichaje', 'IntegracionAPI', 'DocumentoInstitucional',
+    'VersionDocumento', 'PoliticaDepartamento', 'AceptacionDocumento',
+    'CumplimientoDocumental', 'SincronizacionLog', 'ErrorIntegracion'
+]

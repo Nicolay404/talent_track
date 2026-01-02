@@ -91,18 +91,50 @@ class SolicitudAusencia(models.Model):
         return self.estado == EstadoSolicitud.PENDIENTE
 
 
-class AprobacionAusencia(models.Model):
-    """Modelo legacy no usado: la tabla aprobacion_ausencia no existe.
+class AccionAprobacion(models.TextChoices):
+    APROBAR = "APROBAR", "Aprobar"
+    RECHAZAR = "RECHAZAR", "Rechazar"
 
-    Se mantiene solo para compatibilidad de migraciones, pero no se
-    instancia ni se referencia desde la lógica de negocio actual.
+
+class AprobacionAusencia(models.Model):
+    """Historial de aprobaciones/rechazos de solicitudes de ausencia.
+    
+    Registra cada paso del flujo de aprobación multinivel, permitiendo
+    trazabilidad completa de quién aprobó o rechazó una solicitud y por qué.
     """
 
     id = models.BigAutoField(primary_key=True)
+    empresa_id = models.BigIntegerField()
+    
+    solicitud = models.ForeignKey(
+        SolicitudAusencia,
+        on_delete=models.CASCADE,
+        related_name='aprobaciones',
+    )
+    
+    aprobador = models.ForeignKey(
+        'users.User',
+        on_delete=models.PROTECT,
+        related_name='aprobaciones_realizadas',
+    )
+    
+    accion = models.CharField(max_length=20, choices=AccionAprobacion.choices)
+    comentario = models.TextField(null=True, blank=True)
+    nivel = models.IntegerField(
+        default=1,
+        help_text="Nivel de aprobación: 1=Manager, 2=RRHH, 3=Director, etc."
+    )
+    fecha = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        managed = False
         db_table = "aprobacion_ausencia"
+        indexes = [
+            models.Index(fields=["solicitud_id", "nivel"], name="idx_aprob_aus_sol_nivel"),
+        ]
+        ordering = ['fecha']
+    
+    def __str__(self) -> str:
+        return f"{self.solicitud} - {self.get_accion_display()} por {self.aprobador}"
 
 
 class SaldoVacaciones(models.Model):

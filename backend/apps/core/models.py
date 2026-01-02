@@ -46,4 +46,6 @@ from .models_extended import (
 	NotificacionMasiva,
 	SesionActiva,
 	MetricaUso,
+	Webhook,
+	EventoSistema,
 )
