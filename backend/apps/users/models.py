@@ -52,7 +52,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
 
     # Multitenancy por empresaId (no ORM FK). Vincula el usuario a una empresa específica.
-    empresa_id = models.BigIntegerField(
+    empresa_id = models.UUIDField(
         null=True,
         blank=True,
         db_column="empresa_id",

@@ -93,7 +93,7 @@ class Sucursal(models.Model):
 
     id = models.BigAutoField(primary_key=True)
     # Empresa a la que pertenece esta unidad (Multitenancy)
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
     # Nombre de la unidad (ej: 'Oficina Central', 'RRHH')
     nombre = models.CharField(max_length=100)
     # Tipo de unidad según jerarquía

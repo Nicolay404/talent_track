@@ -33,7 +33,7 @@ class Empleado(models.Model):
     id = models.BigAutoField(primary_key=True)
 
     # Multitenancy por empresaId (no ORM FK)
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     codigo_empleado = models.CharField(max_length=50, unique=True)
     nombres = models.CharField(max_length=150)

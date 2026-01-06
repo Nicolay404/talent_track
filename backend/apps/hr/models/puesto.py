@@ -16,7 +16,7 @@ class Puesto(models.Model):
 
     id = models.BigAutoField(primary_key=True)
 
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
     nombre = models.CharField(max_length=150)
     descripcion = models.TextField(null=True, blank=True)
     unidad = models.ForeignKey(
