@@ -83,8 +83,17 @@ const TareasPage: React.FC = () => {
   const guardarTarea = async () => {
     try {
       const prioridadMapeo: Record<string, string> = { 'baja': 'Low', 'media': 'Medium', 'alta': 'High' };
+      // Convertir fecha DD/MM/YYYY a YYYY-MM-DD si es necesario
+      let dueDate = formulario.dueDate;
+      if (dueDate && dueDate.includes('/')) {
+        const partes = dueDate.split('/');
+        if (partes.length === 3) {
+          dueDate = `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
+        }
+      }
       await serviciosAPI.tareas.crearTarea({
         ...formulario,
+        dueDate,
         priority: prioridadMapeo[formulario.priority] as 'Low' | 'Medium' | 'High'
       });
       establecerModalAbierto(false);

@@ -63,7 +63,7 @@ urlpatterns = [
     path("api/", include(router.urls)),
     path("api/users/", include("apps.users.urls")),
     path("api/companies/", include("apps.companies.urls")),
-    # path("api/rrhh/", include("apps.rrhh.urls")),  # Legacy RRHH API (deshabilitada)
+    path("api/rrhh/", include("apps.rrhh.urls")),
     path("api/hr/", include("apps.hr.urls")),
     path("api/core/", include("apps.core.urls")),
     
