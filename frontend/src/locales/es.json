@@ -227,7 +227,13 @@
     "workFromHome": "Trabajo Remoto",
     "requestSubmitted": "Solicitud enviada exitosamente",
     "requestApproved": "Solicitud aprobada",
-    "requestRejected": "Solicitud rechazada"
+    "requestRejected": "Solicitud rechazada",
+    "approvalFlow": "Flujo de Aprobación",
+    "history": "Historial de Cambios",
+    "step": "Paso",
+    "approvedBy": "Aprobado por",
+    "rejectedBy": "Rechazado por",
+    "pendingLevel": "Pendiente de Nivel"
   },
   "alerts": {
     "title": "Alertas del Sistema",
@@ -575,11 +581,32 @@
     "events": "Eventos",
     "errors": "Errores Recientes",
     "retry": "Reintentar",
+    "configure": "Configurar Webhook",
+    "endpointUrl": "URL del Endpoint",
+    "secret": "Secreto (Firma)",
+    "subscribedEvents": "Eventos Suscritos",
+    "headers": "Headers Personalizados",
+    "retryPolicy": "Política de Reintentos",
     "status": {
       "operational": "Operativo",
       "degraded": "Degradado",
       "down": "Caído"
     }
+  },
+  "scheduledReports": {
+    "title": "Reportes Programados",
+    "subtitle": "Automatiza el envío de reportes periódicos por correo",
+    "newReport": "Programar Nuevo Reporte",
+    "reportType": "Tipo de Reporte",
+    "frequency": "Frecuencia",
+    "recipients": "Destinatarios (separados por coma)",
+    "format": "Formato de Exportación",
+    "cronExpression": "Expresión CRON",
+    "nextRun": "Próxima Ejecución",
+    "lastRun": "Última Ejecución",
+    "daily": "Diario",
+    "weekly": "Semanal",
+    "monthly": "Mensual"
   },
   "timeline": {
     "title": "Trayectoria Laboral",
