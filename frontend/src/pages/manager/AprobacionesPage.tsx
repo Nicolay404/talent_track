@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, FileText, User, Calendar, Search } from 'lucide-react';
+import { toast } from 'react-toastify';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -69,6 +70,7 @@ const AprobacionesPage: React.FC = () => {
       await serviciosAPI.solicitudes.aprobarSolicitud(solicitudSeleccionada.id);
       establecerModalDetalle(false);
       cargarSolicitudes();
+      toast.success('Solicitud aprobada correctamente');
     } catch (error) {
       console.error('Error al aprobar solicitud:', error);
       alert('Error al aprobar la solicitud');
@@ -87,6 +89,7 @@ const AprobacionesPage: React.FC = () => {
       await serviciosAPI.solicitudes.rechazarSolicitud(solicitudSeleccionada.id, razonRechazo);
       establecerModalDetalle(false);
       cargarSolicitudes();
+      toast.info('Solicitud rechazada');
     } catch (error) {
       console.error('Error al rechazar solicitud:', error);
       alert('Error al rechazar la solicitud');

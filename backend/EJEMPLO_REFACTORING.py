@@ -5,6 +5,10 @@ Este archivo muestra ANTES y DESPUÉS de aplicar las mejoras.
 No es parte del código funcional, es solo para aprendizaje.
 """
 
+# flake8: noqa
+# pylint: skip-file
+# mypy: ignore-errors
+
 # =============================================================================
 # ❌ ANTES: Código con repetición y poca modularidad
 # =============================================================================

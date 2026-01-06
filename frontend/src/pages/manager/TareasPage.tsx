@@ -1,48 +1,67 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Search, CheckCircle, Clock, AlertCircle, User, Calendar } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Plus, Search, CheckCircle, Clock, AlertCircle, User as UserIcon, Calendar } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
 import { serviciosAPI } from '../../services/serviciosAPI';
-import { Task } from '../../types';
+import { Task, User } from '../../types';
 
 const TareasPage: React.FC = () => {
   const [tareas, establecerTareas] = useState<Task[]>([]);
   const [tareasFiltradas, establecerTareasFiltradas] = useState<Task[]>([]);
+  const [teamMembers, setTeamMembers] = useState<User[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
   const [filtroEstado, establecerFiltroEstado] = useState<'todas' | 'pendiente' | 'en_progreso' | 'completada'>('todas');
   const [cargando, establecerCargando] = useState(true);
   const [modalAbierto, establecerModalAbierto] = useState(false);
   const [tareaSeleccionada, establecerTareaSeleccionada] = useState<Task | null>(null);
   
-  const [formulario, establecerFormulario] = useState({
+  type FormState = {
+    title: string;
+    description: string;
+    assignedTo: string;
+    dueDate: string;
+    priority: 'baja' | 'media' | 'alta';
+  };
+
+  const [formulario, establecerFormulario] = useState<FormState>({
     title: '',
     description: '',
     assignedTo: '',
     dueDate: '',
-    priority: 'media' as 'baja' | 'media' | 'alta',
+    priority: 'media',
   });
 
-  useEffect(() => {
-    cargarTareas();
-  }, []);
+  
 
   useEffect(() => {
     filtrarTareas();
   }, [tareas, busqueda, filtroEstado]);
 
-  const cargarTareas = async () => {
+  const cargarTareas = useCallback(async () => {
     try {
       establecerCargando(true);
       const datos = await serviciosAPI.tareas.listarTareas();
       establecerTareas(datos);
+      // Cargar miembros del equipo (filtrado por rol empleado)
+      try {
+        const usuarios = (await serviciosAPI.usuarios.listarUsuarios()) as User[];
+        const equipo = usuarios.filter((u) => u.roles?.some((r: any) => r.nombre === 'empleado'));
+        setTeamMembers(equipo);
+      } catch (e) {
+        console.warn('No se pudieron cargar miembros del equipo:', e);
+      }
     } catch (error) {
       console.error('Error al cargar tareas:', error);
     } finally {
       establecerCargando(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    cargarTareas();
+  }, [cargarTareas]);
 
   const filtrarTareas = () => {
     let resultado = tareas;
@@ -76,8 +95,20 @@ const TareasPage: React.FC = () => {
     establecerModalAbierto(true);
   };
 
-  const manejarCambioFormulario = (campo: string, valor: any) => {
-    establecerFormulario((prev) => ({ ...prev, [campo]: valor }));
+  const abrirEditar = (tarea: Task) => {
+    establecerTareaSeleccionada(tarea);
+    establecerFormulario({
+      title: tarea.title || '',
+      description: tarea.description || '',
+      assignedTo: tarea.assignedTo || '',
+      dueDate: tarea.dueDate ? tarea.dueDate.split('T')[0] : '',
+      priority: tarea.priority === 'High' ? 'alta' : tarea.priority === 'Medium' ? 'media' : 'baja',
+    });
+    establecerModalAbierto(true);
+  };
+
+  const manejarCambioFormulario = (campo: keyof FormState, valor: FormState[keyof FormState]) => {
+    establecerFormulario((prev) => ({ ...prev, [campo]: valor } as FormState));
   };
 
   const guardarTarea = async () => {
@@ -91,12 +122,18 @@ const TareasPage: React.FC = () => {
           dueDate = `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
         }
       }
-      await serviciosAPI.tareas.crearTarea({
+      const payload = {
         ...formulario,
         dueDate,
         priority: prioridadMapeo[formulario.priority] as 'Low' | 'Medium' | 'High'
-      });
+      };
+      if (tareaSeleccionada) {
+        await serviciosAPI.tareas.actualizarTarea(tareaSeleccionada.id, payload);
+      } else {
+        await serviciosAPI.tareas.crearTarea(payload);
+      }
       establecerModalAbierto(false);
+      establecerTareaSeleccionada(null);
       cargarTareas();
     } catch (error) {
       console.error('Error al guardar tarea:', error);
@@ -148,6 +185,13 @@ const TareasPage: React.FC = () => {
       default:
         return 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400';
     }
+  };
+
+  const obtenerNombreAsignado = (id?: string) => {
+    if (!id) return null;
+    const u = teamMembers.find((m) => m.id === id);
+    if (u) return `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
+    return null;
   };
 
   if (cargando) {
@@ -295,11 +339,13 @@ const TareasPage: React.FC = () => {
                 <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{tarea.description}</p>
                 <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
                   {tarea.assignedTo && (
-                    <div className="flex items-center gap-1">
-                      <User size={14} />
-                      <span>Asignado a: Usuario {tarea.assignedTo}</span>
-                    </div>
-                  )}
+                      <div className="flex items-center gap-1">
+                        <UserIcon size={14} />
+                        <span>
+                          Asignado a: {tarea.assignedToName || obtenerNombreAsignado(tarea.assignedTo) || `Usuario ${tarea.assignedTo}`}
+                        </span>
+                      </div>
+                    )}
                   {tarea.dueDate && (
                     <div className="flex items-center gap-1">
                       <Calendar size={14} />
@@ -319,6 +365,14 @@ const TareasPage: React.FC = () => {
                     <CheckCircle size={16} /> Completar
                   </Button>
                 )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => abrirEditar(tarea)}
+                >
+                  Editar
+                </Button>
               </div>
             </div>
           </Card>
@@ -335,7 +389,7 @@ const TareasPage: React.FC = () => {
       )}
 
       {/* Modal de Nueva Tarea */}
-      <Modal isOpen={modalAbierto} onClose={() => establecerModalAbierto(false)} title="Nueva Tarea">
+      <Modal isOpen={modalAbierto} onClose={() => establecerModalAbierto(false)} title={tareaSeleccionada ? 'Editar Tarea' : 'Nueva Tarea'}>
         <div className="space-y-4">
           <Input
             label="Título"
@@ -358,12 +412,21 @@ const TareasPage: React.FC = () => {
             />
           </div>
 
-          <Input
-            label="Asignar a (ID de usuario)"
-            value={formulario.assignedTo}
-            onChange={(e) => manejarCambioFormulario('assignedTo', e.target.value)}
-            placeholder="ID del usuario"
-          />
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Asignar a</label>
+            <select
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+              value={formulario.assignedTo}
+              onChange={(e) => manejarCambioFormulario('assignedTo', e.target.value)}
+            >
+              <option value="">-- Sin asignar --</option>
+              {teamMembers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {`${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <Input
             label="Fecha de vencimiento"
@@ -391,7 +454,7 @@ const TareasPage: React.FC = () => {
             <Button variant="outline" onClick={() => establecerModalAbierto(false)}>
               Cancelar
             </Button>
-            <Button onClick={guardarTarea}>Crear Tarea</Button>
+            <Button onClick={guardarTarea}>{tareaSeleccionada ? 'Guardar cambios' : 'Crear Tarea'}</Button>
           </div>
         </div>
       </Modal>
