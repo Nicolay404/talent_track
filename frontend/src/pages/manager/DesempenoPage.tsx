@@ -1,5 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, Target, Award, Users, BarChart2 } from 'lucide-react';
+import { TrendingUp, Target, Award, Users, BarChart2, DownloadCloud } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  BarChart,
+  Bar,
+  AreaChart,
+  Area,
+} from 'recharts';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { serviciosAPI } from '../../services/serviciosAPI';
@@ -7,6 +21,8 @@ import { serviciosAPI } from '../../services/serviciosAPI';
 const DesempenoPage: React.FC = () => {
   const [miembrosEquipo, setMiembrosEquipo] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [asistenciaHoy, setAsistenciaHoy] = useState<any[]>([]);
+  const [tareasVencidas, setTareasVencidas] = useState<any[]>([]);
 
   useEffect(() => {
     cargarDatos();
@@ -18,12 +34,63 @@ const DesempenoPage: React.FC = () => {
       // Simular equipo del manager (filtrar por rol empleado)
       const equipo = usuarios.filter((u: any) => u.roles?.some((r: any) => r.nombre === 'empleado'));
       setMiembrosEquipo(equipo.slice(0, 5));
+      // Cargar asistencia del día
+      try {
+        const hoy = new Date().toISOString().split('T')[0];
+        const registros = await serviciosAPI.asistencia.listarRegistros({ fechaInicio: hoy, fechaFin: hoy });
+        setAsistenciaHoy(registros);
+      } catch (e) {
+        console.warn('No se pudo cargar asistencia:', e);
+      }
+      // Cargar tareas y filtrar vencidas
+      try {
+        const tareas = await serviciosAPI.tareas.listarTareas();
+        const hoyDate = new Date();
+        const vencidas = tareas.filter((t: any) => t.dueDate && new Date(t.dueDate) < hoyDate && t.status !== 'Completed');
+        setTareasVencidas(vencidas);
+      } catch (e) {
+        console.warn('No se pudieron cargar tareas:', e);
+      }
     } catch (error) {
       console.error('Error al cargar datos:', error);
     } finally {
       setCargando(false);
     }
   };
+
+  const exportReport = () => {
+    const rows: string[] = [];
+    rows.push(['Empleado', 'Email', 'AsistenciaHoy', 'TareasVencidas'].join(','));
+    miembrosEquipo.forEach((m, idx) => {
+      const asist = asistenciaHoy.find(a => a.userId === m.id) ? 'Presente' : 'Ausente';
+      const tareas = tareasVencidas.filter((t: any) => t.assignedTo === m.id).length;
+      rows.push([`${m.first_name || m.username || m.email}`, m.email || '', asist, String(tareas)].join(','));
+    });
+    const csv = rows.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte_desempeno_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // Datos de ejemplo para los últimos 6 meses
+  const sampleTrends = (() => {
+    const months = [] as string[];
+    const labels = ['Ago', 'Sep', 'Oct', 'Nov', 'Dic', 'Ene'];
+    for (let i = 0; i < 6; i++) months.push(labels[i]);
+    return months.map((m, idx) => ({
+      month: m,
+      productividad: 70 + idx * 3 + (idx % 2 === 0 ? 5 : 0),
+      asistencia: 85 + idx * 1,
+      satisfaccion: 65 + idx * 4,
+      productividadEquipo: 60 + idx * 6,
+    }));
+  })();
 
   if (cargando) {
     return (
@@ -132,9 +199,19 @@ const DesempenoPage: React.FC = () => {
 
       {/* Tendencias */}
       <Card title="Tendencias de Desempeño - Últimos 6 Meses">
-        <div className="h-64 flex items-center justify-center text-slate-400">
-          <BarChart2 size={48} className="mr-4" />
-          <p>Gráfico de tendencias (implementar con recharts)</p>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={sampleTrends} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="productividad" stroke="#10B981" strokeWidth={2} />
+              <Line type="monotone" dataKey="asistencia" stroke="#3B82F6" strokeWidth={2} />
+              <Line type="monotone" dataKey="satisfaccion" stroke="#8B5CF6" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
       </Card>
 

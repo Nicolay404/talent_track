@@ -41,6 +41,7 @@ import TareasPage from './pages/manager/TareasPage';
 import AprobacionesPage from './pages/manager/AprobacionesPage';
 import DesempenoManager from './pages/manager/DesempenoPage';
 import DocumentosManager from './pages/manager/DocumentosPage';
+import KPIsPageManager from './pages/manager/KPIsPage';
 
 // Páginas Employee
 import MiAsistenciaPage from './pages/employee/AttendancePage';
@@ -257,6 +258,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/manager/tareas" element={<TareasPage />} />
             <Route path="/manager/aprobaciones" element={<AprobacionesPage />} />
             <Route path="/manager/desempeno" element={<DesempenoManager />} />
+            <Route path="/manager/kpis" element={<KPIsPageManager />} />
             <Route path="/manager/documentos" element={<DocumentosManager />} />
           </>
         )}

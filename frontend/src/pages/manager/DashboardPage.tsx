@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart3, Users, CheckCircle, Clock, TrendingUp } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import Card from '../../components/ui/Card';
 import { serviciosAPI } from '../../services/serviciosAPI';
 
@@ -56,6 +57,16 @@ const DashboardManager: React.FC = () => {
       </div>
     );
   }
+
+  // Datos de ejemplo para el gráfico de productividad
+  const productivityData = [
+    { month: 'Ago', productivity: 70, tasks: 40 },
+    { month: 'Sep', productivity: 75, tasks: 50 },
+    { month: 'Oct', productivity: 80, tasks: 60 },
+    { month: 'Nov', productivity: 82, tasks: 55 },
+    { month: 'Dic', productivity: 85, tasks: 70 },
+    { month: 'Ene', productivity: 88, tasks: 65 },
+  ];
 
   const tarjetasEstadisticas = [
     {
@@ -180,9 +191,18 @@ const DashboardManager: React.FC = () => {
 
       {/* Gráfico de Productividad */}
       <Card title="Tendencia de Productividad">
-        <div className="h-64 flex items-center justify-center text-slate-400">
-          <BarChart3 size={48} className="mr-4" />
-          <p>Gráfico de productividad del equipo (implementar con recharts)</p>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={productivityData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" />
+              <YAxis />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="productivity" fill="#10B981" />
+              <Bar dataKey="tasks" fill="#3B82F6" />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </Card>
     </div>
