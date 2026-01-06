@@ -326,6 +326,69 @@ export const servicioAuditoria = {
   },
 };
 
+// ==================== SERVICIOS DE CATÁLOGOS GLOBALES ====================
+export const servicioCatalogos = {
+  // Países
+  obtenerPaises: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/catalogos/paises/');
+    return respuesta.data?.results ?? respuesta.data;
+  },
+
+  crearPais: async (data: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/catalogos/paises/', data);
+    return respuesta.data;
+  },
+
+  editarPais: async (id: number | string, data: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/catalogos/paises/${id}/`, data);
+    return respuesta.data;
+  },
+
+  eliminarPais: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/catalogos/paises/${id}/`);
+  },
+
+  // Bancos
+  obtenerBancos: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/catalogos/bancos/');
+    return respuesta.data?.results ?? respuesta.data;
+  },
+
+  crearBanco: async (data: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/catalogos/bancos/', data);
+    return respuesta.data;
+  },
+
+  editarBanco: async (id: number | string, data: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/catalogos/bancos/${id}/`, data);
+    return respuesta.data;
+  },
+
+  eliminarBanco: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/catalogos/bancos/${id}/`);
+  },
+
+  // Sectores industriales
+  obtenerSectores: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/catalogos/sectores/');
+    return respuesta.data?.results ?? respuesta.data;
+  },
+
+  crearSector: async (data: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/catalogos/sectores/', data);
+    return respuesta.data;
+  },
+
+  editarSector: async (id: number | string, data: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/catalogos/sectores/${id}/`, data);
+    return respuesta.data;
+  },
+
+  eliminarSector: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/catalogos/sectores/${id}/`);
+  },
+};
+
 // ==================== EXPORTAR TODO ====================
 export const serviciosAPI = {
   usuarios: servicioUsuarios,
@@ -337,6 +400,7 @@ export const serviciosAPI = {
   documentos: servicioDocumentos,
   dashboard: servicioDashboard,
   auditoria: servicioAuditoria,
+  catalogos: servicioCatalogos,
 };
 
 export default serviciosAPI;

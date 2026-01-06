@@ -100,3 +100,17 @@ class IsEmpleado(permissions.BasePermission):
         if not user or not user.is_authenticated:
             return False
         return user.roles.filter(nombre=Role.ROLE_EMPLEADO).exists()
+
+
+class IsSuperAdminOrReadOnly(permissions.BasePermission):
+    """Permite lectura a cualquier usuario autenticado y escritura solo a SuperAdmin."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+
+        if request.method in permissions.SAFE_METHODS:
+            return True
+
+        return user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()

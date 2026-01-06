@@ -19,7 +19,13 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Role, UserRole, EstadoUsuario
-from .serializers import UserSerializer, RoleSerializer, UserRoleSerializer, CustomTokenObtainPairSerializer
+from .models_extended import RolPermiso
+from .serializers import (
+    UserSerializer,
+    RoleSerializer,
+    UserRoleSerializer,
+    CustomTokenObtainPairSerializer,
+)
 from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
 
 # [CLEAN CODE - Semana 11] Logger profesional en lugar de print()
@@ -285,6 +291,58 @@ class RoleViewSet(viewsets.ModelViewSet):
     queryset = Role.objects.all().order_by("id")
     serializer_class = RoleSerializer
     permission_classes = [IsSuperAdmin]
+
+    @action(detail=False, methods=["get"], permission_classes=[IsSuperAdmin])
+    def templates(self, request):
+        """Devuelve plantillas de roles estándar con sus permisos base.
+
+        Este endpoint está pensado para el panel de SuperAdmin, donde se
+        necesita mostrar los roles recomendados para empresas clientes
+        junto con los permisos que traen por defecto.
+        """
+
+        # Solo consideramos los roles estándar definidos en el modelo
+        codigos_roles = [
+            Role.ROLE_ADMIN_RRHH,
+            Role.ROLE_MANAGER,
+            Role.ROLE_EMPLEADO,
+            Role.ROLE_AUDITOR,
+        ]
+
+        roles = (
+            self.get_queryset()
+            .filter(nombre__in=codigos_roles)
+            .prefetch_related("rol_permisos__permiso")
+        )
+
+        plantillas = []
+        for rol in roles:
+            # Usamos la relación intermedia RolPermiso para obtener los
+            # permisos asociados al rol de manera explícita.
+            permisos_rel = RolPermiso.objects.filter(rol=rol).select_related("permiso")
+            permisos = []
+            for rel in permisos_rel:
+                permiso = rel.permiso
+                permisos.append(
+                    {
+                        "id": permiso.id,
+                        "codigo": permiso.codigo,
+                        "descripcion": permiso.descripcion,
+                    }
+                )
+
+            plantillas.append(
+                {
+                    "id": rol.id,
+                    "codigo": rol.nombre,
+                    "nombre": rol.nombre,
+                    "descripcion": rol.descripcion,
+                    "permisos": permisos,
+                    "permisos_count": len(permisos),
+                }
+            )
+
+        return Response(plantillas)
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):

@@ -73,4 +73,4 @@ class AsignarPermisosSerializer(serializers.Serializer):
 
 class CambiarEstadoRolSerializer(serializers.Serializer):
     """Serializer para cambiar estado de un rol."""
-    estado = serializers.ChoiceField(choices=Role.ESTADO_CHOICES)
+    estado = serializers.ChoiceField(choices=[('activo', 'Activo'), ('inactivo', 'Inactivo')])

@@ -44,6 +44,11 @@ export const servicioRolesPermisos = {
     return respuesta.data;
   },
 
+  obtenerPlantillasRoles: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/users/roles/templates/');
+    return respuesta.data;
+  },
+
   // Permisos
   listarPermisos: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/users/permisos/');

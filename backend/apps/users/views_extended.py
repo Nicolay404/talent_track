@@ -25,29 +25,22 @@ logger = logging.getLogger('apps.users')
 
 class PermisoViewSet(viewsets.ModelViewSet):
     """ViewSet para gestión de permisos."""
-    queryset = Permiso.objects.all().order_by('categoria', 'codigo')
+    # El modelo Permiso actual no tiene todavía campos de categoría
+    # ni banderas de activo; ordenamos simplemente por código.
+    queryset = Permiso.objects.all().order_by('codigo')
     serializer_class = PermisoSerializer
     permission_classes = [IsSuperAdmin]
     
     def get_queryset(self):
         qs = super().get_queryset()
-        categoria = self.request.query_params.get('categoria')
-        activo = self.request.query_params.get('activo')
-        
-        if categoria:
-            qs = qs.filter(categoria=categoria)
-        if activo is not None:
-            qs = qs.filter(activo=activo.lower() == 'true')
-        
         return qs
     
     @action(detail=False, methods=['get'])
     def categorias(self, request):
         """Obtener lista de categorías de permisos."""
-        return Response([
-            {'codigo': c[0], 'nombre': c[1]} 
-            for c in Permiso.CATEGORIA_CHOICES
-        ])
+        # El modelo Permiso actual no define categorías; devolvemos
+        # una lista vacía para mantener compatibilidad con el frontend.
+        return Response([])
 
 
 class RoleExtendedViewSet(viewsets.ModelViewSet):
@@ -56,7 +49,10 @@ class RoleExtendedViewSet(viewsets.ModelViewSet):
     permission_classes = [IsSuperAdminOrEmpresaAdmin]
     
     def get_serializer_class(self):
-        if self.action in ['retrieve', 'permisos']:
+        # Para listado y detalle usamos el serializer detallado que
+        # incluye permisos_asignados y usuarios_count, que es lo que
+        # consume el frontend en la pestaña "Equipo interno".
+        if self.action in ['list', 'retrieve', 'permisos']:
             return RoleDetailSerializer
         return RoleSerializer
     
@@ -157,7 +153,7 @@ class RoleExtendedViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def todos_permisos(self, request):
         """Obtener todos los permisos disponibles."""
-        permisos = Permiso.objects.filter(activo=True).order_by('categoria', 'codigo')
+        permisos = Permiso.objects.all().order_by('codigo')
         return Response(PermisoSerializer(permisos, many=True).data)
 
 

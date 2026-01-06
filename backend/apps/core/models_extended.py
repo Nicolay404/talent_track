@@ -14,9 +14,64 @@ from django.utils import timezone
 import uuid
 
 
+class Pais(models.Model):
+    """Catálogo global de países."""
+
+    id = models.AutoField(primary_key=True)
+    nombre = models.CharField(max_length=100, db_column='nombre')
+    codigo_iso = models.CharField(max_length=2, unique=True, db_column='codigo_iso')
+    moneda_oficial = models.CharField(max_length=3, db_column='moneda_oficial')
+    simbolo_moneda = models.CharField(max_length=5, db_column='simbolo_moneda')
+
+    class Meta:
+        db_table = 'pais'
+        verbose_name = 'País'
+        verbose_name_plural = 'Países'
+
+    def __str__(self):
+        return f"{self.nombre} ({self.codigo_iso})"
+
+
+class SectorIndustrial(models.Model):
+    """Catálogo global de sectores industriales (Tecnología, Salud, etc.)."""
+
+    id = models.AutoField(primary_key=True)
+    nombre = models.CharField(max_length=150, unique=True, db_column='nombre')
+
+    class Meta:
+        db_table = 'sector_industrial'
+        verbose_name = 'Sector Industrial'
+        verbose_name_plural = 'Sectores Industriales'
+
+    def __str__(self):
+        return self.nombre
+
+
+class Banco(models.Model):
+    """Catálogo global de bancos asociados a un país."""
+
+    id = models.AutoField(primary_key=True)
+    nombre = models.CharField(max_length=150, db_column='nombre')
+    codigo_swift = models.CharField(max_length=20, blank=True, null=True, db_column='codigo_swift')
+    pais = models.ForeignKey(
+        Pais,
+        on_delete=models.PROTECT,
+        related_name='bancos',
+        db_column='pais_id',
+    )
+
+    class Meta:
+        db_table = 'banco'
+        verbose_name = 'Banco'
+        verbose_name_plural = 'Bancos'
+
+    def __str__(self):
+        return self.nombre
+
+
 class ConfiguracionSistema(models.Model):
     """Configuración global del sistema."""
-    
+
     id = models.AutoField(primary_key=True)
     clave = models.CharField(max_length=100, unique=True, db_column='clave')
     valor = models.TextField(db_column='valor')
