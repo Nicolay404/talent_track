@@ -43,12 +43,11 @@ import DesempenoManager from './pages/manager/DesempenoPage';
 import DocumentosManager from './pages/manager/DocumentosPage';
 
 // Páginas Employee
-import DashboardEmpleado from './pages/empleado/DashboardPage';
-import MiAsistenciaPage from './pages/empleado/MiAsistenciaPage';
-import MisSolicitudesPage from './pages/empleado/MisSolicitudesPage';
-import MisTareasPage from './pages/empleado/MisTareasPage';
-import DesempenoEmpleado from './pages/empleado/DesempenoPage';
-import DocumentosEmpleado from './pages/empleado/DocumentosPage';
+import MiAsistenciaPage from './pages/employee/AttendancePage';
+import MisSolicitudesPage from './pages/employee/RequestsPage';
+import MisTareasPage from './pages/employee/TasksPage';
+import DocumentosEmpleado from './pages/employee/DocumentsPage';
+import PerfilEmpleado from './pages/employee/ProfilePage';
 
 // Páginas Auditor
 import DashboardAuditor from './pages/auditor/DashboardPage';
@@ -265,12 +264,13 @@ const DashboardPrincipal: React.FC = () => {
         {/* Rutas Employee */}
         {rolUsuario === UserRole.EMPLOYEE && (
           <>
-            <Route path="/empleado" element={<DashboardEmpleado />} />
+            <Route path="/empleado" element={<PaginaEnDesarrollo nombre="Dashboard (Employee)" />} />
             <Route path="/empleado/asistencia" element={<MiAsistenciaPage />} />
             <Route path="/empleado/solicitudes" element={<MisSolicitudesPage />} />
             <Route path="/empleado/tareas" element={<MisTareasPage />} />
-            <Route path="/empleado/desempeno" element={<DesempenoEmpleado />} />
+            <Route path="/empleado/desempeno" element={<PaginaEnDesarrollo nombre="Desempeño (Employee)" />} />
             <Route path="/empleado/documentos" element={<DocumentosEmpleado />} />
+            <Route path="/empleado/perfil" element={<PerfilEmpleado />} />
           </>
         )}
 
