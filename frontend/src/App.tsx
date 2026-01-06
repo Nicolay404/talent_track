@@ -9,6 +9,7 @@ import { mapBackendRole, DEFAULT_ROUTES, UserRole } from './constants/roles';
 // Páginas SuperAdmin
 import DashboardSuperAdmin from './pages/superadmin/DashboardSuperAdmin';
 import EmpresasPage from './pages/superadmin/EmpresasPage';
+import EmpresaDetallePage from './pages/superadmin/EmpresaDetallePage';
 import ConfiguracionPage from './pages/superadmin/ConfiguracionPage';
 import AuditoriaPage from './pages/superadmin/AuditoriaPage';
 import RolesPermisosPage from './pages/superadmin/RolesPermisosPage';
@@ -217,6 +218,7 @@ const DashboardPrincipal: React.FC = () => {
           <>
             <Route path="/superadmin" element={<DashboardSuperAdmin />} />
             <Route path="/superadmin/empresas" element={<EmpresasPage />} />
+            <Route path="/superadmin/empresas/:id" element={<EmpresaDetallePage />} />
             <Route path="/superadmin/configuracion" element={<ConfiguracionPage />} />
             <Route path="/superadmin/auditoria" element={<AuditoriaPage />} />
             <Route path="/superadmin/personal" element={<PersonalPage />} />

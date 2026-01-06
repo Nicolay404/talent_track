@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Search, MoreVertical, Edit2, Trash2, Users, Building2, Mail, Phone, MapPin, UserCog, Shield, Eye } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -10,6 +11,7 @@ import { Company, User } from '../../types';
 import { PLAN_LIMITS, PlanKey } from '../../constants/planes';
 
 const EmpresasPage: React.FC = () => {
+  const navigate = useNavigate();
   const [empresas, establecerEmpresas] = useState<Company[]>([]);
   const [cargando, establecerCargando] = useState(true);
   const [busqueda, establecerBusqueda] = useState('');
@@ -179,7 +181,13 @@ const EmpresasPage: React.FC = () => {
                   </div>
                 )}
                 <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white">{empresa.name}</h3>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/superadmin/empresas/${empresa.id}`)}
+                    className="font-semibold text-slate-900 dark:text-white hover:text-brand-600 dark:hover:text-brand-400 transition-colors text-left"
+                  >
+                    {empresa.name}
+                  </button>
                   <p className="text-xs text-slate-500">RUC: {empresa.ruc || 'N/A'}</p>
                 </div>
               </div>
@@ -188,7 +196,12 @@ const EmpresasPage: React.FC = () => {
                   <MoreVertical size={16} className="text-slate-500" />
                 </button>
                 <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
-                  {/* Botón Ver Personal eliminado por privacidad */}
+                  <button
+                    onClick={() => navigate(`/superadmin/empresas/${empresa.id}`)}
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  >
+                    <Building2 size={14} /> Ver Detalles
+                  </button>
                   <button
                     onClick={() => abrirModalEditar(empresa)}
                     className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"

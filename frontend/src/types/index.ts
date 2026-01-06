@@ -81,10 +81,25 @@ export interface Company {
   direccion?: string;
   telefono?: string;
   email?: string;
-   plan?: string;
+  plan?: string;
   estado?: string;
   creada_el?: string;
   configuracion?: Record<string, any>;
+}
+
+// Detalle de empresa con estadísticas reales
+export interface CompanyAdminSummary {
+  id: string;
+  nombre_completo: string;
+  email: string;
+  estado: string;
+  ultimo_acceso: string | null;
+}
+
+export interface CompanyDetail extends Company {
+  total_empleados?: number;
+  total_admins?: number;
+  administradores?: CompanyAdminSummary[];
 }
 
 // Registro de asistencia

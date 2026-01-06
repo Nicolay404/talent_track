@@ -1,5 +1,5 @@
 import apiClient from './apiClient';
-import { User, Company, AttendanceRecord, LeaveRequest, Task, Document, DashboardStats, KPI } from '../types';
+import { User, Company, CompanyDetail, AttendanceRecord, LeaveRequest, Task, Document, DashboardStats, KPI } from '../types';
 
 // ==================== SERVICIOS DE USUARIOS ====================
 export const servicioUsuarios = {
@@ -90,8 +90,8 @@ export const servicioEmpresas = {
   },
 
   obtenerEmpresa: async (id: string): Promise<Company> => {
-    const respuesta = await apiClient.get<Company>(`/api/companies/empresas/${id}/`);
-    return respuesta.data;
+  const respuesta = await apiClient.get<CompanyDetail>(`/api/companies/empresas/${id}/`);
+  return respuesta.data;
   },
 
   crearEmpresa: async (datos: Partial<Company> & { admin_rrhh?: { email: string; password: string; username?: string } }): Promise<Company> => {

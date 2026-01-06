@@ -9,7 +9,11 @@ from rest_framework.response import Response
 from apps.users.models import Role, UserRole
 from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
 from .models import Empresa, UnidadOrganizacional, EstadoEmpresa, EmpresaUsuario
-from .serializers import EmpresaSerializer, UnidadOrganizacionalSerializer
+from .serializers import (
+	EmpresaSerializer,
+	EmpresaDetalleSerializer,
+	UnidadOrganizacionalSerializer,
+)
 
 
 User = get_user_model()
@@ -17,9 +21,17 @@ User = get_user_model()
 
 class EmpresaViewSet(viewsets.ModelViewSet):
 
-	queryset = Empresa.objects.all().order_by("-fecha_creacion")
+	queryset = Empresa.objects.all().order_by("-fecha_creacion").prefetch_related(
+		"empresa_usuarios__usuario__roles",
+	)
 	serializer_class = EmpresaSerializer
 	permission_classes = [IsSuperAdmin]
+
+	def get_serializer_class(self):
+		"""Usar un serializer más rico para el detalle sin afectar la lista."""
+		if getattr(self, "action", None) == "retrieve":
+			return EmpresaDetalleSerializer
+		return super().get_serializer_class()
 
 	def update(self, request, *args, **kwargs):
 		response = super().update(request, *args, **kwargs)
