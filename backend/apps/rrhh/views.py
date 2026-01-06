@@ -18,7 +18,9 @@ from django.utils import timezone
 from django.db.models import Q
 from datetime import datetime, date
 
-from .models import Empleado, RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from apps.hr.models import Empleado
+from apps.users.permissions import IsEmpresaOperativa
 from .serializers import (
     EmpleadoSerializer, RegistroAsistenciaSerializer, 
     SolicitudPermisoSerializer, TareaSerializer, DocumentoSerializer

@@ -2,7 +2,28 @@ from rest_framework import serializers
 from .models import Empleado, RegistroAsistencia, SolicitudPermiso, Tarea, Documento
 from apps.users.serializers import UserSerializer
 from apps.users.models import User
-from apps.companies.serializers import EmpresaSerializer, PuestoSerializer
+from apps.companies.serializers import EmpresaSerializer
+from apps.hr.models import Puesto
+
+
+class PuestoSerializer(serializers.ModelSerializer):
+    """Serializer básico para Puesto (hr.Puesto).
+
+    Se utiliza solo para exponer información de lectura
+    del puesto asociado a un empleado legacy de RRHH.
+    """
+
+    class Meta:
+        model = Puesto
+        fields = [
+            "id",
+            "empresa_id",
+            "nombre",
+            "descripcion",
+            "nivel",
+            "salario_referencial",
+            "unidad",
+        ]
 
 
 class EmpleadoSerializer(serializers.ModelSerializer):

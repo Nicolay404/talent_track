@@ -13,7 +13,8 @@ from rest_framework.permissions import IsAuthenticated
 
 from apps.users.models import Role
 from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
-from apps.companies.models import Puesto, UnidadOrganizacional
+from apps.companies.models import UnidadOrganizacional
+from apps.hr.models import Puesto
 
 from .models import Empleado
 from .models_extended import (
