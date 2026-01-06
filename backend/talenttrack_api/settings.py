@@ -14,12 +14,14 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 import os
 import logging
 from pathlib import Path
-from dotenv import load_dotenv
+from dotenv import load_dotenv, dotenv_values
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Cargar variables desde archivo .env del backend y entorno
 load_dotenv(BASE_DIR / '.env')
+ENV_VARS = dotenv_values(BASE_DIR / '.env')
 
 
 # =============================================================================
@@ -27,16 +29,36 @@ load_dotenv(BASE_DIR / '.env')
 # =============================================================================
 # Para usar en producción: Crear archivo .env con estas variables
 
+def env_get(key: str, default: str | None = None) -> str | None:
+    """Obtiene una variable de entorno priorizando os.environ y luego el .env local.
+
+    Maneja también posibles BOM (\ufeff) al inicio de las claves del .env.
+    """
+    value = os.environ.get(key)
+    if value is not None:
+        return value
+
+    if key in ENV_VARS:
+        return ENV_VARS[key]
+
+    # Intentar coincidir claves con BOM u otros caracteres invisibles al inicio
+    for env_key, env_value in ENV_VARS.items():
+        if env_key.lstrip("\ufeff") == key:
+            return env_value
+
+    return default
+
+
 # [SEGURIDAD - Semana 7] Secret key desde variable de entorno
 # En desarrollo usa una por defecto, en producción DEBE estar en .env
-SECRET_KEY = os.environ.get(
+SECRET_KEY = env_get(
     'DJANGO_SECRET_KEY',
     'django-insecure-e@xcxp4ug&834e^-3mgn=srzg3k(p^x_)py3yv*h-!++b5#4$3'  # Solo desarrollo
 )
 
 # [SEGURIDAD - Semana 7] Debug controlado por entorno
 # En producción: DEBUG=False en .env
-DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
+DEBUG = str(env_get('DEBUG', 'True')).lower() == 'true'
 
 # [SEGURIDAD - Semana 7] Hosts permitidos
 # En producción: ALLOWED_HOSTS=tudominio.com,api.tudominio.com
@@ -108,17 +130,17 @@ WSGI_APPLICATION = 'talenttrack_api.wsgi.application'
 # =============================================================================
 # Usa SQLite en desarrollo, PostgreSQL en producción
 
-USE_POSTGRES = os.environ.get('USE_POSTGRES', 'False').lower() == 'true'
+USE_POSTGRES = str(env_get('USE_POSTGRES', 'False')).lower() == 'true'
 
 if USE_POSTGRES:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('POSTGRES_DB', 'talenttrack'),
-            'USER': os.environ.get('POSTGRES_USER', 'postgres'),
-            'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
-            'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
-            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+            'NAME': env_get('POSTGRES_DB', 'talenttrack'),
+            'USER': env_get('POSTGRES_USER', 'postgres'),
+            'PASSWORD': env_get('POSTGRES_PASSWORD', ''),
+            'HOST': env_get('POSTGRES_HOST', 'localhost'),
+            'PORT': env_get('POSTGRES_PORT', '5432'),
             'OPTIONS': {
                 'client_encoding': 'UTF8',
             },

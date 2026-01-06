@@ -57,9 +57,9 @@ pip install -r requirements.txt
 # Ver sección "Variables de Entorno" más abajo
 
 # Ejecutar migraciones e iniciar
-python manage.py migrate
-python manage.py runserver 0.0.0.0:8000
-```
+    python manage.py migrate
+    python manage.py runserver 0.0.0.0:8000
+    ```
 
 ### Frontend (React)
 
