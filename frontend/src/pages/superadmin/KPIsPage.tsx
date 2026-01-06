@@ -12,16 +12,17 @@ import apiClient from '../../services/apiClient';
 
 interface DefinicionKPI {
   id: string;
+  codigo: string;
   nombre: string;
   descripcion: string;
   tipo: string;
-  unidad_medida: string;
-  meta_minima: number;
-  meta_optima: number;
-  meta_excelente: number;
+  unidad: string | null;
+  meta_default: number | null;
   frecuencia: string;
+  categoria?: string | null;
+  es_global: boolean;
   activo: boolean;
-  empresa: string;
+  empresa: string | null;
 }
 
 interface KPIEmpleado {
@@ -78,11 +79,9 @@ const KPIsPage: React.FC = () => {
     setDefinicionActual({
       nombre: '',
       descripcion: '',
-      tipo: 'numerico',
-      unidad_medida: '',
-      meta_minima: 0,
-      meta_optima: 0,
-      meta_excelente: 0,
+      tipo: 'porcentaje',
+      unidad: '%',
+      meta_default: 95,
       frecuencia: 'mensual',
       activo: true,
     });
@@ -99,10 +98,34 @@ const KPIsPage: React.FC = () => {
   const handleGuardarDefinicion = async () => {
     try {
       setGuardando(true);
+      const nombre = (definicionActual.nombre || '').trim();
+      if (!nombre) {
+        setGuardando(false);
+        return;
+      }
+
+      const codigoBase = (definicionActual.codigo || nombre)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
+      const payload: any = {
+        codigo: codigoBase || `kpi_${Date.now()}`,
+        nombre,
+        descripcion: definicionActual.descripcion || '',
+        tipo: definicionActual.tipo || 'porcentaje',
+        unidad: definicionActual.unidad || null,
+        meta_default: definicionActual.meta_default ?? null,
+        frecuencia: definicionActual.frecuencia || 'mensual',
+        activo: definicionActual.activo ?? true,
+      };
+
       if (editando && definicionActual.id) {
-        await serviciosExtendidos.kpis.actualizarDefinicionKPI(definicionActual.id, definicionActual);
+        await serviciosExtendidos.kpis.actualizarDefinicionKPI(definicionActual.id, payload);
       } else {
-        await serviciosExtendidos.kpis.crearDefinicionKPI(definicionActual);
+        await serviciosExtendidos.kpis.crearDefinicionKPI(payload);
       }
       setModalDefinicion(false);
       cargarDatos();
@@ -168,8 +191,9 @@ const KPIsPage: React.FC = () => {
   const tiposKPI = [
     { codigo: 'numerico', nombre: 'Numérico' },
     { codigo: 'porcentaje', nombre: 'Porcentaje' },
-    { codigo: 'monetario', nombre: 'Monetario' },
+    { codigo: 'moneda', nombre: 'Moneda' },
     { codigo: 'tiempo', nombre: 'Tiempo' },
+    { codigo: 'calificacion', nombre: 'Calificación' },
   ];
 
   const frecuencias = [
@@ -193,8 +217,8 @@ const KPIsPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <BarChart3 size={32} className="text-brand-600" />
           <div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Indicadores KPI</h2>
-            <p className="text-slate-500 dark:text-slate-400">Gestión de KPIs globales y por empleado</p>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">KPIs del Equipo</h2>
+            <p className="text-slate-500 dark:text-slate-400">Definición y seguimiento de KPIs para la empresa actual</p>
           </div>
         </div>
       </div>
@@ -234,13 +258,13 @@ const KPIsPage: React.FC = () => {
             </Button>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <Card className="mt-4" title={`Definiciones de KPI (${definiciones.length})`}>
             {cargando ? (
-              <div className="col-span-full flex items-center justify-center py-12">
+              <div className="flex items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
               </div>
             ) : definiciones.length === 0 ? (
-              <div className="col-span-full text-center py-12">
+              <div className="text-center py-12">
                 <Target size={48} className="mx-auto text-slate-300 mb-4" />
                 <p className="text-slate-500">No hay definiciones de KPI configuradas</p>
                 <Button onClick={handleNuevaDefinicion} className="mt-4">
@@ -248,55 +272,54 @@ const KPIsPage: React.FC = () => {
                 </Button>
               </div>
             ) : (
-              definiciones.map((def) => (
-                <Card key={def.id}>
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-lg bg-brand-100 flex items-center justify-center">
-                        <Activity size={20} className="text-brand-600" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-slate-900 dark:text-white">{def.nombre}</h4>
-                        <span className={`px-2 py-0.5 rounded text-xs ${def.activo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                          {def.activo ? 'Activo' : 'Inactivo'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => handleEditarDefinicion(def)}>
-                        <Edit size={14} />
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleEliminarDefinicion(def.id)}>
-                        <Trash2 size={14} className="text-red-500" />
-                      </Button>
-                    </div>
-                  </div>
-                  
-                  <p className="text-sm text-slate-500 mb-3">{def.descripcion}</p>
-                  
-                  <div className="grid grid-cols-3 gap-2 text-center text-sm">
-                    <div className="p-2 bg-red-50 rounded">
-                      <p className="text-red-700 font-semibold">{def.meta_minima}</p>
-                      <p className="text-xs text-red-500">Mínima</p>
-                    </div>
-                    <div className="p-2 bg-yellow-50 rounded">
-                      <p className="text-yellow-700 font-semibold">{def.meta_optima}</p>
-                      <p className="text-xs text-yellow-500">Óptima</p>
-                    </div>
-                    <div className="p-2 bg-green-50 rounded">
-                      <p className="text-green-700 font-semibold">{def.meta_excelente}</p>
-                      <p className="text-xs text-green-500">Excelente</p>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t text-sm text-slate-500">
-                    <span className="capitalize">{def.frecuencia}</span>
-                    <span>{def.unidad_medida}</span>
-                  </div>
-                </Card>
-              ))
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-slate-50 dark:bg-slate-800">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Nombre</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Meta por Defecto</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Frecuencia</th>
+                      <th className="px-4 py-3 text-left text-sm font-semibold">Unidad</th>
+                      <th className="px-4 py-3 text-center text-sm font-semibold">Estado</th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                    {definiciones.map((def) => (
+                      <tr key={def.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-900 dark:text-white">{def.nombre}</div>
+                          {def.descripcion && (
+                            <p className="text-sm text-slate-500">{def.descripcion}</p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-sm">
+                          {def.meta_default ?? '-'} {def.unidad || ''}
+                        </td>
+                        <td className="px-4 py-3 text-sm capitalize">{def.frecuencia}</td>
+                        <td className="px-4 py-3 text-sm">{def.unidad || '-'}</td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`px-2 py-1 rounded text-xs ${def.activo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                            {def.activo ? 'Activo' : 'Inactivo'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button size="sm" variant="ghost" onClick={() => handleEditarDefinicion(def)}>
+                              <Edit size={14} />
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => handleEliminarDefinicion(def.id)}>
+                              <Trash2 size={14} className="text-red-500" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
-          </div>
+          </Card>
         </>
       )}
 
@@ -469,33 +492,22 @@ const KPIsPage: React.FC = () => {
                 placeholder="Descripción del indicador..."
               />
             </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Tipo
-              </label>
-              <select
-                value={definicionActual.tipo || 'numerico'}
-                onChange={(e) => setDefinicionActual({...definicionActual, tipo: e.target.value})}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
-              >
-                {tiposKPI.map((tipo) => (
-                  <option key={tipo.codigo} value={tipo.codigo}>{tipo.nombre}</option>
-                ))}
-              </select>
-            </div>
-            
+				
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Unidad de Medida
               </label>
-              <input
-                type="text"
-                value={definicionActual.unidad_medida || ''}
-                onChange={(e) => setDefinicionActual({...definicionActual, unidad_medida: e.target.value})}
+              <select
+                value={definicionActual.unidad || ''}
+                onChange={(e) => setDefinicionActual({...definicionActual, unidad: e.target.value})}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
-                placeholder="Ej: unidades, %, $"
-              />
+              >
+                <option value="">Seleccionar...</option>
+                <option value="%">Porcentaje (%)</option>
+                <option value="horas">Horas</option>
+                <option value="puntos">Puntos</option>
+                <option value="unidades">Unidades</option>
+              </select>
             </div>
             
             <div>
@@ -527,34 +539,26 @@ const KPIsPage: React.FC = () => {
           </div>
 
           <div className="p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
-            <h4 className="font-medium mb-3">Metas</h4>
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm text-slate-500 mb-1">Mínima</label>
+            <h4 className="font-medium mb-3">Meta por Defecto</h4>
+            <div className="grid grid-cols-3 gap-4 items-end">
+              <div className="col-span-2">
+                <label className="block text-sm text-slate-500 mb-1">Valor objetivo</label>
                 <input
                   type="number"
-                  value={definicionActual.meta_minima || 0}
-                  onChange={(e) => setDefinicionActual({...definicionActual, meta_minima: parseFloat(e.target.value)})}
-                  className="w-full px-3 py-2 rounded-lg border border-red-300 bg-red-50"
+                  value={definicionActual.meta_default ?? ''}
+                  onChange={(e) => setDefinicionActual({
+                    ...definicionActual,
+                    meta_default: e.target.value === '' ? null : parseFloat(e.target.value),
+                  })}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white dark:bg-slate-900"
+                  placeholder="Ej: 95"
                 />
               </div>
               <div>
-                <label className="block text-sm text-slate-500 mb-1">Óptima</label>
-                <input
-                  type="number"
-                  value={definicionActual.meta_optima || 0}
-                  onChange={(e) => setDefinicionActual({...definicionActual, meta_optima: parseFloat(e.target.value)})}
-                  className="w-full px-3 py-2 rounded-lg border border-yellow-300 bg-yellow-50"
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-slate-500 mb-1">Excelente</label>
-                <input
-                  type="number"
-                  value={definicionActual.meta_excelente || 0}
-                  onChange={(e) => setDefinicionActual({...definicionActual, meta_excelente: parseFloat(e.target.value)})}
-                  className="w-full px-3 py-2 rounded-lg border border-green-300 bg-green-50"
-                />
+                <label className="block text-sm text-slate-500 mb-1">Unidad</label>
+                <div className="px-3 py-2 rounded-lg border border-slate-300 bg-slate-100 dark:bg-slate-900 text-sm">
+                  {definicionActual.unidad || 'Sin unidad seleccionada'}
+                </div>
               </div>
             </div>
           </div>

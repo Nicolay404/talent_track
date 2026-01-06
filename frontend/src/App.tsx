@@ -18,8 +18,6 @@ import AlertasPage from './pages/superadmin/AlertasPage';
 import BannersPage from './pages/superadmin/BannersPage';
 import SesionesPage from './pages/superadmin/SesionesPage';
 import IntegracionesPage from './pages/superadmin/IntegracionesPage';
-import KPIsPage from './pages/superadmin/KPIsPage';
-import ContratosPage from './pages/superadmin/ContratosPage';
 
 // Páginas HR Admin
 import DashboardRRHH from './pages/rrhh/DashboardPage';
@@ -33,6 +31,8 @@ import DocumentosRRHH from './pages/rrhh/DocumentosPage';
 import ReportesPage from './pages/rrhh/ReportesPage';
 import DocumentosInstitucionalesPage from './pages/rrhh/DocumentosInstitucionalesPage';
 import CumplimientoDocumentalPage from './pages/rrhh/CumplimientoDocumentalPage';
+import KPIsRRHHPage from './pages/rrhh/KPIsPage';
+import ContratosRRHHPage from './pages/rrhh/ContratosPage';
 
 // Páginas Manager
 import DashboardManager from './pages/manager/DashboardPage';
@@ -152,8 +152,6 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'banners') navegar('/superadmin/banners');
         else if (pestana === 'sessions') navegar('/superadmin/sesiones');
         else if (pestana === 'integrations') navegar('/superadmin/integraciones');
-        else if (pestana === 'kpis') navegar('/superadmin/kpis');
-        else if (pestana === 'contracts') navegar('/superadmin/contratos');
         else if (pestana === 'profile') navegar('/perfil');
         break;
         
@@ -165,6 +163,8 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'attendance') navegar('/rrhh/asistencia');
         else if (pestana === 'requests') navegar('/rrhh/solicitudes');
         else if (pestana === 'performance') navegar('/rrhh/desempeno');
+        else if (pestana === 'kpis') navegar('/rrhh/kpis');
+        else if (pestana === 'contracts') navegar('/rrhh/contratos');
         else if (pestana === 'documents') navegar('/rrhh/documentos');
         else if (pestana === 'institutional-docs') navegar('/rrhh/documentos-institucionales');
         else if (pestana === 'compliance') navegar('/rrhh/cumplimiento-documental');
@@ -227,8 +227,6 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/superadmin/banners" element={<BannersPage />} />
             <Route path="/superadmin/sesiones" element={<SesionesPage />} />
             <Route path="/superadmin/integraciones" element={<IntegracionesPage />} />
-            <Route path="/superadmin/kpis" element={<KPIsPage />} />
-            <Route path="/superadmin/contratos" element={<ContratosPage />} />
           </>
         )}
 
@@ -242,10 +240,12 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/rrhh/asistencia" element={<AsistenciaPage />} />
             <Route path="/rrhh/solicitudes" element={<SolicitudesPage />} />
             <Route path="/rrhh/desempeno" element={<DesempenoRRHH />} />
+            <Route path="/rrhh/kpis" element={<KPIsRRHHPage />} />
             <Route path="/rrhh/documentos" element={<DocumentosRRHH />} />
             <Route path="/rrhh/documentos-institucionales" element={<DocumentosInstitucionalesPage />} />
             <Route path="/rrhh/cumplimiento-documental" element={<CumplimientoDocumentalPage />} />
             <Route path="/rrhh/reportes" element={<ReportesPage />} />
+            <Route path="/rrhh/contratos" element={<ContratosRRHHPage />} />
           </>
         )}
 

@@ -286,6 +286,31 @@ class AlertaMonitor:
                     alerta,
                     config
                 )
+
+        # Regla fija de seguridad: más de 5 intentos fallidos desde la misma IP en 1 minuto
+        desde_ip = timezone.now() - timezone.timedelta(minutes=1)
+        intentos_ip = IntentoLogin.objects.filter(
+            ip=ip,
+            exitoso=False,
+            fecha__gte=desde_ip,
+        ).count()
+
+        if intentos_ip > 5:
+            AlertaCritica.objects.create(
+                tipo='seguridad',
+                titulo='Múltiples intentos de login fallidos desde la misma IP',
+                descripcion=(
+                    f'Se detectaron {intentos_ip} intentos de login fallidos en el último minuto '
+                    f'desde la IP {ip}.'
+                ),
+                prioridad='alta',
+                ip=ip,
+                detalles={
+                    'ip': ip,
+                    'intentos': intentos_ip,
+                    'periodo_minutos': 1,
+                },
+            )
     
     @classmethod
     def registrar_intento_login(cls, email: str, ip: str, exitoso: bool, user_agent: str = None, razon_fallo: str = None):

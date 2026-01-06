@@ -103,6 +103,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.users.middleware.ActiveRoleMiddleware',
     'apps.users.middleware.TenantActivoMiddleware',
+    'apps.core.middleware.GlobalExceptionAlertMiddleware',
 ]
 
 ROOT_URLCONF = 'talenttrack_api.urls'

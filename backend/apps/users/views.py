@@ -347,3 +347,29 @@ class RoleViewSet(viewsets.ModelViewSet):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+
+    def post(self, request, *args, **kwargs):
+        """Extiende el login JWT para registrar intentos y disparar alertas."""
+        from apps.core.email_service import EmailService
+
+        ip = request.META.get("REMOTE_ADDR", "")
+        user_agent = request.META.get("HTTP_USER_AGENT", "")
+        email = request.data.get("email") or ""
+
+        response = super().post(request, *args, **kwargs)
+
+        # Consideramos éxito si el status code es 200
+        exitoso = response.status_code == status.HTTP_200_OK
+
+        # Solo registramos si tenemos un email (campo de login)
+        if email:
+            razon_fallo = None if exitoso else f"status_{response.status_code}"
+            EmailService.registrar_intento_login(
+                email=email,
+                ip=ip,
+                exitoso=exitoso,
+                user_agent=user_agent,
+                razon_fallo=razon_fallo,
+            )
+
+        return response
