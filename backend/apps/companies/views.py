@@ -1,6 +1,7 @@
-from apps.core.models import LogAuditoria
+from apps.core.models import LogAuditoria, SesionActiva, AlertaCritica
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Count
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -205,7 +206,9 @@ def estadisticas_dashboard(request):
 	# Total de empresas por estado
 	total_empresas = Empresa.objects.count()
 	empresas_activas = Empresa.objects.filter(estado=EstadoEmpresa.ACTIVO).count()
-	empresas_inactivas = Empresa.objects.filter(estado=EstadoEmpresa.INACTIVO).count()
+	empresas_suspendidas = Empresa.objects.filter(estado=EstadoEmpresa.INACTIVO).count()
+	empresas_baja = Empresa.objects.filter(estado=EstadoEmpresa.ELIMINADO).count()
+	empresas_no_activas = empresas_suspendidas + empresas_baja
 
 	# Total de empleados activos
 	total_empleados = User.objects.filter(is_active=True).count()
@@ -216,7 +219,7 @@ def estadisticas_dashboard(request):
 		count = UserRole.objects.filter(rol=role).count()
 		distribucion_roles[role.nombre] = count
 
-	# Crecimiento mensual (últimos 4 meses) basado en fecha_creacion/creado_el
+	# Crecimiento mensual (últimos 4 meses) basado en fecha_creacion
 	hoy = datetime.now()
 	crecimiento_mensual = []
 	meses_nombres = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
@@ -225,18 +228,17 @@ def estadisticas_dashboard(request):
 		fecha_inicio = (hoy - timedelta(days=30 * i)).replace(day=1)
 		fecha_fin = (fecha_inicio + timedelta(days=32)).replace(day=1) - timedelta(days=1)
 
-		empresas_mes = Empresa.objects.filter(
+		altas_empresas = Empresa.objects.filter(
 			fecha_creacion__gte=fecha_inicio, fecha_creacion__lte=fecha_fin
 		).count()
-		empleados_mes = User.objects.filter(
-			creado_el__gte=fecha_inicio, creado_el__lte=fecha_fin
-		).count()
+		# TODO: cuando exista fecha de baja/cancelación de Empresa, calcular bajas reales por mes
+		bajas_empresas = 0
 
 		crecimiento_mensual.append(
 			{
 				"mes": meses_nombres[fecha_inicio.month - 1],
-				"empresas": empresas_mes,
-				"empleados": empleados_mes,
+				"altasEmpresas": altas_empresas,
+				"bajasEmpresas": bajas_empresas,
 			}
 		)
 
@@ -263,15 +265,113 @@ def estadisticas_dashboard(request):
 	empresas_medianas = 0
 	empresas_grandes = 0
 
+	# Distribución simple por "país"/región.
+	# Como aún no se persiste el campo pais en Empresa, devolvemos
+	# un bucket agregado Global para habilitar el componente frontend.
+	empresas_por_pais = []
+	if total_empresas > 0:
+		empresas_por_pais.append(
+			{
+				"pais": "Global",
+				"total": total_empresas,
+				"porcentaje": 100.0,
+			}
+		)
+
+	# Sesiones activas actuales (usuarios concurrentes)
+	sesiones_activas = SesionActiva.objects.filter(activa=True).count()
+
+	# Alertas críticas abiertas (no resueltas/ignoradas)
+	alertas_abiertas = AlertaCritica.objects.exclude(estado__in=["resuelta", "ignorada"]).count()
+
+	# Top 5 empresas con más actividad (última hora) basado en LogAuditoria
+	hace_una_hora = datetime.now() - timedelta(hours=1)
+	logs_ultima_hora = LogAuditoria.objects.filter(fecha__gte=hace_una_hora).exclude(empresa_id__isnull=True)
+	logs_por_empresa = (
+		logs_ultima_hora.values("empresa_id")
+		.annotate(total=Count("id"))
+		.order_by("-total")[:5]
+	)
+	empresa_ids_top = [entrada["empresa_id"] for entrada in logs_por_empresa]
+	empresas_top = {str(e.id): e for e in Empresa.objects.filter(id__in=empresa_ids_top)}
+	usuarios_por_empresa = {
+		str(fila["empresa"]): fila["total"]
+		for fila in EmpresaUsuario.objects.filter(empresa_id__in=empresa_ids_top)
+		.values("empresa").annotate(total=Count("id"))
+	}
+
+	top_empresas_actividad = []
+	for entrada in logs_por_empresa:
+		empresa_id = str(entrada["empresa_id"])
+		empresa = empresas_top.get(empresa_id)
+		usuarios_totales = usuarios_por_empresa.get(empresa_id, 0)
+		top_empresas_actividad.append(
+			{
+				"empresaId": empresa_id,
+				"empresa": getattr(empresa, "razon_social", None)
+				or getattr(empresa, "nombre_comercial", None)
+				or empresa_id,
+				"usuariosTotales": usuarios_totales,
+				"peticionesUltimaHora": entrada["total"],
+			}
+		)
+
+	# Auditoría reciente (últimas 5 acciones técnicas relevantes)
+	entidades_tecnicas = [
+		"login",
+		"configuracion",
+		"sistema",
+		"empresa",
+		"usuario",
+		"alerta",
+		"notificacion",
+		"banner",
+		"sesion",
+		"metrica",
+		"kpi",
+		"auditoria",
+		"seguridad",
+		"reporte",
+		"api",
+		"token",
+		"permiso",
+		"rol",
+		"grupo",
+		"legal",
+		"plantillaemail",
+		"texto_legal",
+		"mantenimiento",
+	]
+	logs_recientes = (
+		LogAuditoria.objects.filter(entidad__in=entidades_tecnicas)
+		.order_by("-fecha")[:5]
+	)
+	auditoria_reciente = [
+		{
+			"accion": log.accion,
+			"entidad": log.entidad,
+			"fecha": log.fecha.isoformat(),
+			"empresaId": str(log.empresa_id) if log.empresa_id else None,
+		}
+		for log in logs_recientes
+	]
+
 	return Response(
 		{
 			"totalEmpresas": total_empresas,
 			"empresasActivas": empresas_activas,
-			"empresasInactivas": empresas_inactivas,
+			"empresasInactivas": empresas_no_activas,
 			"totalEmpleados": total_empleados,
 			"empresasNuevas": empresas_nuevas,
 			"usuariosNuevos": usuarios_nuevos,
 			"tendenciaEmpresas": tendencia_empresas,
+			"empresasSuspendidas": empresas_suspendidas,
+			"empresasEliminadas": empresas_baja,
+			"estadosEmpresas": [
+				{"nombre": "Activas", "valor": empresas_activas, "color": "#16a34a"},
+				{"nombre": "Suspendidas", "valor": empresas_suspendidas, "color": "#f97316"},
+				{"nombre": "Inactivas / Baja", "valor": empresas_baja, "color": "#9ca3af"},
+			],
 			"empresasPorTamano": [
 				{"nombre": "Pequeñas (1-50)", "valor": empresas_pequenas, "color": "#d51f36"},
 				{"nombre": "Medianas (51-200)", "valor": empresas_medianas, "color": "#e94b5f"},
@@ -281,6 +381,11 @@ def estadisticas_dashboard(request):
 			"distribucionRoles": distribucion_roles,
 			"attendanceRate": 94,  # TODO: Implementar cuando tengamos modelo de asistencia
 			"pendingRequests": 0,  # TODO: Implementar cuando tengamos modelo de solicitudes
+			"empresasPorPais": empresas_por_pais,
+			"sesionesActivas": sesiones_activas,
+			"alertasCriticasAbiertas": alertas_abiertas,
+			"topEmpresasActividad": top_empresas_actividad,
+			"auditoriaReciente": auditoria_reciente,
 		}
 	)
 
