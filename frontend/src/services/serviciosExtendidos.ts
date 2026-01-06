@@ -198,6 +198,17 @@ export const servicioKPIs = {
     const respuesta = await apiClient.post(`/api/rrhh/kpis-empleado/${id}/actualizar_valor/`, { valor_actual: valorActual });
     return respuesta.data;
   },
+
+  // Historial de un KPI por empleado (si el backend lo soporta)
+  obtenerHistorialKPI: async (kpiId: string): Promise<{ date: string; value: number }[]> => {
+    try {
+      const respuesta = await apiClient.get(`/api/rrhh/kpis-empleado/${kpiId}/historial/`);
+      return respuesta.data.results || respuesta.data;
+    } catch (e) {
+      // Si no existe el endpoint, devolver vacío para que el frontend simule datos
+      return [];
+    }
+  },
 };
 
 // ==================== SERVICIOS DE CONTRATOS ====================

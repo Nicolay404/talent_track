@@ -11,6 +11,7 @@ const KPIsPage: React.FC = () => {
   const [teamMembers, setTeamMembers] = useState<User[]>([]);
   const [selectedMember, setSelectedMember] = useState<string>('');
   const [threshold, setThreshold] = useState<number>(80);
+  const [usandoFallback, setUsandoFallback] = useState(false);
 
   useEffect(() => {
     cargarTeam();
@@ -27,9 +28,25 @@ const KPIsPage: React.FC = () => {
       setCargando(true);
       const usuarioId = selectedMember || undefined;
       const datos = await serviciosAPI.dashboard.obtenerKPIs(usuarioId);
-      setKpis(datos || []);
+      if (!datos || (Array.isArray(datos) && datos.length === 0)) {
+        // usar datos simulados si la API no devuelve KPIs
+        setUsandoFallback(true);
+        setKpis([
+          { id: 'sim1', title: 'Productividad', current: 85, target: 100, unit: '%', status: 'Green' } as any,
+          { id: 'sim2', title: 'Asistencia', current: 92, target: 100, unit: '%', status: 'Green' } as any,
+          { id: 'sim3', title: 'Satisfacción', current: 78, target: 100, unit: '%', status: 'Yellow' } as any,
+        ]);
+      } else {
+        setKpis(datos || []);
+      }
     } catch (error) {
       console.error('Error al cargar KPIs:', error);
+      setUsandoFallback(true);
+      setKpis([
+        { id: 'sim1', title: 'Productividad', current: 85, target: 100, unit: '%', status: 'Green' } as any,
+        { id: 'sim2', title: 'Asistencia', current: 92, target: 100, unit: '%', status: 'Green' } as any,
+        { id: 'sim3', title: 'Satisfacción', current: 78, target: 100, unit: '%', status: 'Yellow' } as any,
+      ]);
     } finally {
       setCargando(false);
     }
@@ -79,29 +96,32 @@ const KPIsPage: React.FC = () => {
 
   return (
     <div className="animate-fade-in space-y-6">
-          <div className="ml-4 flex items-center gap-2">
-            <label className="text-sm text-slate-600">Umbral incumplimiento:</label>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              className="w-20 px-2 py-1 border rounded-md"
-              value={threshold}
-              onChange={(e) => setThreshold(Number(e.target.value))}
-            />
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => exportKPIs()}>
-            Exportar CSV
-          </Button>
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">KPIs del Equipo</h2>
-        <p className="text-slate-500 dark:text-slate-400">Revisa metas y avances</p>
+      <div className="ml-4 flex items-center gap-2">
+        <label className="text-sm text-slate-400 dark:text-slate-300">Umbral incumplimiento:</label>
+        <input
+          type="number"
+          min={0}
+          max={100}
+          className="w-20 px-2 py-1 rounded-md bg-white text-slate-900 border border-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700"
+          value={threshold}
+          onChange={(e) => setThreshold(Number(e.target.value))}
+        />
+      </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">KPIs del Equipo</h2>
+          <p className="text-slate-500 dark:text-slate-400">Revisa metas y avances</p>
+        </div>
+        <div className="flex items-center gap-3">
+          {usandoFallback && <span className="text-xs px-2 py-1 bg-yellow-100 text-yellow-800 rounded">Datos simulados</span>}
+          <Button variant="outline" size="sm" onClick={exportKPIs}>Exportar CSV</Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-4">
         <label className="text-sm text-slate-600">Filtrar por miembro:</label>
         <select
-          className="px-3 py-2 border border-slate-200 rounded-md"
+          className="px-3 py-2 border rounded-md bg-white text-slate-900 border-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700"
           value={selectedMember}
           onChange={(e) => setSelectedMember(e.target.value)}
         >
@@ -115,7 +135,7 @@ const KPIsPage: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {kpis.map((k) => (
-          <Card key={k.id} className={`p-4 ${esIncumplimiento(k) ? 'ring-2 ring-red-200 dark:ring-red-900' : ''}`}>
+          <Card key={k.id} className={`p-4 bg-slate-800 dark:bg-slate-800 ${esIncumplimiento(k) ? 'ring-2 ring-red-200 dark:ring-red-900' : ''}`}>
             <div className="flex items-center justify-between mb-3">
               <div>
                 <p className="text-sm text-slate-500">{k.title}</p>
@@ -134,12 +154,12 @@ const KPIsPage: React.FC = () => {
               <span>Actual: {k.current ?? '-'}</span>
               <span>Meta: {k.target ?? '-'}</span>
             </div>
-            {esIncumplimiento(k) && (
-              <div className="mt-3 text-sm text-red-600 flex items-center gap-2">
+                  {esIncumplimiento(k) && (
+                    <div className="mt-3 text-sm text-red-600 flex items-center gap-2">
                 <AlertCircle size={16} /> <span>Incumplimiento: revisar acciones</span>
               </div>
             )}
-          </Card>
+                </Card>
         ))}
       </div>
     </div>

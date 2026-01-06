@@ -42,6 +42,8 @@ import AprobacionesPage from './pages/manager/AprobacionesPage';
 import DesempenoManager from './pages/manager/DesempenoPage';
 import DocumentosManager from './pages/manager/DocumentosPage';
 import KPIsPageManager from './pages/manager/KPIsPage';
+import TeamAvailabilityPage from './pages/manager/TeamAvailabilityPage';
+import EmpleadoDesempenoPage from './pages/manager/EmpleadoDesempenoPage';
 
 // Páginas Employee
 import MiAsistenciaPage from './pages/employee/AttendancePage';
@@ -178,6 +180,7 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'team') navegar('/manager/equipo');
         else if (pestana === 'tasks') navegar('/manager/tareas');
         else if (pestana === 'approvals') navegar('/manager/aprobaciones');
+        else if (pestana === 'kpis') navegar('/manager/kpis');
         else if (pestana === 'performance') navegar('/manager/desempeno');
         else if (pestana === 'documents') navegar('/manager/documentos');
         else if (pestana === 'profile') navegar('/perfil');
@@ -258,6 +261,8 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/manager/tareas" element={<TareasPage />} />
             <Route path="/manager/aprobaciones" element={<AprobacionesPage />} />
             <Route path="/manager/desempeno" element={<DesempenoManager />} />
+            <Route path="/manager/availability" element={<TeamAvailabilityPage />} />
+            <Route path="/manager/empleado/:id/desempeno" element={<EmpleadoDesempenoPage />} />
             <Route path="/manager/kpis" element={<KPIsPageManager />} />
             <Route path="/manager/documentos" element={<DocumentosManager />} />
           </>
