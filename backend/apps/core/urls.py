@@ -12,6 +12,7 @@ from .views_extended import (
     AlertaCriticaViewSet,
     ConfiguracionAlertaViewSet,
     BannerMantenimientoViewSet,
+    SystemBannerViewSet,
     NotificacionMasivaViewSet,
     SesionActivaViewSet,
     MetricaUsoViewSet,
@@ -23,6 +24,7 @@ from .views_extended import (
     AlertaAuditoriaViewSet,
     UmbralAlertaViewSet,
     InformeAuditoriaViewSet,
+    ActiveSystemBannersView,
 )
 
 router = DefaultRouter()
@@ -32,6 +34,7 @@ router.register(r'textos-legales', TextoLegalViewSet, basename='texto-legal')
 router.register(r'alertas', AlertaCriticaViewSet, basename='alerta')
 router.register(r'config-alertas', ConfiguracionAlertaViewSet, basename='config-alerta')
 router.register(r'banners', BannerMantenimientoViewSet, basename='banner')
+router.register(r'system-banners', SystemBannerViewSet, basename='system-banner')
 router.register(r'notificaciones-masivas', NotificacionMasivaViewSet, basename='notificacion-masiva')
 router.register(r'sesiones', SesionActivaViewSet, basename='sesion')
 # Alias en inglés para consumo desde frontend: /api/core/sessions/
@@ -50,4 +53,5 @@ router.register(r'informes-auditoria', InformeAuditoriaViewSet, basename='inform
 
 urlpatterns = [
     path('', include(router.urls)),
+    path('active-banners/', ActiveSystemBannersView.as_view(), name='active-banners'),
 ]

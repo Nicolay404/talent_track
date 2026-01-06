@@ -12,6 +12,7 @@ from .models_extended import (
     AlertaCritica,
     ConfiguracionAlerta,
     BannerMantenimiento,
+    SystemBanner,
     NotificacionMasiva,
     SesionActiva,
     MetricaUso,
@@ -144,6 +145,34 @@ class BannerMantenimientoSerializer(serializers.ModelSerializer):
             'activo', 'creado_por', 'creado_el'
         ]
         read_only_fields = ['id', 'creado_el']
+
+
+class SystemBannerSerializer(serializers.ModelSerializer):
+    """Serializer para SystemBanner con soporte de segmentación."""
+
+    empresas_nombres = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SystemBanner
+        fields = [
+            'id',
+            'titulo',
+            'mensaje',
+            'tipo',
+            'fecha_inicio',
+            'fecha_fin',
+            'target_audience',
+            'empresas',
+            'empresas_nombres',
+            'activo',
+            'mostrar_countdown',
+            'requiere_confirmacion',
+            'creado_el',
+        ]
+        read_only_fields = ['id', 'creado_el']
+
+    def get_empresas_nombres(self, obj):
+        return [e.razon_social for e in obj.empresas.all()]
 
 
 class NotificacionMasivaSerializer(serializers.ModelSerializer):

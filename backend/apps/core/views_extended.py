@@ -5,11 +5,12 @@ Configuración del sistema, alertas, banners, notificaciones, métricas.
 import logging
 from datetime import datetime, timedelta
 from django.utils import timezone
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, Q
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.views import APIView
 
 from apps.users.models import Role
 from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
@@ -23,6 +24,7 @@ from .models_extended import (
     AlertaCritica,
     ConfiguracionAlerta,
     BannerMantenimiento,
+    SystemBanner,
     NotificacionMasiva,
     SesionActiva,
     MetricaUso,
@@ -40,6 +42,7 @@ from .serializers_extended import (
     AlertaCriticaSerializer,
     ConfiguracionAlertaSerializer,
     BannerMantenimientoSerializer,
+    SystemBannerSerializer,
     NotificacionMasivaSerializer,
     SesionActivaSerializer,
     MetricaUsoSerializer,
@@ -303,6 +306,24 @@ class BannerMantenimientoViewSet(viewsets.ModelViewSet):
             {'codigo': t[0], 'nombre': t[1]}
             for t in BannerMantenimiento.TIPO_CHOICES
         ])
+
+
+class SystemBannerViewSet(viewsets.ModelViewSet):
+    """Gestión de SystemBanners para comunicación global.
+
+    Solo accesible para SuperAdmin desde el panel de administración.
+    """
+
+    queryset = SystemBanner.objects.all()
+    serializer_class = SystemBannerSerializer
+    permission_classes = [IsSuperAdmin]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        tipo = self.request.query_params.get('tipo')
+        if tipo:
+            qs = qs.filter(tipo=tipo)
+        return qs.order_by('-fecha_inicio')
 
 
 class NotificacionMasivaViewSet(viewsets.ModelViewSet):
@@ -577,6 +598,50 @@ class MetricaUsoViewSet(viewsets.ModelViewSet):
             'totales': totales,
             'metricas_diarias': MetricaUsoSerializer(metricas, many=True).data
         })
+
+
+class ActiveSystemBannersView(APIView):
+    """Endpoint público/protegido levemente para obtener banners activos.
+
+    Devuelve los SystemBanner activos según la fecha actual y la empresa del
+    usuario (cuando está autenticado). Si el usuario no está autenticado,
+    solo devuelve banners GLOBAL.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        ahora = timezone.now()
+
+        qs = SystemBanner.objects.filter(
+            activo=True,
+            fecha_inicio__lte=ahora,
+            fecha_fin__gte=ahora,
+        )
+
+        if request.user and request.user.is_authenticated:
+            user = request.user
+            empresa_ids = list(
+                user.empresa_usuarios.values_list('empresa_id', flat=True)
+            )
+
+            if empresa_ids:
+                qs = qs.filter(
+                    Q(target_audience=SystemBanner.TargetAudience.GLOBAL)
+                    | Q(
+                        target_audience=SystemBanner.TargetAudience.SPECIFIC_COMPANIES,
+                        empresas__id__in=empresa_ids,
+                    )
+                )
+            else:
+                qs = qs.filter(target_audience=SystemBanner.TargetAudience.GLOBAL)
+        else:
+            qs = qs.filter(target_audience=SystemBanner.TargetAudience.GLOBAL)
+
+        qs = qs.distinct().order_by('-fecha_inicio')
+
+        serializer = SystemBannerSerializer(qs, many=True)
+        return Response(serializer.data)
 
 
 class ReportesGlobalesViewSet(viewsets.ViewSet):

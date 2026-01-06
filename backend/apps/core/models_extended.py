@@ -333,6 +333,60 @@ class BannerMantenimiento(models.Model):
         return f"[{self.tipo}] {self.titulo}"
 
 
+class SystemBanner(models.Model):
+    """Banners de comunicación global mostrados en la aplicación cliente.
+
+    Pensados para avisos generales (info, warning, error, critical) con
+    capacidad de segmentar por empresas específicas.
+    """
+
+    class Tipo(models.TextChoices):
+        INFO = 'info', 'Info'
+        WARNING = 'warning', 'Warning'
+        ERROR = 'error', 'Error'
+        CRITICAL = 'critical', 'Critical'
+
+    class TargetAudience(models.TextChoices):
+        GLOBAL = 'GLOBAL', 'Global'
+        SPECIFIC_COMPANIES = 'SPECIFIC_COMPANIES', 'Empresas específicas'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    titulo = models.CharField(max_length=255, db_column='titulo')
+    mensaje = models.TextField(db_column='mensaje')
+    tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.INFO, db_column='tipo')
+    fecha_inicio = models.DateTimeField(db_column='fecha_inicio')
+    fecha_fin = models.DateTimeField(db_column='fecha_fin')
+
+    # Segmentación por empresa
+    target_audience = models.CharField(
+        max_length=30,
+        choices=TargetAudience.choices,
+        default=TargetAudience.GLOBAL,
+        db_column='target_audience',
+    )
+    empresas = models.ManyToManyField(
+        'companies.Empresa',
+        related_name='system_banners',
+        blank=True,
+    )
+
+    # Opciones de visualización heredadas de la UI existente
+    activo = models.BooleanField(default=True, db_column='activo')
+    mostrar_countdown = models.BooleanField(default=False, db_column='mostrar_countdown')
+    requiere_confirmacion = models.BooleanField(default=False, db_column='requiere_confirmacion')
+
+    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
+
+    class Meta:
+        db_table = 'system_banner'
+        ordering = ['-fecha_inicio']
+        verbose_name = 'System Banner'
+        verbose_name_plural = 'System Banners'
+
+    def __str__(self) -> str:  # pragma: no cover
+        return f"[{self.tipo}] {self.titulo}"
+
+
 class NotificacionMasiva(models.Model):
     """Registro de notificaciones masivas enviadas."""
     

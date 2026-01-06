@@ -347,32 +347,37 @@ export const servicioAlertas = {
 // ==================== SERVICIOS DE BANNERS ====================
 export const servicioBanners = {
   listarBanners: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/core/banners/');
+    const respuesta = await apiClient.get('/api/core/system-banners/');
     return respuesta.data.results || respuesta.data;
   },
 
   crearBanner: async (datos: any): Promise<any> => {
-    const respuesta = await apiClient.post('/api/core/banners/', datos);
+    const respuesta = await apiClient.post('/api/core/system-banners/', datos);
     return respuesta.data;
   },
 
   actualizarBanner: async (id: string, datos: any): Promise<any> => {
-    const respuesta = await apiClient.patch(`/api/core/banners/${id}/`, datos);
+    const respuesta = await apiClient.patch(`/api/core/system-banners/${id}/`, datos);
     return respuesta.data;
   },
 
   eliminarBanner: async (id: string): Promise<void> => {
-    await apiClient.delete(`/api/core/banners/${id}/`);
+    await apiClient.delete(`/api/core/system-banners/${id}/`);
   },
 
   obtenerBannersActivos: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/core/banners/activos/');
+    const respuesta = await apiClient.get('/api/core/active-banners/');
     return respuesta.data;
   },
 
   obtenerTiposBanner: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/core/banners/tipos/');
-    return respuesta.data;
+    // Tipos fijos para SystemBanner
+    return [
+      { codigo: 'info', nombre: 'Información' },
+      { codigo: 'warning', nombre: 'Advertencia' },
+      { codigo: 'error', nombre: 'Error' },
+      { codigo: 'critical', nombre: 'Crítico' },
+    ];
   },
 };
 

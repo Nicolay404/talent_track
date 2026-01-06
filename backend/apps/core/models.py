@@ -46,6 +46,7 @@ from .models_extended import (
 	AlertaCritica,
 	ConfiguracionAlerta,
 	BannerMantenimiento,
+	SystemBanner,
 	NotificacionMasiva,
 	SesionActiva,
 	MetricaUso,

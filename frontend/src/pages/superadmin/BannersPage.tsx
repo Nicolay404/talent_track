@@ -7,6 +7,7 @@ import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { serviciosExtendidos } from '../../services/serviciosExtendidos';
+import { servicioEmpresas } from '../../services/serviciosAPI';
 
 interface Banner {
   id: string;
@@ -18,6 +19,8 @@ interface Banner {
   activo: boolean;
   mostrar_countdown: boolean;
   requiere_confirmacion: boolean;
+  target_audience?: 'GLOBAL' | 'SPECIFIC_COMPANIES';
+  empresas?: string[];
 }
 
 const BannersPage: React.FC = () => {
@@ -28,6 +31,7 @@ const BannersPage: React.FC = () => {
   const [bannerActual, setBannerActual] = useState<Partial<Banner>>({});
   const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [empresas, setEmpresas] = useState<{ id: string; razon_social: string }[]>([]);
 
   useEffect(() => {
     cargarDatos();
@@ -36,12 +40,14 @@ const BannersPage: React.FC = () => {
   const cargarDatos = async () => {
     try {
       setCargando(true);
-      const [bannersData, activosData] = await Promise.all([
+      const [bannersData, activosData, empresasData] = await Promise.all([
         serviciosExtendidos.banners.listarBanners(),
         serviciosExtendidos.banners.obtenerBannersActivos(),
+        servicioEmpresas.listarEmpresas(),
       ]);
       setBanners(bannersData);
       setBannersActivos(activosData);
+      setEmpresas(empresasData as any);
     } catch (error) {
       console.error('Error cargando banners:', error);
     } finally {
@@ -73,10 +79,21 @@ const BannersPage: React.FC = () => {
   const handleGuardar = async () => {
     try {
       setGuardando(true);
-      if (editando && bannerActual.id) {
-        await serviciosExtendidos.banners.actualizarBanner(bannerActual.id, bannerActual);
+      const payload: any = { ...bannerActual };
+
+      const empresasIds = (bannerActual.empresas || []) as string[];
+      if (empresasIds.length > 0) {
+        payload.target_audience = 'SPECIFIC_COMPANIES';
+        payload.empresas = empresasIds;
       } else {
-        await serviciosExtendidos.banners.crearBanner(bannerActual);
+        payload.target_audience = 'GLOBAL';
+        payload.empresas = [];
+      }
+
+      if (editando && bannerActual.id) {
+        await serviciosExtendidos.banners.actualizarBanner(bannerActual.id, payload);
+      } else {
+        await serviciosExtendidos.banners.crearBanner(payload);
       }
       setModal(false);
       cargarDatos();
@@ -112,29 +129,29 @@ const BannersPage: React.FC = () => {
 
   const getIconoTipo = (tipo: string) => {
     const iconos: Record<string, React.ReactNode> = {
-      'informativo': <Info className="text-blue-500" size={20} />,
-      'advertencia': <AlertTriangle className="text-yellow-500" size={20} />,
-      'mantenimiento': <Monitor className="text-orange-500" size={20} />,
-      'critico': <AlertCircle className="text-red-500" size={20} />,
+      'info': <Info className="text-blue-500" size={20} />,
+      'warning': <AlertTriangle className="text-yellow-500" size={20} />,
+      'error': <AlertCircle className="text-red-500" size={20} />,
+      'critical': <AlertCircle className="text-red-600" size={20} />,
     };
     return iconos[tipo] || <Info size={20} />;
   };
 
   const getColorTipo = (tipo: string) => {
     const colores: Record<string, string> = {
-      'informativo': 'bg-blue-100 text-blue-700 border-blue-200',
-      'advertencia': 'bg-yellow-100 text-yellow-700 border-yellow-200',
-      'mantenimiento': 'bg-orange-100 text-orange-700 border-orange-200',
-      'critico': 'bg-red-100 text-red-700 border-red-200',
+      'info': 'bg-blue-100 text-blue-700 border-blue-200',
+      'warning': 'bg-yellow-100 text-yellow-700 border-yellow-200',
+      'error': 'bg-red-100 text-red-700 border-red-200',
+      'critical': 'bg-red-100 text-red-800 border-red-300',
     };
     return colores[tipo] || 'bg-slate-100 text-slate-700';
   };
 
   const tiposBanner = [
-    { codigo: 'informativo', nombre: 'Informativo' },
-    { codigo: 'advertencia', nombre: 'Advertencia' },
-    { codigo: 'mantenimiento', nombre: 'Mantenimiento' },
-    { codigo: 'critico', nombre: 'Crítico' },
+    { codigo: 'info', nombre: 'Informativo' },
+    { codigo: 'warning', nombre: 'Advertencia' },
+    { codigo: 'error', nombre: 'Error' },
+    { codigo: 'critical', nombre: 'Crítico' },
   ];
 
   return (
@@ -296,7 +313,7 @@ const BannersPage: React.FC = () => {
                 Tipo de Banner
               </label>
               <select
-                value={bannerActual.tipo || 'informativo'}
+                value={bannerActual.tipo || 'info'}
                 onChange={(e) => setBannerActual({...bannerActual, tipo: e.target.value})}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
               >
@@ -304,6 +321,29 @@ const BannersPage: React.FC = () => {
                   <option key={tipo.codigo} value={tipo.codigo}>{tipo.nombre}</option>
                 ))}
               </select>
+            </div>
+            <div className="col-span-2">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Empresa Destino (opcional)
+              </label>
+              <select
+                multiple
+                value={(bannerActual.empresas as string[] | undefined) || []}
+                onChange={(e) => {
+                  const opciones = Array.from(e.target.selectedOptions).map(o => o.value);
+                  setBannerActual({ ...bannerActual, empresas: opciones });
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 h-28"
+              >
+                {empresas.map((empresa) => (
+                  <option key={empresa.id} value={empresa.id}>
+                    {empresa.razon_social}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-slate-500">
+                Si no seleccionas ninguna empresa, el banner será GLOBAL.
+              </p>
             </div>
             
             <div className="col-span-2">
