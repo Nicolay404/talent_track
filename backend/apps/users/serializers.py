@@ -13,6 +13,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Role, UserRole
 
@@ -184,6 +185,33 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         # El padre ya maneja la autenticación usando USERNAME_FIELD (que es 'email')
         data = super().validate(attrs)
+
+        # Registrar sesión activa asociando el refresh token al usuario
+        try:
+            from apps.core.models_extended import SesionActiva
+
+            request = self.context.get('request')
+            ip = request.META.get('REMOTE_ADDR', '') if request else ''
+            user_agent = request.META.get('HTTP_USER_AGENT', '') if request else ''
+
+            refresh_token_str = data.get('refresh')
+            jti = None
+            if refresh_token_str:
+                try:
+                    refresh_token = RefreshToken(refresh_token_str)
+                    jti = str(refresh_token['jti'])
+                except Exception:
+                    jti = None
+
+            if jti:
+                SesionActiva.objects.create(
+                    usuario=self.user,
+                    token_hash=jti,
+                    ip=ip,
+                    user_agent=user_agent,
+                )
+        except Exception as e:  # pragma: no cover - logging defensivo
+            logger.error(f"Error registrando sesión activa: {e}")
 
         # Agregamos información extra a la respuesta JSON
         data['user_id'] = str(self.user.id)

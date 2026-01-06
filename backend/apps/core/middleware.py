@@ -22,6 +22,17 @@ class GlobalExceptionAlertMiddleware(MiddlewareMixin):
         empresa_id = getattr(getattr(request, "user", None), "empresa_id", None)
         usuario = getattr(request, "user", None) if getattr(request, "user", None) and request.user.is_authenticated else None
 
+        # Determinar si el cuerpo estaba presente sin forzar la lectura del stream
+        body_present = False
+        try:
+            # Algunos tipos de request ya han consumido el body y acceder a
+            # request.body aquí puede lanzar RawPostDataException
+            raw_body = getattr(request, "_body", None)
+            if raw_body is not None:
+                body_present = bool(raw_body)
+        except Exception:
+            body_present = False
+
         AlertaCritica.objects.create(
             empresa_id=empresa_id,
             tipo="error_sistema",
@@ -33,7 +44,7 @@ class GlobalExceptionAlertMiddleware(MiddlewareMixin):
                 "path": request.path,
                 "method": request.method,
                 "query_params": dict(request.GET),
-                "body_present": bool(getattr(request, "body", b"")),
+                "body_present": body_present,
                 "exception": resumen,
                 "traceback": tb[:4000],  # evitar almacenar trazas enormes
             },

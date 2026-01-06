@@ -15,6 +15,7 @@ interface Sesion {
     email: string;
     nombre_completo: string;
     rol: string;
+    empresa?: string | null;
   };
   direccion_ip: string;
   agente_usuario: string;
@@ -62,7 +63,10 @@ const SesionesPage: React.FC = () => {
     
     try {
       setProcesando(true);
-      await serviciosExtendidos.sesiones.forzarDesconexion({ sesion_ids: [sesionSeleccionada.id], motivo: 'Desconexión forzada por administrador' });
+      await serviciosExtendidos.sesiones.matarSesion(
+        sesionSeleccionada.id,
+        'Cierre de sesión forzado por administrador'
+      );
       setModalDesconectar(false);
       setSesionSeleccionada(null);
       cargarDatos();
@@ -76,7 +80,9 @@ const SesionesPage: React.FC = () => {
   const handleDesconectarTodas = async () => {
     try {
       setProcesando(true);
-      await serviciosExtendidos.sesiones.forzarDesconexion({ motivo: 'Desconexión masiva por administrador' });
+      await serviciosExtendidos.sesiones.desconectarTodas(
+        'Desconexión masiva por administrador'
+      );
       setModalDesconectarTodas(false);
       cargarDatos();
     } catch (error) {
@@ -224,6 +230,7 @@ const SesionesPage: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-800">
                 <tr>
                   <th className="px-4 py-3 text-left text-sm font-semibold">Usuario</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold">Empresa</th>
                   <th className="px-4 py-3 text-left text-sm font-semibold">Rol</th>
                   <th className="px-4 py-3 text-left text-sm font-semibold">Dispositivo</th>
                   <th className="px-4 py-3 text-left text-sm font-semibold">IP / Ubicación</th>
@@ -249,6 +256,11 @@ const SesionesPage: React.FC = () => {
                           <p className="text-sm text-slate-500">{sesion.usuario.email}</p>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="text-sm text-slate-900 dark:text-white">
+                        {sesion.usuario.empresa || 'Sin empresa'}
+                      </p>
                     </td>
                     <td className="px-4 py-3">
                       <span className="px-2 py-1 rounded text-xs bg-brand-100 text-brand-700 capitalize">
@@ -303,7 +315,7 @@ const SesionesPage: React.FC = () => {
                           setModalDesconectar(true);
                         }}
                       >
-                        <LogOut size={14} className="mr-1" /> Desconectar
+                        <LogOut size={14} className="mr-1" /> Cerrar Sesión
                       </Button>
                     </td>
                   </tr>

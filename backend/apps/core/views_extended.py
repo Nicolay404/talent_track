@@ -386,56 +386,148 @@ class NotificacionMasivaViewSet(viewsets.ModelViewSet):
 
 
 class SesionActivaViewSet(viewsets.ModelViewSet):
-    """ViewSet para sesiones activas."""
+    """ViewSet para sesiones activas y revocación de tokens."""
+
     queryset = SesionActiva.objects.filter(activa=True)
     serializer_class = SesionActivaSerializer
     permission_classes = [IsSuperAdmin]
-    
+    http_method_names = ['get', 'post']  # solo lectura + acciones
+
     def get_queryset(self):
         qs = super().get_queryset()
         usuario_id = self.request.query_params.get('usuario_id')
         if usuario_id:
             qs = qs.filter(usuario_id=usuario_id)
         return qs.order_by('-ultimo_acceso')
-    
+
+    # ------------------------------------------------------------------
+    # Acciones de revocación
+    # ------------------------------------------------------------------
+    def _blacklist_sesiones(self, sesiones):
+        """Marca sesiones como inactivas y agrega sus refresh tokens al blacklist.
+
+        Usa el campo token_hash como almacenamiento del JTI del refresh token.
+        """
+        from rest_framework_simplejwt.token_blacklist.models import (
+            OutstandingToken,
+            BlacklistedToken,
+        )
+
+        count = 0
+        for sesion in sesiones:
+            jti = sesion.token_hash
+            if jti:
+                try:
+                    outstanding = OutstandingToken.objects.get(jti=jti)
+                    BlacklistedToken.objects.get_or_create(token=outstanding)
+                except OutstandingToken.DoesNotExist:
+                    # Si no existe en OutstandingToken, solo marcamos la sesión
+                    pass
+
+            sesion.activa = False
+            sesion.forzar_cierre = True
+            count += 1
+        SesionActiva.objects.bulk_update(sesiones, ['activa', 'forzar_cierre', 'motivo_cierre'])
+        return count
+
+    @action(detail=True, methods=['post'], url_path='matar')
+    def matar_sesion(self, request, pk=None):
+        """Mata una sesión específica (revoca refresh token / blacklist)."""
+        sesion = self.get_object()
+        motivo = request.data.get('motivo') or 'Sesión revocada manualmente'
+        sesion.motivo_cierre = motivo
+        count = self._blacklist_sesiones([sesion])
+
+        logger.warning(
+            f"Sesión {sesion.id} revocada por {request.user.email}. Motivo: {motivo}"
+        )
+
+        return Response({
+            'detail': 'Sesión revocada',
+            'sesiones_afectadas': count,
+        })
+
     @action(detail=False, methods=['post'])
     def forzar_desconexion(self, request):
-        """Forzar desconexión de sesiones por seguridad."""
+        """Forzar desconexión de una o varias sesiones (legacy / filtrado)."""
         serializer = ForzarDesconexionSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        
+
         data = serializer.validated_data
         motivo = data['motivo']
-        
+
         if data.get('sesion_ids'):
-            sesiones = SesionActiva.objects.filter(id__in=data['sesion_ids'])
+            sesiones = list(SesionActiva.objects.filter(id__in=data['sesion_ids']))
         else:
-            sesiones = SesionActiva.objects.filter(usuario_id=data['usuario_id'])
-        
-        count = sesiones.update(
-            activa=False,
-            forzar_cierre=True,
-            motivo_cierre=motivo
-        )
-        
+            sesiones = list(SesionActiva.objects.filter(usuario_id=data['usuario_id']))
+
+        for s in sesiones:
+            s.motivo_cierre = motivo
+
+        count = self._blacklist_sesiones(sesiones)
+
         logger.warning(f"{count} sesiones forzadas a cerrar por {request.user.email}. Motivo: {motivo}")
-        
+
         return Response({
             'detail': f'{count} sesiones desconectadas',
-            'motivo': motivo
+            'motivo': motivo,
         })
-    
+
+    @action(detail=False, methods=['post'], url_path='desconectar_todas')
+    def desconectar_todas(self, request):
+        """Desconecta todas las sesiones activas excepto las del usuario actual."""
+        motivo = request.data.get('motivo') or 'Desconexión masiva por administrador'
+
+        sesiones = list(
+            SesionActiva.objects.filter(activa=True).exclude(usuario=request.user)
+        )
+        for s in sesiones:
+            s.motivo_cierre = motivo
+
+        count = self._blacklist_sesiones(sesiones)
+
+        logger.warning(
+            f"{count} sesiones desconectadas masivamente por {request.user.email}. Motivo: {motivo}"
+        )
+
+        return Response({
+            'detail': f'{count} sesiones desconectadas',
+            'motivo': motivo,
+        })
+
     @action(detail=False, methods=['get'])
     def resumen(self, request):
-        """Resumen de sesiones activas."""
+        """Resumen de sesiones activas para el dashboard de SuperAdmin."""
         qs = self.get_queryset()
-        hace_1h = timezone.now() - timedelta(hours=1)
-        
+        ahora = timezone.now()
+        hace_8h = ahora - timedelta(hours=8)
+
+        activas = qs.count()
+        ips_unicas = qs.values('ip').distinct().count()
+
+        # Tiempo promedio en minutos desde el inicio de sesión
+        if activas:
+            duraciones = [
+                (ahora - s.creada_el).total_seconds() / 60.0 for s in qs
+            ]
+            promedio_min = sum(duraciones) / len(duraciones)
+            if promedio_min >= 60:
+                horas = int(promedio_min // 60)
+                mins = int(promedio_min % 60)
+                tiempo_promedio = f"{horas}h {mins}m"
+            else:
+                tiempo_promedio = f"{int(promedio_min)}m"
+        else:
+            tiempo_promedio = '0m'
+
+        sesiones_largas = qs.filter(creada_el__lte=hace_8h).count()
+
         return Response({
-            'total_activas': qs.count(),
-            'ultimas_1h': qs.filter(ultimo_acceso__gte=hace_1h).count(),
-            'por_dispositivo': list(qs.values('dispositivo').annotate(count=Count('id'))),
+            'activas': activas,
+            'ips_unicas': ips_unicas,
+            'tiempo_promedio': tiempo_promedio,
+            'sesiones_largas': sesiones_largas,
         })
 
 

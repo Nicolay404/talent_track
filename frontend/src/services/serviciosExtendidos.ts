@@ -398,17 +398,27 @@ export const servicioNotificacionesMasivas = {
 export const servicioSesiones = {
   listarSesionesActivas: async (usuarioId?: string): Promise<any[]> => {
     const params = usuarioId ? { usuario_id: usuarioId } : {};
-    const respuesta = await apiClient.get('/api/core/sesiones/', { params });
+    const respuesta = await apiClient.get('/api/core/sessions/', { params });
     return respuesta.data.results || respuesta.data;
   },
 
   forzarDesconexion: async (datos: { sesion_ids?: string[]; usuario_id?: string; motivo: string }): Promise<any> => {
-    const respuesta = await apiClient.post('/api/core/sesiones/forzar_desconexion/', datos);
+    const respuesta = await apiClient.post('/api/core/sessions/forzar_desconexion/', datos);
     return respuesta.data;
   },
 
   obtenerResumenSesiones: async (): Promise<any> => {
-    const respuesta = await apiClient.get('/api/core/sesiones/resumen/');
+    const respuesta = await apiClient.get('/api/core/sessions/resumen/');
+    return respuesta.data;
+  },
+  
+  matarSesion: async (sesionId: string, motivo?: string): Promise<any> => {
+    const respuesta = await apiClient.post(`/api/core/sessions/${sesionId}/matar/`, { motivo });
+    return respuesta.data;
+  },
+
+  desconectarTodas: async (motivo?: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/sessions/desconectar_todas/', { motivo });
     return respuesta.data;
   },
 };

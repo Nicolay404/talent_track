@@ -34,6 +34,8 @@ router.register(r'config-alertas', ConfiguracionAlertaViewSet, basename='config-
 router.register(r'banners', BannerMantenimientoViewSet, basename='banner')
 router.register(r'notificaciones-masivas', NotificacionMasivaViewSet, basename='notificacion-masiva')
 router.register(r'sesiones', SesionActivaViewSet, basename='sesion')
+# Alias en inglés para consumo desde frontend: /api/core/sessions/
+router.register(r'sessions', SesionActivaViewSet, basename='session')
 router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
 router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
 router.register(r'auditoria', AuditoriaViewSet, basename='auditoria')

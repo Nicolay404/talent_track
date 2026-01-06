@@ -161,17 +161,69 @@ class NotificacionMasivaSerializer(serializers.ModelSerializer):
 
 
 class SesionActivaSerializer(serializers.ModelSerializer):
-    """Serializer para sesiones activas."""
-    usuario_email = serializers.CharField(source='usuario.email', read_only=True)
-    
+    """Serializer para sesiones activas, adaptado al dashboard de SuperAdmin.
+
+    Devuelve una estructura pensada para el frontend:
+    - usuario: { id, email, nombre_completo, rol, empresa }
+    - direccion_ip, agente_usuario, ubicacion
+    - inicio_sesion (creada_el), ultima_actividad (ultimo_acceso), activa
+    """
+
+    usuario = serializers.SerializerMethodField()
+    direccion_ip = serializers.CharField(source='ip')
+    agente_usuario = serializers.CharField(source='user_agent')
+    inicio_sesion = serializers.DateTimeField(source='creada_el')
+    ultima_actividad = serializers.DateTimeField(source='ultimo_acceso')
+
     class Meta:
         model = SesionActiva
         fields = [
-            'id', 'usuario', 'usuario_email', 'ip', 'user_agent',
-            'dispositivo', 'ubicacion', 'ultimo_acceso', 'creada_el',
-            'activa', 'forzar_cierre', 'motivo_cierre'
+            'id', 'usuario', 'direccion_ip', 'agente_usuario',
+            'ubicacion', 'inicio_sesion', 'ultima_actividad',
+            'activa',
         ]
-        read_only_fields = ['id', 'creada_el', 'ultimo_acceso']
+        read_only_fields = ['id', 'inicio_sesion', 'ultima_actividad']
+
+    def get_usuario(self, obj):
+        user = obj.usuario
+
+        # Nombre completo similar a UserSerializer
+        nombre_completo = user.username or user.email
+        try:
+            empleado = getattr(user, 'empleado', None)
+            if empleado:
+                nombres = getattr(empleado, 'nombres', '') or ''
+                apellidos = getattr(empleado, 'apellidos', '') or ''
+                full_name = f"{nombres} {apellidos}".strip()
+                if full_name:
+                    nombre_completo = full_name
+        except Exception:
+            pass
+
+        # Rol principal (primer rol asignado)
+        rol_principal = None
+        try:
+            first_role = user.roles.first()
+            rol_principal = first_role.nombre if first_role else None
+        except Exception:
+            rol_principal = None
+
+        # Empresa asociada (si existe relación EmpresaUsuario)
+        empresa_nombre = None
+        try:
+            rel = user.empresa_usuarios.select_related('empresa').first()
+            if rel and rel.empresa:
+                empresa_nombre = rel.empresa.razon_social
+        except Exception:
+            empresa_nombre = None
+
+        return {
+            'id': str(user.id),
+            'email': user.email,
+            'nombre_completo': nombre_completo,
+            'rol': rol_principal or '',
+            'empresa': empresa_nombre,
+        }
 
 
 class MetricaUsoSerializer(serializers.ModelSerializer):

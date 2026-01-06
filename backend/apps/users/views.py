@@ -350,7 +350,8 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
     def post(self, request, *args, **kwargs):
         """Extiende el login JWT para registrar intentos y disparar alertas."""
-        from apps.core.email_service import EmailService
+        # Importación local para evitar dependencias circulares
+        from apps.core.email_service import AlertaMonitor
 
         ip = request.META.get("REMOTE_ADDR", "")
         user_agent = request.META.get("HTTP_USER_AGENT", "")
@@ -364,7 +365,8 @@ class CustomTokenObtainPairView(TokenObtainPairView):
         # Solo registramos si tenemos un email (campo de login)
         if email:
             razon_fallo = None if exitoso else f"status_{response.status_code}"
-            EmailService.registrar_intento_login(
+            # Delegamos el registro y la lógica de alertas al monitor
+            AlertaMonitor.registrar_intento_login(
                 email=email,
                 ip=ip,
                 exitoso=exitoso,
