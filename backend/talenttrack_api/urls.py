@@ -67,6 +67,7 @@ urlpatterns = [
     # path("api/rrhh/", include("apps.rrhh.urls")),
     path("api/hr/", include("apps.hr.urls")),
     path("api/core/", include("apps.core.urls")),
+    path("api/catalogos/", include("apps.core.urls_catalogos")),
     
     # Aliases legacy que apuntaban a apps.rrhh quedan deshabilitados
     # path("api/attendance/records/", include("apps.rrhh.urls")),  # Asistencia

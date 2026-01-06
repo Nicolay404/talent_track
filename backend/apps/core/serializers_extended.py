@@ -3,6 +3,9 @@ Serializers para el módulo core extendido.
 """
 from rest_framework import serializers
 from .models_extended import (
+    Pais,
+    Banco,
+    SectorIndustrial,
     ConfiguracionSistema,
     PlantillaEmail,
     TextoLegal,
@@ -21,6 +24,47 @@ from .models_extended import (
     Webhook,
     EventoSistema,
 )
+
+
+class PaisSerializer(serializers.ModelSerializer):
+    """Serializer para catálogo de países."""
+
+    class Meta:
+        model = Pais
+        fields = [
+            'id',
+            'nombre',
+            'codigo_iso',
+            'moneda_oficial',
+            'simbolo_moneda',
+        ]
+
+
+class SectorIndustrialSerializer(serializers.ModelSerializer):
+    """Serializer para catálogo de sectores industriales."""
+
+    class Meta:
+        model = SectorIndustrial
+        fields = [
+            'id',
+            'nombre',
+        ]
+
+
+class BancoSerializer(serializers.ModelSerializer):
+    """Serializer para catálogo de bancos."""
+
+    pais_nombre = serializers.CharField(source='pais.nombre', read_only=True)
+
+    class Meta:
+        model = Banco
+        fields = [
+            'id',
+            'nombre',
+            'codigo_swift',
+            'pais',
+            'pais_nombre',
+        ]
 
 
 class ConfiguracionSistemaSerializer(serializers.ModelSerializer):

@@ -37,6 +37,9 @@ sesiones activas y métricas de uso.
 
 # Importar modelos extendidos para que estén disponibles en el ORM
 from .models_extended import (
+	Pais,
+	Banco,
+	SectorIndustrial,
 	ConfiguracionSistema,
 	PlantillaEmail,
 	TextoLegal,
