@@ -7,7 +7,13 @@ from .serializers import LogAuditoriaSerializer
 
 
 class LogAuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
-	queryset = LogAuditoria.objects.all().order_by("-fecha")
-	serializer_class = LogAuditoriaSerializer
-	permission_classes = [IsAuthenticated, IsSuperAdmin]
+    """
+    Vista de solo lectura para logs de auditoría.
+    
+    [SEGURIDAD] Solo accesible por SuperAdmins.
+    Permite trazar acciones críticas en el sistema.
+    """
+    queryset = LogAuditoria.objects.all().order_by("-fecha")
+    serializer_class = LogAuditoriaSerializer
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
 

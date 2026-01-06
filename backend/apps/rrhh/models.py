@@ -4,15 +4,19 @@ import uuid
 
 
 class Empleado(models.Model):
-    """Modelo de empleado para gestión de RRHH (LEGACY - usar hr.Empleado)."""
+    """Modelo de empleado para gestión de RRHH (LEGACY - usar hr.Empleado).
+    Mantenido temporalmente para compatibilidad con datos históricos.
+    """
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Relación obligatoria con el usuario de sistema
     usuario = models.OneToOneField(
         'users.User',
         on_delete=models.CASCADE,
         related_name='empleado_legacy',
         db_column='usuario_id'
     )
+    # Empresa a la que pertenece el empleado
     empresa = models.ForeignKey(
         'companies.Empresa',
         on_delete=models.CASCADE,
@@ -26,6 +30,7 @@ class Empleado(models.Model):
     fecha_nacimiento = models.DateField(blank=True, null=True, db_column='fecha_nacimiento')
     fecha_contratacion = models.DateField(blank=True, null=True, db_column='fecha_contratacion')
     salario = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True, db_column='salario')
+    # Puesto o cargo asociado (opcional en legacy)
     puesto = models.ForeignKey(
         'hr.Puesto',
         on_delete=models.SET_NULL,
@@ -49,9 +54,10 @@ class Empleado(models.Model):
 
 
 class RegistroAsistencia(models.Model):
-    """Modelo de registro de asistencia."""
+    """Modelo de registro de asistencia (Check-in / Check-out)."""
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Empleado al que pertenece el registro
     empleado = models.ForeignKey(
         'hr.Empleado',
         on_delete=models.CASCADE,
@@ -75,7 +81,7 @@ class RegistroAsistencia(models.Model):
 
 
 class SolicitudPermiso(models.Model):
-    """Modelo de solicitud de permisos/vacaciones."""
+    """Modelo de solicitud de permisos o vacaciones (LEGACY)."""
     
     TIPO_CHOICES = [
         ('vacaciones', 'Vacaciones'),
@@ -104,6 +110,7 @@ class SolicitudPermiso(models.Model):
     dias_solicitados = models.IntegerField(db_column='dias_solicitados')
     razon = models.TextField(db_column='razon')
     estado = models.CharField(max_length=20, choices=ESTADO_CHOICES, default='pendiente', db_column='estado')
+    # Usuario que aprobó o rechazó la solicitud (Supervisor/RH)
     aprobado_por = models.ForeignKey(
         'users.User',
         on_delete=models.SET_NULL,

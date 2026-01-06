@@ -1,28 +1,33 @@
+
+# Middleware para capturar errores globales (500) y registrar alertas críticas
 import traceback
 
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 
+# Modelo que almacena las alertas críticas del sistema
 from apps.core.models_extended import AlertaCritica
 
 
 class GlobalExceptionAlertMiddleware(MiddlewareMixin):
-    """Middleware global para capturar errores 500 y generar alertas críticas.
-
-    - Solo crea la alerta; deja que el manejador estándar devuelva la respuesta.
-    - Evita registrar errores 404 y 400, se centra en excepciones no controladas.
+    """
+    Middleware global que detecta excepciones no controladas (500) en cualquier petición.
+    - Registra una alerta crítica en la base de datos.
+    - No modifica la respuesta: deja que Django devuelva el error 500 estándar.
     """
 
     def process_exception(self, request, exception):
-        # Construir un resumen del error y stacktrace truncado
+        # Este método se ejecuta cuando ocurre una excepción en una vista
+
+        # Construye el traceback y un resumen del error
         tb = "".join(traceback.format_exception(type(exception), exception, exception.__traceback__))
         resumen = str(exception)[:500]
 
-        # Intentar asociar empresa y usuario cuando sea posible
+        # Intenta asociar empresa y usuario si están presentes en la request
         empresa_id = getattr(getattr(request, "user", None), "empresa_id", None)
         usuario = getattr(request, "user", None) if getattr(request, "user", None) and request.user.is_authenticated else None
 
-        # Determinar si el cuerpo estaba presente sin forzar la lectura del stream
+        # Verifica si el cuerpo de la petición estaba presente (sin forzar lectura)
         body_present = False
         try:
             # Algunos tipos de request ya han consumido el body y acceder a
@@ -33,6 +38,7 @@ class GlobalExceptionAlertMiddleware(MiddlewareMixin):
         except Exception:
             body_present = False
 
+        # Crea el registro de alerta crítica con los datos relevantes
         AlertaCritica.objects.create(
             empresa_id=empresa_id,
             tipo="error_sistema",
@@ -51,5 +57,5 @@ class GlobalExceptionAlertMiddleware(MiddlewareMixin):
             ip=request.META.get("REMOTE_ADDR", ""),
         )
 
-        # Dejar que el manejador estándar continúe; no devolvemos respuesta
+        # No intercepta la excepción: Django sigue con el flujo normal (error 500)
         return None
