@@ -7,6 +7,7 @@ import Modal from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { serviciosAPI } from '../../services/serviciosAPI';
 import { Company, User } from '../../types';
+import { PLAN_LIMITS, PlanKey } from '../../constants/planes';
 
 const EmpresasPage: React.FC = () => {
   const [empresas, establecerEmpresas] = useState<Company[]>([]);
@@ -127,6 +128,10 @@ const EmpresasPage: React.FC = () => {
     );
   }
 
+  const iniciarSesionComo = (empresa: Company) => {
+    toast.info(`Iniciar sesión como admin de ${empresa.name} estará disponible en una próxima iteración (impersonación segura).`);
+  };
+
   return (
     <div className="animate-fade-in space-y-6">
       {/* Encabezado */}
@@ -191,6 +196,12 @@ const EmpresasPage: React.FC = () => {
                     <Edit2 size={14} /> Editar
                   </button>
                   <button
+                    onClick={() => iniciarSesionComo(empresa)}
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  >
+                    <Eye size={14} /> Iniciar sesión como
+                  </button>
+                  <button
                     onClick={() => cambiarEstadoEmpresa(empresa)}
                     className={`w-full flex items-center gap-2 px-4 py-2 text-sm ${empresa.estado === 'ACTIVO' ? 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20' : 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'} rounded-b-lg`}
                   >
@@ -208,23 +219,33 @@ const EmpresasPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Estadísticas de Personal */}
-            <div className="grid grid-cols-3 gap-2 mb-4">
-              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 text-center">
-                <Users size={16} className="mx-auto mb-1 text-blue-600 dark:text-blue-400" />
-                <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{empresa.employeesCount || 0}</p>
-                <p className="text-xs text-blue-600 dark:text-blue-400">Empleados</p>
-              </div>
-              <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-3 text-center">
-                <UserCog size={16} className="mx-auto mb-1 text-purple-600 dark:text-purple-400" />
-                <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{empresa.adminsCount || 0}</p>
-                <p className="text-xs text-purple-600 dark:text-purple-400">Admins</p>
-              </div>
-              <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3 text-center">
-                <Shield size={16} className="mx-auto mb-1 text-green-600 dark:text-green-400" />
-                <p className="text-lg font-bold text-green-700 dark:text-green-300">{empresa.auditorsCount || 0}</p>
-                <p className="text-xs text-green-600 dark:text-green-400">Auditores</p>
-              </div>
+            {/* Uso de licencia y plan de suscripción */}
+            <div className="mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/30 border border-slate-200 dark:border-slate-800">
+              {(() => {
+                const totalUsuarios = (empresa.employeesCount || 0) + (empresa.adminsCount || 0) + (empresa.auditorsCount || 0);
+                const planKey: PlanKey = (empresa.plan as PlanKey) || 'PRUEBA';
+                const planConfig = PLAN_LIMITS[planKey] || PLAN_LIMITS.PRUEBA;
+                const max = planConfig.maxUsers || totalUsuarios || 1;
+                const porcentaje = Math.min((totalUsuarios / max) * 100, 100);
+                return (
+                  <>
+                    <div className="flex items-center justify-between mb-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <span>Uso de licencia</span>
+                      <span>{totalUsuarios} / {max} usuarios</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-2">
+                      <div
+                        className={`h-2 rounded-full ${porcentaje > 90 ? 'bg-red-500' : porcentaje > 70 ? 'bg-orange-400' : 'bg-green-500'}`}
+                        style={{ width: `${porcentaje}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                      <span>Plan asignado</span>
+                      <span className="font-semibold">{planConfig.label}</span>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="space-y-2 text-sm">
@@ -339,6 +360,7 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
     pais: (empresa as any)?.pais || 'Ecuador',
     moneda: (empresa as any)?.moneda || 'USD',
     estado: ((empresa as any)?.estado as 'ACTIVO' | 'INACTIVO') || 'ACTIVO',
+    plan: (empresa as any)?.plan || ((empresa as any)?.configuracion?.plan as string) || 'PRUEBA',
   });
 
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -519,7 +541,7 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
               disabled={modoEdicion}
             />
             <Input
-              label="Email"
+              label="Email de Facturación / Contacto"
               type="email"
               value={formulario.email}
               onChange={(e) => manejarCambio('email', e.target.value)}
@@ -563,6 +585,23 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Plan asignado
+              </label>
+              <select
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+                value={formulario.plan}
+                onChange={(e) => manejarCambio('plan', e.target.value)}
+              >
+                <option value="PRUEBA">Plan Prueba</option>
+                <option value="BASICO">Plan Básico</option>
+                <option value="PRO">Plan PRO</option>
+                <option value="ENTERPRISE">Plan Enterprise</option>
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Logo de la empresa
               </label>
               <Input
@@ -597,7 +636,7 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
             </p>
           </div>
           <Input
-            label="Email del Administrador"
+            label="Email del Administrador (login)"
             type="email"
             value={adminRRHH.email}
             onChange={(e) => manejarCambioAdmin('email', e.target.value)}

@@ -81,6 +81,7 @@ export interface Company {
   direccion?: string;
   telefono?: string;
   email?: string;
+   plan?: string;
   estado?: string;
   creada_el?: string;
   configuracion?: Record<string, any>;

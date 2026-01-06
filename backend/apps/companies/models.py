@@ -21,6 +21,19 @@ class Empresa(models.Model):
 	inicial, y el resto de campos siguen el nuevo dominio.
 	"""
 
+	class PlanSuscripcion(models.TextChoices):
+		"""Planes de suscripción disponibles para una empresa.
+
+		Aunque el límite real de usuarios se pueda parametrizar en otra
+		parte (por ejemplo, configuración comercial), aquí dejamos el
+		modelo de negocio explícito para el SuperAdmin.
+		"""
+
+		PRUEBA = "PRUEBA", "Plan Prueba"
+		BASICO = "BASICO", "Plan Básico"
+		PRO = "PRO", "Plan PRO"
+		ENTERPRISE = "ENTERPRISE", "Plan Enterprise"
+
 	id = models.UUIDField(
 		primary_key=True,
 		default=uuid.uuid4,
@@ -45,6 +58,12 @@ class Empresa(models.Model):
 		choices=EstadoEmpresa.choices,
 		default=EstadoEmpresa.ACTIVO,
 		db_column="estado",
+	)
+	plan = models.CharField(
+		max_length=20,
+		choices=PlanSuscripcion.choices,
+		default=PlanSuscripcion.PRUEBA,
+		db_column="plan",
 	)
 	fecha_creacion = models.DateTimeField(
 		default=timezone.now,

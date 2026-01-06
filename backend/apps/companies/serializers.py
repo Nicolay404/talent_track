@@ -8,8 +8,8 @@ class EmpresaSerializer(serializers.ModelSerializer):
 
     - Expone "name" como alias de razon_social para el frontend.
     - Usa "ruc" como alias de ruc_nit.
-    - Campos de contacto (email, telefono, direccion, pais, moneda) se aceptan
-      pero no se persisten todavía en el modelo.
+        - Campos de contacto (email, telefono, direccion, pais, moneda) se aceptan
+            pero no se persisten todavía en el modelo.
     - Contadores de personal se exponen como 0 por ahora.
     """
 
@@ -53,6 +53,7 @@ class EmpresaSerializer(serializers.ModelSerializer):
             "direccion",
             "pais",
             "moneda",
+            "plan",
             "estado",
             "creada_el",
             "employeesCount",
