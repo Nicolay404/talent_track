@@ -96,7 +96,7 @@ const PerfilPage: React.FC = () => {
         direccion: form.direccion,
       };
 
-      await serviciosAPI.usuarios.actualizarUsuario(form.id, datosAEnviar);
+      await serviciosAPI.usuarios.actualizarPerfil(datosAEnviar);
       alert('¡Información actualizada correctamente!');
 
     } catch (error: any) {

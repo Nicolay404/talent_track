@@ -40,8 +40,6 @@ class UserSerializer(serializers.ModelSerializer):
     """
     Serializer para el modelo User.
     
-    [SEGURIDAD - Semana 7] Incluye validación de contraseña segura.
-    [CLEAN CODE - Semana 11] Campos bien documentados.
     """
     # Lista de roles asignados (solo lectura)
     roles = UserSummaryRoleSerializer(many=True, read_only=True)
@@ -50,9 +48,7 @@ class UserSerializer(serializers.ModelSerializer):
     # Avatar del usuario (opcional)
     avatar = serializers.ImageField(required=False, allow_null=True)
     
-    # Campos derivados del empleado relacionado (lectura)
-    first_name = serializers.SerializerMethodField()
-    last_name = serializers.SerializerMethodField()
+    # Campo calculado solo para mostrar (Lectura)
     full_name = serializers.SerializerMethodField()
 
     class Meta:
@@ -62,7 +58,10 @@ class UserSerializer(serializers.ModelSerializer):
             "email",
             "username",
             "empresa_id",
-            "telefono",
+            "first_name",   # Es editable (Writable)
+            "last_name",    # Es editable (Writable)
+            "telefono",     # Es editable (Writable)
+            "direccion",    # Es editable (Writable)
             "mfa_habilitado",
             "estado",
             "ultimo_acceso",
@@ -72,9 +71,7 @@ class UserSerializer(serializers.ModelSerializer):
             "roles",
             "password",
             "avatar",
-            "first_name",
-            "last_name",
-            "full_name",
+            "full_name",    # Calculado
         ]
         read_only_fields = [
             "id",
@@ -82,21 +79,11 @@ class UserSerializer(serializers.ModelSerializer):
             "creado_el",
             "is_active",
             "is_staff",
-            "first_name",
-            "last_name",
-            "full_name",
+            "full_name", # Solo full_name es read_only
         ]
     
     def validate_password(self, value):
-        """
-        [SEGURIDAD - Semana 7] Validar fortaleza de contraseña.
-        
-        Usa los validadores de Django:
-        - Similitud con datos del usuario
-        - Longitud mínima (8 caracteres)
-        - Contraseñas comunes
-        - Solo números
-        """
+        """Validar fortaleza de contraseña."""
         try:
             validate_password(value)
         except DjangoValidationError as e:
@@ -104,58 +91,25 @@ class UserSerializer(serializers.ModelSerializer):
         return value
     
     def validate_email(self, value):
-        """
-        [SEGURIDAD - Semana 7] Validar email único y formato correcto.
-        """
-        # Normalizar email a minúsculas
+        """Validar email único y formato correcto."""
         value = value.lower().strip()
-        
-        # Verificar unicidad (excluyendo el usuario actual en update)
         queryset = User.objects.filter(email=value)
         if self.instance:
             queryset = queryset.exclude(pk=self.instance.pk)
         
         if queryset.exists():
             raise serializers.ValidationError("Ya existe un usuario con este email.")
-        
         return value
     
-    def get_first_name(self, obj):
-        """Obtener nombres del empleado asociado si existe."""
-        try:
-            empleado = getattr(obj, 'empleado', None)
-            if empleado:
-                return empleado.nombres or ""
-        except Exception:
-            pass
-        return ""
-    
-    def get_last_name(self, obj):
-        """Obtener apellidos del empleado asociado si existe."""
-        try:
-            empleado = getattr(obj, 'empleado', None)
-            if empleado:
-                return empleado.apellidos or ""
-        except Exception:
-            pass
-        return ""
-    
     def get_full_name(self, obj):
-        """Obtener nombre completo concatenado del empleado si existe."""
-        try:
-            empleado = getattr(obj, 'empleado', None)
-            if empleado:
-                nombres = empleado.nombres or ""
-                apellidos = empleado.apellidos or ""
-                full_name = f"{nombres} {apellidos}".strip()
-                if full_name:
-                    return full_name
-        except Exception:
-            pass
-        return obj.username or obj.email
+        """Obtener nombre completo concatenado."""
+        nombres = obj.first_name or ""
+        apellidos = obj.last_name or ""
+        full_name = f"{nombres} {apellidos}".strip()
+        return full_name if full_name else (obj.username or obj.email)
 
     def create(self, validated_data):
-        """Crear usuario con contraseña encriptada (hashing)."""
+        """Crear usuario con contraseña encriptada."""
         password = validated_data.pop("password")
         user = User.objects.create_user(password=password, **validated_data)
         logger.info(f"Usuario creado: {user.email}")
@@ -163,12 +117,18 @@ class UserSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """Actualizar usuario, encriptando contraseña si se proporciona."""
+        # 1. Extraer password si viene
         password = validated_data.pop("password", None)
+        
+        # 2. Actualizar campos normales (incluye nombres, direccion, telefono)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
+            
+        # 3. Actualizar password si vino
         if password:
             instance.set_password(password)
             logger.info(f"Contraseña actualizada para: {instance.email}")
+            
         instance.save()
         return instance
 
@@ -187,10 +147,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
     
     def validate(self, attrs):
-        # El padre ya maneja la autenticación usando USERNAME_FIELD (que es 'email')
         data = super().validate(attrs)
 
-        # Registrar sesión activa asociando el refresh token al usuario
         try:
             from apps.core.models_extended import SesionActiva
 
@@ -214,7 +172,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                     ip=ip,
                     user_agent=user_agent,
                 )
-        except Exception as e:  # pragma: no cover - logging defensivo
+        except Exception as e:
             logger.error(f"Error registrando sesión activa: {e}")
 
         # Agregamos información extra a la respuesta JSON
@@ -223,4 +181,3 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         data['roles'] = [role.nombre for role in self.user.roles.all()]
         
         return data
-
