@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from apps.users.models import Role, UserRole
 from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
+from apps.rrhh.models_extended import DefinicionKPI, PlantillaContrato
 from .models import Empresa, UnidadOrganizacional, EstadoEmpresa, EmpresaUsuario
 from .serializers import (
 	EmpresaSerializer,
@@ -20,7 +21,12 @@ User = get_user_model()
 
 
 class EmpresaViewSet(viewsets.ModelViewSet):
-
+	"""
+	Gestión de Empresas (Tenants).
+	
+	[SEGURIDAD] Solo SuperAdmin puede crear/editar empresas.
+	[OPTIMIZACIÓN] Usa prefetch_related para obtener usuarios y roles eficientemente.
+	"""
 	queryset = Empresa.objects.all().order_by("-fecha_creacion").prefetch_related(
 		"empresa_usuarios__usuario__roles",
 	)
@@ -61,6 +67,11 @@ class EmpresaViewSet(viewsets.ModelViewSet):
 			serializer.is_valid(raise_exception=True)
 			empresa = serializer.save()
 
+			# Crear KPIs estándar para la nueva empresa
+			self._crear_kpis_estandar(empresa)
+			# Crear plantilla de contrato estándar para la nueva empresa
+			self._crear_plantilla_contrato_estandar(empresa)
+
 			email = admin_data.get("email")
 			password = admin_data.get("password")
 			username = admin_data.get("username", email.split("@")[0])
@@ -96,6 +107,123 @@ class EmpresaViewSet(viewsets.ModelViewSet):
 				status=status.HTTP_201_CREATED,
 				headers=headers
 			)
+
+	def _crear_kpis_estandar(self, empresa: Empresa) -> None:
+		"""Crear 3 KPIs estándar para una empresa recién creada.
+
+		La operación es idempotente: si ya existen KPIs con esos
+		códigos para la empresa, se actualizan en lugar de duplicarse.
+		"""
+		kpis_base = [
+			{
+				"codigo": "puntualidad",
+				"nombre": "Puntualidad",
+				"descripcion": "Porcentaje de llegadas puntuales sobre el total de marcaciones.",
+				"tipo": "porcentaje",
+				"unidad": "%",
+				"meta_default": 95,
+				"categoria": "Asistencia",
+				"es_global": False,
+			},
+			{
+				"codigo": "asistencia",
+				"nombre": "Asistencia",
+				"descripcion": "Porcentaje de días asistidos sobre días laborables.",
+				"tipo": "porcentaje",
+				"unidad": "%",
+				"meta_default": 100,
+				"categoria": "Asistencia",
+				"es_global": False,
+			},
+			{
+				"codigo": "evaluacion_manager",
+				"nombre": "Evaluación Manager",
+				"descripcion": "Puntaje promedio de evaluación del manager al equipo.",
+				"tipo": "calificacion",
+				"unidad": "puntos",
+				"meta_default": 80,
+				"categoria": "Desempeño",
+				"es_global": False,
+			},
+		]
+
+		for datos in kpis_base:
+			DefinicionKPI.objects.update_or_create(
+				empresa=empresa,
+				codigo=datos["codigo"],
+				defaults=datos,
+			)
+
+	def _crear_plantilla_contrato_estandar(self, empresa: Empresa) -> None:
+		"""Crear una plantilla de contrato estándar para una empresa recién creada.
+
+		La operación es idempotente: si ya existe una plantilla con ese código
+		para la empresa, se actualiza en lugar de duplicarse.
+		"""
+		contenido = """CONTRATO DE TRABAJO
+
+Entre {{empresa_nombre}}, en adelante "EL EMPLEADOR", y {{empleado_nombre}}, con identificación {{empleado_identificacion}}, en adelante "EL TRABAJADOR", se celebra el presente contrato de trabajo bajo las siguientes condiciones:
+
+PRIMERA: OBJETO
+El TRABAJADOR se compromete a prestar sus servicios personales al EMPLEADOR en el cargo de {{cargo}}.
+
+SEGUNDA: LUGAR DE TRABAJO
+El TRABAJADOR desempeñará sus funciones en {{direccion_trabajo}}.
+
+TERCERA: JORNADA DE TRABAJO
+La jornada de trabajo será de {{horas_semanales}} horas semanales.
+
+CUARTA: REMUNERACIÓN
+El TRABAJADOR recibirá como remuneración la cantidad de {{salario}} mensual.
+
+QUINTA: DURACIÓN
+El presente contrato tendrá una duración {{tipo_duracion}}, iniciando el {{fecha_inicio}}.
+
+SEXTA: OBLIGACIONES DEL TRABAJADOR
+- Cumplir con las funciones asignadas
+- Respetar el horario establecido
+- Mantener confidencialidad de la información
+
+SÉPTIMA: OBLIGACIONES DEL EMPLEADOR
+- Pagar puntualmente la remuneración acordada
+- Proporcionar los medios necesarios para el trabajo
+- Respetar los derechos laborales del trabajador
+
+Firmado en {{ciudad}}, el {{fecha_firma}}.
+
+
+________________________                    ________________________
+EL EMPLEADOR                                EL TRABAJADOR
+"""
+
+		variables = [
+			"empresa_nombre",
+			"empleado_nombre",
+			"empleado_identificacion",
+			"cargo",
+			"direccion_trabajo",
+			"horas_semanales",
+			"salario",
+			"tipo_duracion",
+			"fecha_inicio",
+			"ciudad",
+			"fecha_firma",
+		]
+
+		PlantillaContrato.objects.update_or_create(
+			empresa=empresa,
+			codigo="contrato_estandar",
+			defaults={
+				"nombre": "Plantilla de Contrato Estándar",
+				"tipo": "indefinido",
+				"descripcion": "Plantilla base de contrato de trabajo estándar para nuevos empleados.",
+				"contenido": contenido,
+				"variables": variables,
+				"requiere_firma_digital": False,
+				"version": "1.0",
+				"activo": True,
+			},
+		)
 
 	@action(detail=True, methods=["get"], permission_classes=[IsSuperAdmin])
 	def usuarios(self, request, pk=None):

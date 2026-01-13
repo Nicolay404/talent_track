@@ -1,0 +1,60 @@
+[
+  {
+    "razon_social": "Tech Solutions S.A.",
+    "nombre_comercial": "TechNova",
+    "ruc_nit": "20555000001",
+    "admin_email": "admin@technova.com",
+    "admin_pass": "Admin123!",
+    "sucursales": ["Sede Central", "Hub Innovación"],
+    "puestos": ["Desarrollador Senior", "QA Engineer", "Gerente de Proyectos"],
+    "empleados": [
+      {
+        "nombres": "Carlos",
+        "apellidos": "Vargas",
+        "email": "carlos.vargas@technova.com",
+        "sucursal": "Sede Central",
+        "puesto": "Desarrollador Senior",
+        "salario": 3500.00,
+        "fecha_ingreso": "2024-01-15"
+      },
+      {
+        "nombres": "Ana",
+        "apellidos": "Torres",
+        "email": "ana.torres@technova.com",
+        "sucursal": "Hub Innovación",
+        "puesto": "Gerente de Proyectos",
+        "salario": 4200.00,
+        "fecha_ingreso": "2023-05-10"
+      }
+    ]
+  },
+  {
+    "razon_social": "Green Foods Corp.",
+    "nombre_comercial": "Verde Vida",
+    "ruc_nit": "20666000002",
+    "admin_email": "admin@verdevida.com",
+    "admin_pass": "Admin123!",
+    "sucursales": ["Planta Procesamiento", "Tienda Principal"],
+    "puestos": ["Operario de Calidad", "Supervisor de Logística", "Vendedor"],
+    "empleados": [
+      {
+        "nombres": "Luis",
+        "apellidos": "Mendoza",
+        "email": "luis.mendoza@verdevida.com",
+        "sucursal": "Planta Procesamiento",
+        "puesto": "Operario de Calidad",
+        "salario": 1200.00,
+        "fecha_ingreso": "2024-02-01"
+      },
+      {
+        "nombres": "Maria",
+        "apellidos": "Liao",
+        "email": "maria.liao@verdevida.com",
+        "sucursal": "Tienda Principal",
+        "puesto": "Vendedor",
+        "salario": 1100.00,
+        "fecha_ingreso": "2024-03-20"
+      }
+    ]
+  }
+]

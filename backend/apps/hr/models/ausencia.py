@@ -14,7 +14,9 @@ class TipoAusencia(models.Model):
     Dominio:
     - id: Long, PK
     - nombre: string
-    - remunerada: boolean
+    - afecta_sueldo: boolean (remunerada)
+    - requiere_soporte: boolean
+    - activo: boolean (para soft-delete lógico)
     """
 
     id = models.BigAutoField(primary_key=True)
@@ -23,6 +25,7 @@ class TipoAusencia(models.Model):
     nombre = models.CharField(max_length=150)
     afcta_sueldo = models.BooleanField(default=True, db_column="afecta_sueldo")
     requiere_soporte = models.BooleanField(default=False)
+    activo = models.BooleanField(default=True)
 
     class Meta:
         db_table = "tipo_ausencia"

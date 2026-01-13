@@ -11,7 +11,7 @@ class PermisoSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Permiso
-        fields = ['id', 'codigo', 'nombre', 'descripcion', 'categoria', 'activo']
+        fields = ['id', 'codigo', 'descripcion', 'empresa_id']
         read_only_fields = ['id']
 
 
@@ -32,7 +32,7 @@ class RoleDetailSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Role
-        fields = ['id', 'empresa', 'nombre', 'descripcion', 'estado', 'permisos_asignados', 'usuarios_count']
+        fields = ['id', 'nombre', 'descripcion', 'permisos_asignados', 'usuarios_count']
         read_only_fields = ['id']
     
     def get_permisos_asignados(self, obj):

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, FileText, User, Calendar, Search } from 'lucide-react';
+import { toast } from 'react-toastify';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -67,8 +68,26 @@ const AprobacionesPage: React.FC = () => {
 
     try {
       await serviciosAPI.solicitudes.aprobarSolicitud(solicitudSeleccionada.id);
+
+      // Si la solicitud es de cambio de horario, refrescar registros de asistencia relacionados
+      const tipo = (solicitudSeleccionada.tipo_solicitud || '').toLowerCase();
+      if (tipo.includes('horario') || tipo.includes('turno') || tipo.includes('schedule')) {
+        try {
+          const usuarioId = (solicitudSeleccionada.userId || solicitudSeleccionada.user || '').toString();
+          const registros = await serviciosAPI.asistencia.listarRegistros({
+            usuarioId,
+            fechaInicio: solicitudSeleccionada.fecha_inicio,
+            fechaFin: solicitudSeleccionada.fecha_fin,
+          });
+          toast.info(`Se detectaron ${registros.length} registros de asistencia potencialmente afectados.`);
+        } catch (e) {
+          console.warn('No se pudieron obtener registros de asistencia tras aprobar cambio de horario', e);
+        }
+      }
+
       establecerModalDetalle(false);
       cargarSolicitudes();
+      toast.success('Solicitud aprobada correctamente');
     } catch (error) {
       console.error('Error al aprobar solicitud:', error);
       alert('Error al aprobar la solicitud');
@@ -87,6 +106,7 @@ const AprobacionesPage: React.FC = () => {
       await serviciosAPI.solicitudes.rechazarSolicitud(solicitudSeleccionada.id, razonRechazo);
       establecerModalDetalle(false);
       cargarSolicitudes();
+      toast.info('Solicitud rechazada');
     } catch (error) {
       console.error('Error al rechazar solicitud:', error);
       alert('Error al rechazar la solicitud');

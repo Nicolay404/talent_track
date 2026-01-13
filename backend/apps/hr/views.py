@@ -3,8 +3,19 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from .models import JornadaCalculada, SolicitudAusencia, EstadoSolicitud
-from .serializers import JornadaAsistenciaSerializer, SolicitudAusenciaSerializer
+from .models import (
+    JornadaCalculada,
+    SolicitudAusencia,
+    EstadoSolicitud,
+    TipoAusencia,
+    CatalogoTipoContrato,
+)
+from .serializers import (
+    JornadaAsistenciaSerializer,
+    SolicitudAusenciaSerializer,
+    TipoAusenciaSerializer,
+    CatalogoTipoContratoSerializer,
+)
 from apps.users.permissions import IsSuperAdminOrEmpresaAdmin
 
 
@@ -109,3 +120,42 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(solicitud)
         return Response(serializer.data)
+
+
+class TipoAusenciaViewSet(viewsets.ModelViewSet):
+    """CRUD para el catálogo de tipos de ausencia.
+    
+    Solo SuperAdmin puede gestionar los tipos de ausencia globales.
+    Incluye filtrado por empresa_id para multitenancy.
+    """
+    
+    serializer_class = TipoAusenciaSerializer
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdmin]
+    
+    def get_queryset(self):
+        user = self.request.user
+        # Los tipos de ausencia se filtran por empresa del usuario
+        qs = TipoAusencia.objects.filter(empresa_id=user.empresa_id).order_by('nombre')
+        return qs
+    
+    def perform_create(self, serializer):
+        user = self.request.user
+        serializer.save(empresa_id=user.empresa_id)
+    
+    def perform_update(self, serializer):
+        user = self.request.user
+        serializer.save(empresa_id=user.empresa_id)
+
+
+class CatalogoTipoContratoViewSet(viewsets.ModelViewSet):
+    """CRUD para el catálogo de tipos de contrato.
+    
+    Solo SuperAdmin puede gestionar los tipos de contrato disponibles globalmente.
+    """
+    
+    serializer_class = CatalogoTipoContratoSerializer
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdmin]
+    
+    def get_queryset(self):
+        qs = CatalogoTipoContrato.objects.all().order_by('nombre')
+        return qs

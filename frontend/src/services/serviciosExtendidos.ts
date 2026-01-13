@@ -198,6 +198,17 @@ export const servicioKPIs = {
     const respuesta = await apiClient.post(`/api/rrhh/kpis-empleado/${id}/actualizar_valor/`, { valor_actual: valorActual });
     return respuesta.data;
   },
+
+  // Historial de un KPI por empleado (si el backend lo soporta)
+  obtenerHistorialKPI: async (kpiId: string): Promise<{ date: string; value: number }[]> => {
+    try {
+      const respuesta = await apiClient.get(`/api/rrhh/kpis-empleado/${kpiId}/historial/`);
+      return respuesta.data.results || respuesta.data;
+    } catch (e) {
+      // Si no existe el endpoint, devolver vacío para que el frontend simule datos
+      return [];
+    }
+  },
 };
 
 // ==================== SERVICIOS DE CONTRATOS ====================
@@ -271,6 +282,33 @@ export const servicioConfiguracion = {
 
   obtenerConfigIdiomas: async (): Promise<any> => {
     const respuesta = await apiClient.get('/api/core/configuracion/idiomas/');
+    return respuesta.data;
+  },
+
+  // Configuración global simplificada (singleton lógico)
+  obtenerConfiguracionSistema: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/configuracion/');
+    return respuesta.data;
+  },
+
+  actualizarConfiguracionSistema: async (datos: any): Promise<any> => {
+    const respuesta = await apiClient.put('/api/core/configuracion/', datos);
+    return respuesta.data;
+  },
+
+  // Acciones de mantenimiento del sistema
+  ejecutarBackupAhora: async (password: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/backup/run/', { password });
+    return respuesta.data;
+  },
+
+  limpiarLogs: async (password: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/logs/clear/', { password });
+    return respuesta.data;
+  },
+
+  restablecerSistema: async (password: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/configuracion/reset/', { password });
     return respuesta.data;
   },
 };
@@ -347,32 +385,37 @@ export const servicioAlertas = {
 // ==================== SERVICIOS DE BANNERS ====================
 export const servicioBanners = {
   listarBanners: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/core/banners/');
+    const respuesta = await apiClient.get('/api/core/system-banners/');
     return respuesta.data.results || respuesta.data;
   },
 
   crearBanner: async (datos: any): Promise<any> => {
-    const respuesta = await apiClient.post('/api/core/banners/', datos);
+    const respuesta = await apiClient.post('/api/core/system-banners/', datos);
     return respuesta.data;
   },
 
   actualizarBanner: async (id: string, datos: any): Promise<any> => {
-    const respuesta = await apiClient.patch(`/api/core/banners/${id}/`, datos);
+    const respuesta = await apiClient.patch(`/api/core/system-banners/${id}/`, datos);
     return respuesta.data;
   },
 
   eliminarBanner: async (id: string): Promise<void> => {
-    await apiClient.delete(`/api/core/banners/${id}/`);
+    await apiClient.delete(`/api/core/system-banners/${id}/`);
   },
 
   obtenerBannersActivos: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/core/banners/activos/');
+    const respuesta = await apiClient.get('/api/core/active-banners/');
     return respuesta.data;
   },
 
   obtenerTiposBanner: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/core/banners/tipos/');
-    return respuesta.data;
+    // Tipos fijos para SystemBanner
+    return [
+      { codigo: 'info', nombre: 'Información' },
+      { codigo: 'warning', nombre: 'Advertencia' },
+      { codigo: 'error', nombre: 'Error' },
+      { codigo: 'critical', nombre: 'Crítico' },
+    ];
   },
 };
 
@@ -398,17 +441,27 @@ export const servicioNotificacionesMasivas = {
 export const servicioSesiones = {
   listarSesionesActivas: async (usuarioId?: string): Promise<any[]> => {
     const params = usuarioId ? { usuario_id: usuarioId } : {};
-    const respuesta = await apiClient.get('/api/core/sesiones/', { params });
+    const respuesta = await apiClient.get('/api/core/sessions/', { params });
     return respuesta.data.results || respuesta.data;
   },
 
   forzarDesconexion: async (datos: { sesion_ids?: string[]; usuario_id?: string; motivo: string }): Promise<any> => {
-    const respuesta = await apiClient.post('/api/core/sesiones/forzar_desconexion/', datos);
+    const respuesta = await apiClient.post('/api/core/sessions/forzar_desconexion/', datos);
     return respuesta.data;
   },
 
   obtenerResumenSesiones: async (): Promise<any> => {
-    const respuesta = await apiClient.get('/api/core/sesiones/resumen/');
+    const respuesta = await apiClient.get('/api/core/sessions/resumen/');
+    return respuesta.data;
+  },
+  
+  matarSesion: async (sesionId: string, motivo?: string): Promise<any> => {
+    const respuesta = await apiClient.post(`/api/core/sessions/${sesionId}/matar/`, { motivo });
+    return respuesta.data;
+  },
+
+  desconectarTodas: async (motivo?: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/sessions/desconectar_todas/', { motivo });
     return respuesta.data;
   },
 };
@@ -513,39 +566,6 @@ export const servicioFichaje = {
 
   actualizarConfiguracion: async (id: number, datos: any): Promise<any> => {
     const respuesta = await apiClient.patch(`/api/rrhh/config-fichaje/${id}/`, datos);
-    return respuesta.data;
-  },
-};
-
-// ==================== SERVICIOS DE INTEGRACIONES ====================
-export const servicioIntegraciones = {
-  listarIntegraciones: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/rrhh/integraciones/');
-    return respuesta.data.results || respuesta.data;
-  },
-
-  crearIntegracion: async (datos: any): Promise<any> => {
-    const respuesta = await apiClient.post('/api/rrhh/integraciones/', datos);
-    return respuesta.data;
-  },
-
-  actualizarIntegracion: async (id: string, datos: any): Promise<any> => {
-    const respuesta = await apiClient.patch(`/api/rrhh/integraciones/${id}/`, datos);
-    return respuesta.data;
-  },
-
-  toggleEstado: async (id: string): Promise<any> => {
-    const respuesta = await apiClient.post(`/api/rrhh/integraciones/${id}/toggle_estado/`);
-    return respuesta.data;
-  },
-
-  probarConexion: async (id: string): Promise<any> => {
-    const respuesta = await apiClient.post(`/api/rrhh/integraciones/${id}/probar_conexion/`);
-    return respuesta.data;
-  },
-
-  obtenerTiposIntegracion: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/rrhh/integraciones/tipos/');
     return respuesta.data;
   },
 };
@@ -932,7 +952,6 @@ export const serviciosExtendidos = {
   auditoria: servicioAuditoria,
   usuariosExtendido: servicioUsuariosExtendido,
   fichaje: servicioFichaje,
-  integraciones: servicioIntegraciones,
   configAuth: servicioConfigAuth,
   empleadosExtendido: servicioEmpleadosExtendido,
   documentosInstitucionales: servicioDocumentosInstitucionales,

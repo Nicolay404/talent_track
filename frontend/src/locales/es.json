@@ -92,7 +92,9 @@
     "myAttendance": "Mi Asistencia",
     "myRequests": "Mis Solicitudes",
     "myTasks": "Mis Tareas",
-    "staff": "Personal"
+    "staff": "Personal",
+    "payroll": "Nómina",
+    "geofencing": "Geocercas"
   },
   "roles": {
     "superadmin": "Super Administrador",
@@ -201,7 +203,10 @@
     "absent": "Ausente",
     "late": "Tarde",
     "onLeave": "De Permiso",
-    "holiday": "Festivo"
+    "holiday": "Festivo",
+    "location": "Ubicación",
+    "device": "Dispositivo",
+    "mapView": "Ver en Mapa"
   },
   "requests": {
     "title": "Solicitudes",
@@ -223,7 +228,13 @@
     "workFromHome": "Trabajo Remoto",
     "requestSubmitted": "Solicitud enviada exitosamente",
     "requestApproved": "Solicitud aprobada",
-    "requestRejected": "Solicitud rechazada"
+    "requestRejected": "Solicitud rechazada",
+    "approvalFlow": "Flujo de Aprobación",
+    "history": "Historial de Cambios",
+    "step": "Paso",
+    "approvedBy": "Aprobado por",
+    "rejectedBy": "Rechazado por",
+    "pendingLevel": "Pendiente de Nivel"
   },
   "alerts": {
     "title": "Alertas del Sistema",
@@ -621,5 +632,78 @@
   },
   "date": {
     "yesterday": "Ayer"
+  },
+  "payroll": {
+    "title": "Exportación de Nómina",
+    "subtitle": "Genera y descarga los reportes para el pago de nómina",
+    "generate": "Generar Nómina",
+    "period": "Período",
+    "totalEmployees": "Total Empleados",
+    "totalAmount": "Monto Total",
+    "status": "Estado",
+    "download": "Descargar",
+    "history": "Historial de Exportaciones",
+    "generating": "Generando reporte...",
+    "details": "Detalle por Empleado",
+    "baseSalary": "Salario Base",
+    "overtime": "Horas Extra",
+    "deductions": "Descuentos",
+    "netPay": "Neto a Pagar"
+  },
+  "geofencing": {
+    "title": "Gestión de Geocercas",
+    "subtitle": "Define las zonas geográficas permitidas para el marcaje",
+    "newGeofence": "Nueva Geocerca",
+    "radius": "Radio (metros)",
+    "coordinates": "Coordenadas",
+    "drawOnMap": "Dibujar en Mapa",
+    "assignedBranches": "Sucursales Asignadas",
+    "validationType": "Tipo de Validación",
+    "circle": "Circular",
+    "polygon": "Polígono"
+  },
+  "integrations": {
+    "title": "Estado de Integraciones",
+    "subtitle": "Monitoreo de sincronización con sistemas externos (ERP)",
+    "webhooks": "Webhooks Configurados",
+    "lastSync": "Última Sincronización",
+    "successRate": "Tasa de Éxito",
+    "events": "Eventos",
+    "errors": "Errores Recientes",
+    "retry": "Reintentar",
+    "configure": "Configurar Webhook",
+    "endpointUrl": "URL del Endpoint",
+    "secret": "Secreto (Firma)",
+    "subscribedEvents": "Eventos Suscritos",
+    "headers": "Headers Personalizados",
+    "retryPolicy": "Política de Reintentos",
+    "status": {
+      "operational": "Operativo",
+      "degraded": "Degradado",
+      "down": "Caído"
+    }
+  },
+  "scheduledReports": {
+    "title": "Reportes Programados",
+    "subtitle": "Automatiza el envío de reportes periódicos por correo",
+    "newReport": "Programar Nuevo Reporte",
+    "reportType": "Tipo de Reporte",
+    "frequency": "Frecuencia",
+    "recipients": "Destinatarios (separados por coma)",
+    "format": "Formato de Exportación",
+    "cronExpression": "Expresión CRON",
+    "nextRun": "Próxima Ejecución",
+    "lastRun": "Última Ejecución",
+    "daily": "Diario",
+    "weekly": "Semanal",
+    "monthly": "Mensual"
+  },
+  "timeline": {
+    "title": "Trayectoria Laboral",
+    "promotion": "Promoción",
+    "transfer": "Transferencia",
+    "salaryChange": "Cambio Salarial",
+    "previousPosition": "Puesto Anterior",
+    "newPosition": "Nuevo Puesto"
   }
 }

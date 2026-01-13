@@ -51,13 +51,14 @@ class User(AbstractBaseUser, PermissionsMixin):
         editable=False,
     )
 
-    # Multitenancy por empresaId (no ORM FK)
-    empresa_id = models.BigIntegerField(
+    # Multitenancy por empresaId (no ORM FK). Vincula el usuario a una empresa específica.
+    empresa_id = models.UUIDField(
         null=True,
         blank=True,
         db_column="empresa_id",
     )
 
+    # Nombre de usuario único (opcional, se puede usar email)
     username = models.CharField(
         max_length=150,
         unique=True,
@@ -65,7 +66,9 @@ class User(AbstractBaseUser, PermissionsMixin):
         blank=True,
         db_column="username",
     )
+    # Correo electrónico principal, usado para login
     email = models.EmailField(max_length=150, unique=True, db_column="email")
+    # Teléfono de contacto
     telefono = models.CharField(max_length=30, null=True, blank=True, db_column="telefono")
 
     # Django almacena el hash en `password`, mapeado a la columna password_hash
@@ -74,24 +77,30 @@ class User(AbstractBaseUser, PermissionsMixin):
         db_column="password_hash",
     )
 
+    # Estado del usuario (ACTIVO, BLOQUEADO)
     estado = models.CharField(
         max_length=20,
         choices=EstadoUsuario.choices,
         default=EstadoUsuario.ACTIVO,
         db_column="estado",
     )
+    # Indica si el usuario tiene Multi-Factor Authentication habilitado
     mfa_habilitado = models.BooleanField(default=False, db_column="mfa_habilitado")
 
+    # Fecha de creación del registro
     creado_el = models.DateTimeField(
         default=timezone.now,
         editable=False,
         db_column="creado_el",
     )
+    # Fecha del último login exitoso
     ultimo_acceso = models.DateTimeField(null=True, blank=True, db_column="ultimo_acceso")
 
+    # Campos requeridos por Django Auth System
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 
+    # Relación M:N con roles a través de tabla intermedia UserRole
     roles = models.ManyToManyField(
         "Role",
         through="UserRole",
@@ -108,6 +117,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     # Métodos de dominio simples
     def esta_activo(self) -> bool:
+        """Verifica si el usuario está en estado ACTIVO."""
         return self.estado == EstadoUsuario.ACTIVO
 
     def __str__(self):  # pragma: no cover
@@ -125,9 +135,12 @@ class Role(models.Model):
     ROLE_AUDITOR = "auditor"
 
     id = models.BigAutoField(primary_key=True)
+    # Nombre único del rol (ej: 'admin_rrhh', 'empleado')
     nombre = models.CharField(max_length=50, db_column="nombre")
+    # Descripción funcional de los permisos que otorga este rol
     descripcion = models.TextField(null=True, blank=True, db_column="descripcion")
 
+    # Permisos granulares asociados al rol mediante tabla intermedia RolPermiso
     permisos = models.ManyToManyField(
         "Permiso",
         through="users.RolPermiso",
@@ -145,7 +158,9 @@ class Role(models.Model):
 
 
 class UserRole(models.Model):
-    """Tabla intermedia usuario_rol con PK propio."""
+    """Tabla intermedia usuario_rol con PK propio.
+    Vincula un Usuario con un Rol.
+    """
 
     id = models.AutoField(primary_key=True)
     usuario = models.ForeignKey(
@@ -175,11 +190,14 @@ class UserRole(models.Model):
 
 
 class Permiso(models.Model):
-    """Permiso granular (`permiso`). A futuro se puede relacionar con roles."""
+    """Permiso granular (`permiso`). Define una capacidad específica (ej: 'crear_usuario')."""
 
     id = models.BigAutoField(primary_key=True)
+    # Opcional: Para permisos específicos de una empresa (si aplica)
     empresa_id = models.BigIntegerField(null=True, blank=True, db_column="empresa_id")
+    # Código único del permiso (ej: 'users.create', 'reports.view')
     codigo = models.CharField(max_length=150, db_column="codigo")
+    # Descripción detallada de lo que permite hacer
     descripcion = models.TextField(blank=True, null=True, db_column="descripcion")
 
     class Meta:

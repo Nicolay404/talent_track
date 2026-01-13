@@ -1,5 +1,6 @@
 from .empleado import Empleado, EstadoEmpleado
 from .contrato import Contrato, TipoContrato
+from .catalogo_contrato import CatalogoTipoContrato
 from .puesto import Puesto
 from .ausencia import (
 	TipoAusencia,

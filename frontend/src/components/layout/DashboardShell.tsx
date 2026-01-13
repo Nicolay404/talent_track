@@ -4,6 +4,7 @@ import Header from './Header';
 import { useAuth } from '../../hooks/useAuth';
 import { mapBackendRole } from '../../constants/roles';
 import { UserRole } from '../../types';
+import apiClient from '../../services/apiClient';
 
 interface PropiedadesDashboardShell {
   children: React.ReactNode;
@@ -19,6 +20,7 @@ export const DashboardShell: React.FC<PropiedadesDashboardShell> = ({
   const { usuario, cerrarSesion } = useAuth();
   const [modoOscuro, establecerModoOscuro] = useState(false);
   const [menuMovilAbierto, establecerMenuMovilAbierto] = useState(false);
+  const [bannersActivos, setBannersActivos] = useState<any[]>([]);
 
   // Obtener el rol del usuario
   const rolUsuario = usuario?.roles?.[0]?.nombre
@@ -57,6 +59,20 @@ export const DashboardShell: React.FC<PropiedadesDashboardShell> = ({
     return null;
   }
 
+  // Cargar banners activos para el usuario actual (segmentados por empresa)
+  useEffect(() => {
+    const cargarBanners = async () => {
+      try {
+        const respuesta = await apiClient.get('/api/core/active-banners/');
+        setBannersActivos(respuesta.data || []);
+      } catch (error) {
+        console.error('Error cargando banners activos:', error);
+      }
+    };
+
+    cargarBanners();
+  }, []);
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex font-sans text-slate-900 dark:text-slate-100">
       {/* Overlay del Sidebar Móvil */}
@@ -84,6 +100,31 @@ export const DashboardShell: React.FC<PropiedadesDashboardShell> = ({
 
       {/* Contenido Principal */}
       <main className="flex-1 min-w-0 overflow-hidden flex flex-col h-screen">
+        {bannersActivos.length > 0 && (
+          <div className="px-3 sm:px-4 md:px-6 lg:px-8 pt-3 space-y-2">
+            {bannersActivos.map((banner) => {
+              const baseClasses =
+                banner.tipo === 'info'
+                  ? 'bg-blue-50 text-blue-800 border-blue-200'
+                  : banner.tipo === 'warning'
+                  ? 'bg-yellow-50 text-yellow-800 border-yellow-200'
+                  : banner.tipo === 'error'
+                  ? 'bg-red-50 text-red-800 border-red-200'
+                  : 'bg-red-50 text-red-900 border-red-300';
+
+              return (
+                <div
+                  key={banner.id}
+                  className={`border rounded-md px-3 py-2 text-sm flex items-start gap-2 ${baseClasses}`}
+                >
+                  <span className="font-semibold">{banner.titulo}</span>
+                  <span className="flex-1">{banner.mensaje}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <Header
           usuario={usuario}
           modoOscuro={modoOscuro}

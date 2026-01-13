@@ -13,7 +13,6 @@ from .views_extended import (
     PlantillaContratoViewSet,
     ContratoViewSet,
     ValidacionFichajeViewSet,
-    IntegracionAPIViewSet,
     EmpleadoExtendedViewSet,
     DocumentoInstitucionalViewSet,
     PoliticaDepartamentoViewSet,
@@ -41,9 +40,8 @@ router.register('kpis-empleado', KPIEmpleadoViewSet, basename='kpi-empleado')
 router.register('plantillas-contrato', PlantillaContratoViewSet, basename='plantilla-contrato')
 router.register('contratos', ContratoViewSet, basename='contrato')
 
-# Configuración de fichaje e integraciones
+# Configuración de fichaje
 router.register('config-fichaje', ValidacionFichajeViewSet, basename='config-fichaje')
-router.register('integraciones', IntegracionAPIViewSet, basename='integracion')
 
 # Documentos Institucionales
 router.register('documentos-institucionales', DocumentoInstitucionalViewSet, basename='documento-institucional')

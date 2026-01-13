@@ -68,6 +68,56 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
         # Si no tiene empresa asignada, no puede ver empleados
         logger.warning(f"Usuario {user.email} sin empresa, retornando queryset vacío")
         return queryset.none()
+
+    def create(self, request, *args, **kwargs):
+        """Crear empleado respetando el cupo de la licencia de la empresa.
+
+        Si la empresa no tiene cupo disponible, devuelve 400 y genera
+        una alerta de negocio para el SuperAdmin.
+        """
+        from apps.companies.models import Empresa
+        from apps.core.models_extended import AlertaCritica
+
+        user = request.user
+        empresa_id = getattr(user, "empresa_id", None)
+        if not empresa_id:
+            return super().create(request, *args, **kwargs)
+
+        try:
+            empresa = Empresa.objects.get(id=empresa_id)
+        except Empresa.DoesNotExist:
+            return super().create(request, *args, **kwargs)
+
+        # Se asume que Empresa tiene campos numero_empleados_actuales y limite_empleados
+        limite = getattr(empresa, "limite_empleados", None)
+        actuales = getattr(empresa, "numero_empleados_actuales", None)
+
+        if limite is not None and actuales is not None and actuales >= limite:
+            # Crear alerta de negocio tipo WARNING para SuperAdmin
+            AlertaCritica.objects.create(
+                empresa=empresa,
+                tipo="error_sistema",
+                titulo="Empresa sin cupo para nuevos empleados",
+                descripcion=(
+                    f"La empresa {empresa.razon_social} intentó registrar un empleado, "
+                    f"pero ha alcanzado el límite de su licencia ({limite} empleados)."
+                ),
+                prioridad="media",
+                usuario_afectado=user,
+                detalles={
+                    "empresa_id": str(empresa.id),
+                    "limite_empleados": limite,
+                    "numero_empleados_actuales": actuales,
+                },
+            )
+
+            return Response(
+                {"detail": "La empresa ha alcanzado el límite de empleados de su licencia."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Si hay cupo, proceder con la creación normal
+        return super().create(request, *args, **kwargs)
     
     @action(detail=False, methods=['get', 'patch', 'put'])
     def mi_perfil(self, request):

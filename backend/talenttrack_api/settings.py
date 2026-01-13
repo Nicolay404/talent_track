@@ -62,7 +62,7 @@ DEBUG = str(env_get('DEBUG', 'True')).lower() == 'true'
 
 # [SEGURIDAD - Semana 7] Hosts permitidos
 # En producción: ALLOWED_HOSTS=tudominio.com,api.tudominio.com
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,192.168.110.200').split(',')
+ALLOWED_HOSTS = ['*'] 
 if DEBUG:
     ALLOWED_HOSTS += ['*']  # Solo para desarrollo
 
@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     # Third-party
     'rest_framework',
     'rest_framework.authtoken',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'drf_spectacular',  
 
@@ -103,6 +104,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.users.middleware.ActiveRoleMiddleware',
     'apps.users.middleware.TenantActivoMiddleware',
+    'apps.core.middleware.GlobalExceptionAlertMiddleware',
 ]
 
 ROOT_URLCONF = 'talenttrack_api.urls'
@@ -313,14 +315,12 @@ SIMPLE_JWT = {
 
 # En desarrollo: permitir todos los orígenes
 # En producción: especificar dominios exactos en CORS_ALLOWED_ORIGINS_ENV
-if DEBUG:
-    CORS_ALLOW_ALL_ORIGINS = True
-else:
-    CORS_ALLOW_ALL_ORIGINS = False
-    CORS_ALLOWED_ORIGINS = os.environ.get(
-        'CORS_ALLOWED_ORIGINS',
-        'https://tudominio.com,https://app.tudominio.com'
-    ).split(',')
+
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://172.17.181.84:5173"
+]
 
 CORS_ALLOW_HEADERS = [
     'accept',

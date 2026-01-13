@@ -25,7 +25,7 @@ class Contrato(models.Model):
     id = models.BigAutoField(primary_key=True)
 
     # Multitenancy explícito por empresaId para respetar la regla global
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",
@@ -34,6 +34,7 @@ class Contrato(models.Model):
     )
 
     tipo = models.CharField(max_length=20, choices=TipoContrato.choices)
+    salario = models.DecimalField(max_digits=12, decimal_places=2, help_text="Salario mensual bruto")
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField(null=True, blank=True)
     salario_base = models.DecimalField(max_digits=12, decimal_places=2)

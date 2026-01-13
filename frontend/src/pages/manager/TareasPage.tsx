@@ -1,48 +1,70 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Search, CheckCircle, Clock, AlertCircle, User, Calendar } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Plus, Search, CheckCircle, Clock, AlertCircle, User as UserIcon, Calendar } from 'lucide-react';
+import { toast } from 'react-toastify';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
 import { serviciosAPI } from '../../services/serviciosAPI';
-import { Task } from '../../types';
+import { Task, User } from '../../types';
 
 const TareasPage: React.FC = () => {
   const [tareas, establecerTareas] = useState<Task[]>([]);
   const [tareasFiltradas, establecerTareasFiltradas] = useState<Task[]>([]);
+  const [teamMembers, setTeamMembers] = useState<User[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
   const [filtroEstado, establecerFiltroEstado] = useState<'todas' | 'pendiente' | 'en_progreso' | 'completada'>('todas');
   const [cargando, establecerCargando] = useState(true);
   const [modalAbierto, establecerModalAbierto] = useState(false);
   const [tareaSeleccionada, establecerTareaSeleccionada] = useState<Task | null>(null);
   
-  const [formulario, establecerFormulario] = useState({
+  type FormState = {
+    title: string;
+    description: string;
+    assignedTo: string;
+    dueDate: string;
+    priority: 'baja' | 'media' | 'alta';
+  };
+
+  const [formulario, establecerFormulario] = useState<FormState>({
     title: '',
     description: '',
     assignedTo: '',
     dueDate: '',
-    priority: 'media' as 'baja' | 'media' | 'alta',
+    priority: 'media',
   });
 
-  useEffect(() => {
-    cargarTareas();
-  }, []);
+  const [historialTareas, establecerHistorialTareas] = useState<Record<string, Array<any>>>({});
+
+  
 
   useEffect(() => {
     filtrarTareas();
   }, [tareas, busqueda, filtroEstado]);
 
-  const cargarTareas = async () => {
+  const cargarTareas = useCallback(async () => {
     try {
       establecerCargando(true);
       const datos = await serviciosAPI.tareas.listarTareas();
       establecerTareas(datos);
+      // Cargar miembros del equipo (filtrado por rol empleado)
+      try {
+        const usuarios = (await serviciosAPI.usuarios.listarUsuarios()) as User[];
+        const equipo = usuarios.filter((u) => u.roles?.some((r: any) => r.nombre === 'empleado'));
+        setTeamMembers(equipo);
+      } catch (e) {
+        console.warn('No se pudieron cargar miembros del equipo:', e);
+      }
     } catch (error) {
       console.error('Error al cargar tareas:', error);
     } finally {
       establecerCargando(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    cargarTareas();
+  }, [cargarTareas]);
 
   const filtrarTareas = () => {
     let resultado = tareas;
@@ -76,8 +98,20 @@ const TareasPage: React.FC = () => {
     establecerModalAbierto(true);
   };
 
-  const manejarCambioFormulario = (campo: string, valor: any) => {
-    establecerFormulario((prev) => ({ ...prev, [campo]: valor }));
+  const abrirEditar = (tarea: Task) => {
+    establecerTareaSeleccionada(tarea);
+    establecerFormulario({
+      title: tarea.title || '',
+      description: tarea.description || '',
+      assignedTo: tarea.assignedTo || '',
+      dueDate: tarea.dueDate ? tarea.dueDate.split('T')[0] : '',
+      priority: tarea.priority === 'High' ? 'alta' : tarea.priority === 'Medium' ? 'media' : 'baja',
+    });
+    establecerModalAbierto(true);
+  };
+
+  const manejarCambioFormulario = (campo: keyof FormState, valor: FormState[keyof FormState]) => {
+    establecerFormulario((prev) => ({ ...prev, [campo]: valor } as FormState));
   };
 
   const guardarTarea = async () => {
@@ -91,12 +125,18 @@ const TareasPage: React.FC = () => {
           dueDate = `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
         }
       }
-      await serviciosAPI.tareas.crearTarea({
+      const payload = {
         ...formulario,
         dueDate,
         priority: prioridadMapeo[formulario.priority] as 'Low' | 'Medium' | 'High'
-      });
+      };
+      if (tareaSeleccionada) {
+        await serviciosAPI.tareas.actualizarTarea(tareaSeleccionada.id, payload);
+      } else {
+        await serviciosAPI.tareas.crearTarea(payload);
+      }
       establecerModalAbierto(false);
+      establecerTareaSeleccionada(null);
       cargarTareas();
     } catch (error) {
       console.error('Error al guardar tarea:', error);
@@ -149,6 +189,64 @@ const TareasPage: React.FC = () => {
         return 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400';
     }
   };
+
+  const obtenerNombreAsignado = (id?: string) => {
+    if (!id) return null;
+    const u = teamMembers.find((m) => m.id === id);
+    if (u) return `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
+    return null;
+  };
+  const tareasPorAsignado = useMemo(() => {
+    const map: Record<string, Task[]> = {};
+    // inicializar con cada miembro del equipo
+    teamMembers.forEach((m) => {
+      map[m.id] = [];
+    });
+    map['__unassigned__'] = [];
+
+    tareasFiltradas.forEach((t) => {
+      const key = t.assignedTo || '__unassigned__';
+      if (!map[key]) map[key] = [];
+      map[key].push(t);
+    });
+
+    return map;
+  }, [tareasFiltradas, teamMembers]);
+
+  const handleDragStart = (e: React.DragEvent, tareaId: string) => {
+    e.dataTransfer.setData('text/plain', tareaId);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDrop = async (e: React.DragEvent, nuevoAssignedTo: string | null) => {
+    e.preventDefault();
+    const tareaId = e.dataTransfer.getData('text/plain');
+    if (!tareaId) return;
+
+    const anterior = tareas.find((t) => t.id === tareaId);
+    const anteriorAssigned = anterior?.assignedTo || null;
+
+    // optimista UI
+    establecerTareas((prev) => prev.map((t) => (t.id === tareaId ? { ...t, assignedTo: nuevoAssignedTo || '' } : t)));
+
+    try {
+      await serviciosAPI.tareas.actualizarTarea(tareaId, { assignedTo: nuevoAssignedTo || '' });
+      // actualizar historial local
+      establecerHistorialTareas((prev) => {
+        const entry = { from: anteriorAssigned, to: nuevoAssignedTo, date: new Date().toISOString() };
+        const arr = prev[tareaId] ? [...prev[tareaId], entry] : [entry];
+        return { ...prev, [tareaId]: arr };
+      });
+      toast.success('Tarea reasignada correctamente');
+    } catch (err) {
+      // revertir en caso de error
+      establecerTareas((prev) => prev.map((t) => (t.id === tareaId ? { ...t, assignedTo: anteriorAssigned || '' } : t)));
+      console.error('Error al reasignar tarea:', err);
+      toast.error('Error al reasignar la tarea');
+    }
+  };
+
+  const allowDrop = (e: React.DragEvent) => e.preventDefault();
 
   if (cargando) {
     return (
@@ -271,58 +369,92 @@ const TareasPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Lista de Tareas */}
-      <div className="grid grid-cols-1 gap-4">
-        {tareasFiltradas.map((tarea) => (
-          <Card key={tarea.id} className="hover:shadow-md transition-shadow">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-2">
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tarea.title}</h3>
-                  <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorPrioridad(tarea.priority)}`}>
-                    {tarea.priority?.charAt(0).toUpperCase() + (tarea.priority?.slice(1) || '')}
-                  </span>
-                  <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorEstado(tarea.status)}`}>
-                    {tarea.status === 'In Progress'
-                      ? 'En Progreso'
-                      : tarea.status === 'Pending'
-                      ? 'Pendiente'
-                      : tarea.status === 'Completed'
-                      ? 'Completada'
-                      : tarea.status}
-                  </span>
-                </div>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{tarea.description}</p>
-                <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
-                  {tarea.assignedTo && (
-                    <div className="flex items-center gap-1">
-                      <User size={14} />
-                      <span>Asignado a: Usuario {tarea.assignedTo}</span>
-                    </div>
-                  )}
-                  {tarea.dueDate && (
-                    <div className="flex items-center gap-1">
-                      <Calendar size={14} />
-                      <span>Vence: {new Date(tarea.dueDate).toLocaleDateString('es-EC')}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                {tarea.status !== 'Completed' && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-2"
-                    onClick={() => completarTarea(tarea.id)}
+      {/* Lista de Tareas (columnas por miembro) */}
+      <div className="flex gap-4 overflow-x-auto py-2">
+        {[...teamMembers, { id: '__unassigned__', first_name: 'Sin', last_name: 'asignar', email: '' } as any].map((member) => {
+          const key = member.id || '__unassigned__';
+          const tareasDeMiembro = tareasPorAsignado[key] || [];
+          return (
+            <div
+              key={key}
+              onDragOver={allowDrop}
+              onDrop={(e) => handleDrop(e, key === '__unassigned__' ? null : key)}
+              className="min-w-[300px] max-w-xs bg-slate-800/30 dark:bg-slate-700/20 rounded-lg p-3"
+            >
+              <h4 className="text-sm font-semibold mb-3 text-slate-200">
+                {key === '__unassigned__' ? 'Sin asignar' : `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email}
+              </h4>
+              <div className="space-y-3">
+                {tareasDeMiembro.map((tarea) => (
+                  <Card
+                    key={tarea.id}
+                    className="hover:shadow-md transition-shadow"
                   >
-                    <CheckCircle size={16} /> Completar
-                  </Button>
+                    <div className="flex items-start justify-between" draggable onDragStart={(e: React.DragEvent<HTMLDivElement>) => handleDragStart(e, tarea.id)}>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tarea.title}</h3>
+                          <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorPrioridad(tarea.priority)}`}>
+                            {tarea.priority?.charAt(0).toUpperCase() + (tarea.priority?.slice(1) || '')}
+                          </span>
+                          <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorEstado(tarea.status)}`}>
+                            {tarea.status === 'In Progress'
+                              ? 'En Progreso'
+                              : tarea.status === 'Pending'
+                              ? 'Pendiente'
+                              : tarea.status === 'Completed'
+                              ? 'Completada'
+                              : tarea.status}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{tarea.description}</p>
+                        <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
+                          {tarea.assignedTo && (
+                              <div className="flex items-center gap-1">
+                                <UserIcon size={14} />
+                                <span>
+                                  Asignado a: {tarea.assignedToName || obtenerNombreAsignado(tarea.assignedTo) || `Usuario ${tarea.assignedTo}`}
+                                </span>
+                              </div>
+                            )}
+                          {tarea.dueDate && (
+                            <div className="flex items-center gap-1">
+                              <Calendar size={14} />
+                              <span>Vence: {new Date(tarea.dueDate).toLocaleDateString('es-EC')}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        {tarea.status !== 'Completed' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-2"
+                            onClick={() => completarTarea(tarea.id)}
+                          >
+                            <CheckCircle size={16} /> Completar
+                          </Button>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-2"
+                          onClick={() => abrirEditar(tarea)}
+                        >
+                          Editar
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+                {tareasDeMiembro.length === 0 && (
+                  <div className="text-sm text-slate-400">Sin tareas</div>
                 )}
               </div>
             </div>
-          </Card>
-        ))}
+          );
+        })}
       </div>
 
       {tareasFiltradas.length === 0 && (
@@ -335,7 +467,7 @@ const TareasPage: React.FC = () => {
       )}
 
       {/* Modal de Nueva Tarea */}
-      <Modal isOpen={modalAbierto} onClose={() => establecerModalAbierto(false)} title="Nueva Tarea">
+      <Modal isOpen={modalAbierto} onClose={() => establecerModalAbierto(false)} title={tareaSeleccionada ? 'Editar Tarea' : 'Nueva Tarea'}>
         <div className="space-y-4">
           <Input
             label="Título"
@@ -358,12 +490,21 @@ const TareasPage: React.FC = () => {
             />
           </div>
 
-          <Input
-            label="Asignar a (ID de usuario)"
-            value={formulario.assignedTo}
-            onChange={(e) => manejarCambioFormulario('assignedTo', e.target.value)}
-            placeholder="ID del usuario"
-          />
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Asignar a</label>
+            <select
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+              value={formulario.assignedTo}
+              onChange={(e) => manejarCambioFormulario('assignedTo', e.target.value)}
+            >
+              <option value="">-- Sin asignar --</option>
+              {teamMembers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {`${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <Input
             label="Fecha de vencimiento"
@@ -387,11 +528,24 @@ const TareasPage: React.FC = () => {
             </select>
           </div>
 
+          {tareaSeleccionada && historialTareas[tareaSeleccionada.id] && (
+            <div className="bg-slate-50/5 p-3 rounded">
+              <p className="text-sm font-medium mb-2">Historial de reasignaciones</p>
+              <ul className="text-sm space-y-1">
+                {historialTareas[tareaSeleccionada.id].map((h: any, idx: number) => (
+                  <li key={idx} className="text-slate-400">
+                    {new Date(h.date).toLocaleString()} — {h.from || 'Sin asignar'} → {h.to || 'Sin asignar'}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="flex justify-end gap-2 pt-4">
             <Button variant="outline" onClick={() => establecerModalAbierto(false)}>
               Cancelar
             </Button>
-            <Button onClick={guardarTarea}>Crear Tarea</Button>
+            <Button onClick={guardarTarea}>{tareaSeleccionada ? 'Guardar cambios' : 'Crear Tarea'}</Button>
           </div>
         </div>
       </Modal>

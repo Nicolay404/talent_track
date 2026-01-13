@@ -11,7 +11,6 @@ from .models_extended import (
     PlantillaContrato,
     Contrato,
     ValidacionFichaje,
-    IntegracionAPI,
     DocumentoInstitucional,
     VersionDocumento,
     PoliticaDepartamento,
@@ -152,28 +151,6 @@ class ValidacionFichajeSerializer(serializers.ModelSerializer):
             'tolerancia_entrada_minutos', 'tolerancia_salida_minutos',
             'permitir_fichaje_fuera_horario', 'activo', 'actualizado_el'
         ]
-        read_only_fields = ['id', 'actualizado_el']
-
-
-class IntegracionAPISerializer(serializers.ModelSerializer):
-    """Serializer para integraciones API."""
-    
-    class Meta:
-        model = IntegracionAPI
-        fields = [
-            'id', 'empresa', 'nombre', 'tipo', 'descripcion', 'proveedor',
-            'url_base', 'api_key', 'configuracion', 'mapeo_campos', 'estado',
-            'ultima_sincronizacion', 'ultimo_error', 'sincronizar_empleados',
-            'sincronizar_asistencia', 'sincronizar_nomina', 'frecuencia_sync',
-            'activo', 'creado_el', 'actualizado_el'
-        ]
-        read_only_fields = ['id', 'creado_el', 'actualizado_el', 'ultima_sincronizacion', 'ultimo_error']
-        extra_kwargs = {
-            'api_key': {'write_only': True},
-            'api_secret': {'write_only': True},
-        }
-
-
 class GenerarContratoSerializer(serializers.Serializer):
     """Serializer para generar contrato desde plantilla."""
     empleado_id = serializers.UUIDField()

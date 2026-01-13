@@ -4,6 +4,10 @@ from .models import (
     SolicitudAusencia,
     EstadoSolicitud,
     JornadaCalculada,
+    TipoAusencia,
+    Contrato,
+    TipoContrato,
+    CatalogoTipoContrato,
 )
 
 
@@ -116,3 +120,46 @@ class SolicitudAusenciaSerializer(serializers.ModelSerializer):
 
     def get_razon(self, obj):
         return obj.motivo
+
+
+class TipoAusenciaSerializer(serializers.ModelSerializer):
+    """Serializer para el catálogo de tipos de ausencia.
+    
+    Mapea los campos del modelo TipoAusencia para exposición CRUD:
+    - nombre: nombre del tipo de ausencia
+    - afcta_sueldo (campo en DB): "es_remunerado" en la respuesta API
+    - requiere_soporte: si requiere justificante/soporte
+    - activo: si el tipo está activo
+    """
+    
+    es_remunerado = serializers.BooleanField(source='afcta_sueldo')
+    
+    class Meta:
+        model = TipoAusencia
+        fields = ['id', 'nombre', 'es_remunerado', 'requiere_soporte', 'activo']
+        read_only_fields = ['id']
+
+
+class CatalogoTipoContratoSerializer(serializers.ModelSerializer):
+    """Serializer para el catálogo de tipos de contrato.
+    
+    Expone los tipos de contrato disponibles globalmente en el sistema.
+    """
+    
+    class Meta:
+        model = CatalogoTipoContrato
+        fields = ['id', 'nombre', 'descripcion', 'activo']
+        read_only_fields = ['id']
+
+
+class ContratoSerializer(serializers.ModelSerializer):
+    """Serializer para el modelo Contrato.
+    
+    Expone la información detallada de contratos individuales de empleados.
+    """
+    
+    class Meta:
+        model = Contrato
+        fields = ['id', 'tipo', 'salario_base', 'fecha_inicio', 'vigente']
+        read_only_fields = ['id']
+

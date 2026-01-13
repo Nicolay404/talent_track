@@ -61,25 +61,22 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         """
         Filtra usuarios según el rol del usuario autenticado.
-        
-        - SuperAdmin: Ve todos los usuarios del sistema
-        - Otros roles: Solo ven usuarios de su empresa
         """
         user = self.request.user
         qs = super().get_queryset()
         
-        # [PERFORMANCE] Cachear la verificación de rol para evitar queries repetidas
-        # Rol SUPERADMIN identificado por nombre, sin constante en modelo
-        es_superadmin = user.roles.filter(nombre="SUPERADMIN").exists()
+        # nombre__iexact='superadmin': Busca 'SuperAdmin', 'SUPERADMIN' o 'superadmin'.
+        es_superadmin = user.is_superuser or user.roles.filter(nombre__iexact="superadmin").exists()
         
         if es_superadmin:
-            logger.debug(f"Usuario {user.email} (superadmin) accediendo a todos los usuarios")
+            # logger.debug(f"Usuario {user.email} (superadmin) accediendo a todos los usuarios")
             return qs
-        if user.empresa_id:
-            logger.debug(f"Usuario {user.email} accediendo a usuarios de empresa {user.empresa_id}")
+            
+        if hasattr(user, 'empresa_id') and user.empresa_id:
+            # logger.debug(f"Usuario {user.email} accediendo a usuarios de empresa {user.empresa_id}")
             return qs.filter(empresa_id=user.empresa_id)
         
-        logger.warning(f"Usuario {user.email} sin empresa asignada, retornando queryset vacío")
+        print(f"[WARNING] Usuario {user.email} sin empresa y no es superadmin. Retornando vacío.")
         return qs.none()
 
     def create(self, request, *args, **kwargs):
@@ -347,3 +344,31 @@ class RoleViewSet(viewsets.ModelViewSet):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+
+    def post(self, request, *args, **kwargs):
+        """Extiende el login JWT para registrar intentos y disparar alertas."""
+        # Importación local para evitar dependencias circulares
+        from apps.core.email_service import AlertaMonitor
+
+        ip = request.META.get("REMOTE_ADDR", "")
+        user_agent = request.META.get("HTTP_USER_AGENT", "")
+        email = request.data.get("email") or ""
+
+        response = super().post(request, *args, **kwargs)
+
+        # Consideramos éxito si el status code es 200
+        exitoso = response.status_code == status.HTTP_200_OK
+
+        # Solo registramos si tenemos un email (campo de login)
+        if email:
+            razon_fallo = None if exitoso else f"status_{response.status_code}"
+            # Delegamos el registro y la lógica de alertas al monitor
+            AlertaMonitor.registrar_intento_login(
+                email=email,
+                ip=ip,
+                exitoso=exitoso,
+                user_agent=user_agent,
+                razon_fallo=razon_fallo,
+            )
+
+        return response

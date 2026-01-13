@@ -3,6 +3,25 @@ import { Shield, Search, Filter, Eye, AlertTriangle, CheckCircle, Info, XCircle 
 import Card from '../../components/ui/Card';
 import { serviciosAPI } from '../../services/serviciosAPI';
 
+const formatearFechaLocal = (fechaIso: string): string => {
+  if (!fechaIso) return '-';
+  const date = new Date(fechaIso);
+  if (Number.isNaN(date.getTime())) return '-';
+
+  const dia = date.getDate().toString().padStart(2, '0');
+  const mes = (date.getMonth() + 1).toString().padStart(2, '0');
+  const anio = date.getFullYear();
+
+  let horas = date.getHours();
+  const minutos = date.getMinutes().toString().padStart(2, '0');
+  const sufijo = horas >= 12 ? 'PM' : 'AM';
+  horas = horas % 12;
+  if (horas === 0) horas = 12;
+  const horasStr = horas.toString().padStart(2, '0');
+
+  return `${dia}/${mes}/${anio} ${horasStr}:${minutos} ${sufijo}`;
+};
+
 const AuditoriaPage: React.FC = () => {
   const [logs, setLogs] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -146,7 +165,7 @@ const AuditoriaPage: React.FC = () => {
               {logsFiltrados.map((log) => (
                 <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                   <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400">
-                    {new Date(log.fecha).toLocaleString()}
+                      {formatearFechaLocal(log.fecha)}
                   </td>
                   <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-white">
                     {log.usuario_id || 'Sistema'}
