@@ -169,14 +169,14 @@ export default function AttendancePage() {
       setHistory((prev) => [record, ...prev].slice(0, 60));
       setBanner({
         kind: "success",
-        title: "Attendance registered (mock)",
-        description: `${type.replace("_", " ")} at ${record.time}. IP ${record.ip}.`,
+        title: "Asistencia registrada (mock)",
+        description: `${type === "check_in" ? "Entrada" : "Salida"} a las ${record.time}. IP ${record.ip}.`,
       });
 
       setPhoto(null);
       if (photoRef.current) photoRef.current.value = "";
     } catch {
-      setBanner({ kind: "error", title: "Failed to register (mock)", description: "Please try again." });
+      setBanner({ kind: "error", title: "Error al registrar (mock)", description: "Inténtalo de nuevo." });
     } finally {
       setSaving(false);
     }
@@ -186,12 +186,12 @@ export default function AttendancePage() {
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Attendance</h1>
-          <p className="mt-1 text-sm text-slate-600">Register your check-in/out (mocked).</p>
+          <h1 className="text-xl font-bold text-slate-900">Mi asistencia</h1>
+          <p className="mt-1 text-sm text-slate-600">Registra tu entrada y salida laboral (mocked).</p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
-          Today records: <span className="font-semibold text-slate-900">{todayCount}</span>
+          Registros de hoy: <span className="font-semibold text-slate-900">{todayCount}</span>
         </div>
       </div>
 
@@ -199,22 +199,22 @@ export default function AttendancePage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-1">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Register</h2>
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Registrar asistencia</h2>
 
           <div className="mt-4">
-            <label className="text-sm font-semibold text-slate-900">Type</label>
+            <label className="text-sm font-semibold text-slate-900">Tipo</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as AttendanceType)}
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
             >
-              <option value="check_in">Check in</option>
-              <option value="check_out">Check out</option>
+              <option value="check_in">Entrada</option>
+              <option value="check_out">Salida</option>
             </select>
           </div>
 
           <div className="mt-4">
-            <label className="text-sm font-semibold text-slate-900">Photo (optional)</label>
+            <label className="text-sm font-semibold text-slate-900">Foto (opcional)</label>
             <input
               ref={photoRef}
               type="file"
@@ -222,7 +222,7 @@ export default function AttendancePage() {
               onChange={(e) => setPhoto((e.target.files?.[0] as File) ?? null)}
               className="mt-2 block w-full text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-slate-800"
             />
-            {photo ? <p className="mt-2 text-xs text-slate-500">Selected: {photo.name}</p> : null}
+            {photo ? <p className="mt-2 text-xs text-slate-500">Seleccionada: {photo.name}</p> : null}
           </div>
 
           <button
@@ -232,32 +232,32 @@ export default function AttendancePage() {
             className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : null}
-            Register
+            Registrar
           </button>
 
-          <p className="mt-3 text-xs text-slate-500">GPS and IP are mocked in this demo.</p>
+          <p className="mt-3 text-xs text-slate-500">GPS e IP simulados en esta demo.</p>
         </div>
 
         <div className="space-y-3 lg:col-span-2">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">History</h2>
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Historial de asistencia</h2>
 
           {history.length ? (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <table className="min-w-full divide-y divide-slate-200">
                 <thead className="bg-slate-50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Type</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Date</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Time</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Location</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Tipo</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Fecha</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Hora</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Ubicación</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">IP</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Photo</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Foto</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {history.slice(0, 30).map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 text-sm font-semibold text-slate-900">{r.type.replace("_", " ")}</td>
+                      <td className="px-4 py-3 text-sm font-semibold text-slate-900">{r.type === "check_in" ? "Entrada" : "Salida"}</td>
                       <td className="px-4 py-3 text-sm text-slate-700">{formatDate(r.date)}</td>
                       <td className="px-4 py-3 text-sm text-slate-700">{r.time}</td>
                       <td className="px-4 py-3 text-sm text-slate-700">
@@ -278,12 +278,12 @@ export default function AttendancePage() {
             </div>
           ) : (
             <div className="rounded-xl border border-dashed p-10 text-center">
-              <p className="text-sm font-semibold text-slate-900">No records</p>
-              <p className="mt-1 text-sm text-slate-600">Register your first check-in/out.</p>
+              <p className="text-sm font-semibold text-slate-900">Sin registros</p>
+              <p className="mt-1 text-sm text-slate-600">Registra tu primera entrada/salida.</p>
             </div>
           )}
 
-          <p className="text-xs text-slate-500">Showing latest 30 entries.</p>
+          <p className="text-xs text-slate-500">Últimos 30 días.</p>
         </div>
       </div>
     </div>

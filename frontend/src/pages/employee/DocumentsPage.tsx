@@ -86,7 +86,7 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
       </div>
       {onClose ? (
         <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50">
-          Close
+          Cerrar
         </button>
       ) : null}
     </div>
@@ -108,7 +108,12 @@ function StatusPill({ status }: { status: DocStatus }) {
     expired: "bg-amber-50 text-amber-800",
     missing: "bg-red-50 text-red-700",
   };
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${map[status]}`}>{status}</span>;
+  const labels: Record<DocStatus, string> = {
+    valid: "Vigente",
+    expired: "Vencido",
+    missing: "Pendiente",
+  };
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${map[status]}`}>{labels[status]}</span>;
 }
 
 function EmptyState({ title, description }: { title: string; description?: string }) {
@@ -132,35 +137,35 @@ function seedDocuments(): EmployeeDocument[] {
     {
       id: uuid(),
       category: "personal",
-      name: "National ID",
-      description: "Identity document.",
-      fileName: "id_card.pdf",
+      name: "DNI / Identificación",
+      description: "Documento de identidad.",
+      fileName: "dni_scan.pdf",
       uploadedAt: d(40),
       status: "valid",
     },
     {
       id: uuid(),
       category: "personal",
-      name: "Proof of address",
-      description: "Utility bill or official certificate.",
-      fileName: "address_proof.pdf",
+      name: "Comprobante de domicilio",
+      description: "Recibo de luz, agua o teléfono.",
+      fileName: "recibo_luz.pdf",
       uploadedAt: d(130),
       status: "expired",
     },
     {
       id: uuid(),
       category: "labor",
-      name: "Employment contract",
-      description: "Signed contract.",
-      fileName: "contract_signed.pdf",
+      name: "Contrato de Trabajo",
+      description: "Contrato firmado.",
+      fileName: "contrato_firmado.pdf",
       uploadedAt: d(200),
       status: "valid",
     },
     {
       id: uuid(),
       category: "labor",
-      name: "Confidentiality agreement",
-      description: "NDA.",
+      name: "Acuerdo de Confidencialidad",
+      description: "NDA firmado.",
       status: "missing",
     },
   ];
@@ -174,16 +179,16 @@ function seedNotifications(): Notification[] {
     {
       id: uuid(),
       kind: "warning",
-      title: "Document expiring",
-      description: "Your proof of address is older than 3 months. Please upload an updated document.",
+      title: "Documento por vencer",
+      description: "Tu comprobante de domicilio tiene más de 3 meses. Por favor actualízalo.",
       createdAt: d(2),
       read: false,
     },
     {
       id: uuid(),
       kind: "info",
-      title: "New labor document required",
-      description: "Please review and upload the signed NDA.",
+      title: "Nuevo documento laboral requerido",
+      description: "Por favor revisa y firma el acuerdo de confidencialidad.",
       createdAt: d(12),
       read: true,
     },
@@ -198,7 +203,7 @@ async function mockDownload(doc: EmployeeDocument) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = doc.fileName ?? "document.txt";
+  a.download = doc.fileName ?? "documento.txt";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -223,16 +228,16 @@ export default function DocumentsPage() {
 
   async function onDownload(doc: EmployeeDocument) {
     if (!doc.fileName) {
-      setBanner({ kind: "warning", title: "No file available", description: "This document has no file uploaded yet." });
+      setBanner({ kind: "warning", title: "Sin archivo", description: "Este documento no tiene un archivo cargado aun." });
       return;
     }
 
     setDownloadingId(doc.id);
     try {
       await mockDownload(doc);
-      setBanner({ kind: "success", title: "Download started (mock)", description: `Downloading: ${doc.fileName}` });
+      setBanner({ kind: "success", title: "Descarga iniciada (mock)", description: `Descargando: ${doc.fileName}` });
     } catch {
-      setBanner({ kind: "error", title: "Download failed (mock)", description: "Please try again." });
+      setBanner({ kind: "error", title: "Error en descarga (mock)", description: "Inténtalo de nuevo." });
     } finally {
       setDownloadingId(null);
     }
@@ -240,7 +245,7 @@ export default function DocumentsPage() {
 
   function markAllAsRead() {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    setBanner({ kind: "info", title: "Notifications marked as read" });
+    setBanner({ kind: "info", title: "Notificaciones marcadas como leídas" });
   }
 
   function toggleRead(id: string) {
@@ -248,17 +253,17 @@ export default function DocumentsPage() {
   }
 
   function DocTable({ rows }: { rows: EmployeeDocument[] }) {
-    if (!rows.length) return <EmptyState title="No documents" description="No items in this category." />;
+    if (!rows.length) return <EmptyState title="Sin documentos" description="No hay items en esta categoría." />;
 
     return (
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Document</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Status</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Uploaded</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">File</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Documento</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Estado</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Subido el</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Archivo</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -288,7 +293,7 @@ export default function DocumentsPage() {
                       "bg-slate-900 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                     }
                   >
-                    {downloadingId === d.id ? "Downloading…" : "Download"}
+                    {downloadingId === d.id ? "Descargando…" : "Descargar documento"}
                   </button>
                 </td>
               </tr>
@@ -300,97 +305,47 @@ export default function DocumentsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <SectionTitle title="Documents" subtitle="Your personal and labor documents (mocked)." />
+        <SectionTitle title="Mis documentos" subtitle="Gestiona y descarga tus documentos laborales y personales." />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
-            Unread notifications: <span className="font-semibold text-slate-900">{unreadCount}</span>
-          </div>
-          <button
-            type="button"
-            onClick={markAllAsRead}
-            className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200"
-          >
-            Mark all as read
-          </button>
-        </div>
+        {unreadCount > 0 ? (
+           <button onClick={markAllAsRead} className="text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline">
+             Marcar notificaciones como leídas
+           </button>
+        ) : null}
       </div>
 
       {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Personal</h2>
-            <div className="mt-2">
-              <DocTable rows={groups.personal} />
-            </div>
-          </div>
+      {notifications.length > 0 && (
+         <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+           <h3 className="text-sm font-bold text-blue-900">Notificaciones</h3>
+           <ul className="mt-2 space-y-2">
+             {notifications.map(n => (
+               <li key={n.id} className={`flex items-start justify-between gap-2 text-sm ${n.read ? 'opacity-60' : ''}`}>
+                 <span className={n.kind === 'warning' ? 'text-amber-700 font-medium' : 'text-blue-800'}>
+                    • {n.title}: {n.description}
+                 </span>
+                 {!n.read && (
+                   <button onClick={() => toggleRead(n.id)} className="text-xs text-blue-600 hover:underline shrink-0">
+                     Marcar leído
+                   </button>
+                 )}
+               </li>
+             ))}
+           </ul>
+         </div>
+      )}
 
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Labor</h2>
-            <div className="mt-2">
-              <DocTable rows={groups.labor} />
-            </div>
-          </div>
-        </div>
+      <div>
+        <h2 className="mb-4 text-lg font-bold text-slate-900">Descargar mis documentos laborales</h2>
+        <DocTable rows={groups.labor} />
+      </div>
 
-        <aside className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Notifications</h2>
-            <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{notifications.length}</span>
-          </div>
-
-          <div className="mt-3 space-y-2">
-            {notifications.length ? (
-              notifications
-                .slice()
-                .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-                .map((n) => (
-                  <button
-                    key={n.id}
-                    type="button"
-                    onClick={() => toggleRead(n.id)}
-                    className={
-                      "w-full rounded-lg border p-3 text-left transition " +
-                      (n.read ? "border-slate-200 bg-white" : "border-slate-200 bg-slate-50")
-                    }
-                    title="Click to toggle read/unread"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900">{n.title}</p>
-                        {n.description ? <p className="mt-1 text-xs text-slate-600">{n.description}</p> : null}
-                        <p className="mt-2 text-xs text-slate-500">{formatDateTime(n.createdAt)}</p>
-                      </div>
-                      <span
-                        className={
-                          "inline-flex rounded-full px-2 py-1 text-xs font-semibold " +
-                          (n.kind === "success"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : n.kind === "warning"
-                              ? "bg-amber-50 text-amber-800"
-                              : n.kind === "error"
-                                ? "bg-red-50 text-red-700"
-                                : "bg-blue-50 text-blue-900")
-                        }
-                      >
-                        {n.read ? "read" : "new"}
-                      </span>
-                    </div>
-                  </button>
-                ))
-            ) : (
-              <EmptyState title="No notifications" description="You're all caught up." />
-            )}
-          </div>
-
-          <p className="mt-4 text-xs text-slate-500">
-            Tip: Clicking a notification toggles read/unread (mock behavior).
-          </p>
-        </aside>
+      <div>
+        <h2 className="mb-4 text-lg font-bold text-slate-900">Documentos Personales</h2>
+        <DocTable rows={groups.personal} />
       </div>
     </div>
   );

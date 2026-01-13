@@ -114,6 +114,7 @@
     "activeAlerts": "Active Alerts",
     "pendingRequests": "Pending Requests",
     "today": "Today",
+    "tomorrow": "Tomorrow",
     "thisWeek": "This Week",
     "thisMonth": "This Month",
     "lastMonth": "Last Month"
@@ -531,5 +532,94 @@
       "generatedAt": "Generated on",
       "confirmDelete": "Delete this report?"
     }
+  },
+  "priority": {
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "attendanceStatus": {
+    "punctual": "Punctual",
+    "late": "Late",
+    "absent": "Absent"
+  },
+  "employeeDashboard": {
+    "title": "Dashboard",
+    "welcomeSub": "Welcome back, {{name}}.",
+    "registerAttendance": "Check In/Out",
+    "myAttendance": "My Attendance",
+    "viewHistory": "View History",
+    "viewAll": "View All",
+    "monthlySummary": "Monthly summary: You have fulfilled {{percent}}% of your working hours. You have {{late}} unjustified tardies.",
+    "pendingTasks": "Pending Tasks",
+    "due": "Due: {{date}}",
+    "todaysMeetings": "Today's Meetings",
+    "noMeetings": "You have no meetings scheduled for today.",
+    "notifications": "Notifications",
+    "viewAllNotifications": "View all notifications",
+    "loading": "Loading dashboard...",
+    "attendanceSummary": "Attendance Summary",
+    "attendanceLog": "Attendance History",
+    "quickAccess": {
+      "title": "Quick Access",
+      "requestLeave": "Request Leave",
+      "myDocuments": "My Payslips",
+      "myGoals": "My Goals",
+      "myProfile": "My Profile"
+    },
+    "charts": {
+      "title": "Statistical Summary",
+      "monthlyAttendance": "Days Attended this Month",
+      "punctuality": "My Punctuality Level",
+      "taskProgress": "Task Completion",
+      "requests": "My Requests Status",
+      "actions": {
+        "registerAttendance": "Check In/Out",
+        "viewDetails": "View Details",
+        "markCompleted": "Mark as Completed",
+        "requestLeave": "Request Leave",
+        "downloadReport": "Download Report"
+      },
+      "attendance": {
+        "present": "Present",
+        "absent": "Absent",
+        "days": "Days"
+      },
+      "punctualityLegend": {
+        "onTime": "On Time",
+        "late": "Late"
+      },
+      "tasks": {
+        "completed": "Completed",
+        "pending": "Pending"
+      },
+      "requestsLegend": {
+        "approved": "Approved",
+        "pending": "Under Review",
+        "rejected": "Rejected"
+      }
+    },
+    "mockData": {
+      "taskUpdateInfo": "Update personal information",
+      "taskPerformance": "Complete performance evaluation",
+      "taskSecurity": "Review security policies",
+      "meetingDaily": "Daily Meeting",
+      "meetingReview": "Quarterly Review",
+      "notifDocTitle": "New document available",
+      "notifDocMsg": "Your December payslip has been uploaded.",
+      "notifReminderTitle": "Reminder",
+      "notifReminderMsg": "Tomorrow is the last day to request vacation.",
+      "timeAgo2h": "2h ago",
+      "timeAgo5h": "5h ago",
+      "dateJan15": "Jan 15",
+      "dateJan07": "Jan 07"
+    }
+  },
+  "meetingType": {
+    "office": "Office",
+    "virtual": "Microsoft Teams"
+  },
+  "date": {
+    "yesterday": "Yesterday"
   }
 }

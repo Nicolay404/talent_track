@@ -164,12 +164,12 @@ function seedProfile(): ProfileForm {
   const birthDate = new Date(y, 4, 15).toISOString().slice(0, 10);
 
   return {
-    fullName: "Alex Employee",
-    email: "alex.employee@company.com",
-    phone: "+1 (555) 123-4567",
-    address: "123 Main St, Springfield",
-    emergencyContactName: "Taylor Employee",
-    emergencyContactPhone: "+1 (555) 765-4321",
+    fullName: "Alejandro Empleado",
+    email: "alex.empleado@empresa.com",
+    phone: "+51 987 654 321",
+    address: "Av. Principal 123, Lima",
+    emergencyContactName: "Valeria Empleado",
+    emergencyContactPhone: "+51 987 654 000",
     birthDate,
   };
 }
@@ -186,26 +186,26 @@ export default function ProfilePage() {
   const errors = useMemo(() => {
     const e: Partial<Record<keyof ProfileForm, string>> = {};
 
-    if (!form.fullName.trim()) e.fullName = "Full name is required.";
-    if (!form.email.trim()) e.email = "Email is required.";
-    else if (!isValidEmail(form.email)) e.email = "Invalid email format.";
+    if (!form.fullName.trim()) e.fullName = "El nombre completo es obligatorio.";
+    if (!form.email.trim()) e.email = "El correo es obligatorio.";
+    else if (!isValidEmail(form.email)) e.email = "Formato de correo inválido.";
 
-    if (!form.phone.trim()) e.phone = "Phone is required.";
-    else if (!isValidPhone(form.phone)) e.phone = "Invalid phone format.";
+    if (!form.phone.trim()) e.phone = "El teléfono es obligatorio.";
+    else if (!isValidPhone(form.phone)) e.phone = "Formato de teléfono inválido.";
 
-    if (!form.address.trim()) e.address = "Address is required.";
+    if (!form.address.trim()) e.address = "La dirección es obligatoria.";
 
-    if (!form.emergencyContactName.trim()) e.emergencyContactName = "Emergency contact name is required.";
+    if (!form.emergencyContactName.trim()) e.emergencyContactName = "El nombre del contacto es obligatorio.";
 
-    if (!form.emergencyContactPhone.trim()) e.emergencyContactPhone = "Emergency contact phone is required.";
-    else if (!isValidPhone(form.emergencyContactPhone)) e.emergencyContactPhone = "Invalid phone format.";
+    if (!form.emergencyContactPhone.trim()) e.emergencyContactPhone = "El teléfono del contacto es obligatorio.";
+    else if (!isValidPhone(form.emergencyContactPhone)) e.emergencyContactPhone = "Formato de teléfono inválido.";
 
-    if (!form.birthDate) e.birthDate = "Birth date is required.";
+    if (!form.birthDate) e.birthDate = "La fecha de nacimiento es obligatoria.";
     else {
       const age = calcAge(form.birthDate);
-      if (age === null) e.birthDate = "Invalid birth date.";
-      else if (age < 16) e.birthDate = "Employee must be at least 16 years old.";
-      else if (age > 90) e.birthDate = "Please verify the birth date.";
+      if (age === null) e.birthDate = "Fecha inválida.";
+      else if (age < 16) e.birthDate = "El empleado debe tener al menos 16 años.";
+      else if (age > 90) e.birthDate = "Por favor verifica la fecha.";
     }
 
     return e;
@@ -220,8 +220,8 @@ export default function ProfilePage() {
     const ticket = uuid().slice(0, 8).toUpperCase();
     setBanner({
       kind: "info",
-      title: "HR notified (simulated)",
-      description: `Your update request was sent to HR. Ticket: ${ticket}. Attachments: ${payload.attachments?.length ?? 0}.`,
+      title: "RRHH notificado (simulado)",
+      description: `Tu solicitud de actualización fue enviada a RRHH. Ticket: ${ticket}. Adjuntos: ${payload.attachments?.length ?? 0}.`,
     });
   }
 
@@ -230,7 +230,7 @@ export default function ProfilePage() {
     setBanner(null);
 
     if (hasErrors) {
-      setBanner({ kind: "error", title: "Please fix the highlighted fields" });
+      setBanner({ kind: "error", title: "Por favor corrige los campos resaltados" });
       return;
     }
 
@@ -242,13 +242,13 @@ export default function ProfilePage() {
       const meta = toAttachmentMeta(attachments);
       await simulateNotifyHR({ profile: form, attachments: meta });
 
-      setBanner({ kind: "success", title: "Profile updated (mock)", description: "Your changes were saved locally (mock)." });
+      setBanner({ kind: "success", title: "Perfil actualizado (mock)", description: "Tus cambios se guardaron localmente (mock)." });
 
       // clear attachments after submission
       setAttachments([]);
       if (filesRef.current) filesRef.current.value = "";
     } catch {
-      setBanner({ kind: "error", title: "Save failed (mock)", description: "Please try again." });
+      setBanner({ kind: "error", title: "Error al guardar (mock)", description: "Por favor intenta nuevamente." });
     } finally {
       setSaving(false);
     }
@@ -257,7 +257,7 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <SectionTitle title="Profile" subtitle="Update your personal information (mocked)." />
+        <SectionTitle title="Actualizar mis datos personales" subtitle="Mantén tu información personal y de contacto al día." />
       </div>
 
       {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
@@ -265,51 +265,51 @@ export default function ProfilePage() {
       <form onSubmit={onSubmit} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <FieldLabel label="Full name" />
+            <FieldLabel label="Nombre completo" />
             <input
               value={form.fullName}
               onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
-              placeholder="Your full name"
+              placeholder="Tu nombre completo"
             />
             {errors.fullName ? <InlineError>{errors.fullName}</InlineError> : null}
           </div>
 
           <div>
-            <FieldLabel label="Email" />
+            <FieldLabel label="Correo electrónico" />
             <input
               value={form.email}
               onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
-              placeholder="name@company.com"
+              placeholder="nombre@empresa.com"
             />
             {errors.email ? <InlineError>{errors.email}</InlineError> : null}
           </div>
 
           <div>
-            <FieldLabel label="Phone" />
+            <FieldLabel label="Teléfono" />
             <input
               value={form.phone}
               onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
-              placeholder="+1 555 123 4567"
+              placeholder="+51 999 999 999"
             />
             {errors.phone ? <InlineError>{errors.phone}</InlineError> : null}
           </div>
 
           <div className="sm:col-span-2">
-            <FieldLabel label="Address" />
+            <FieldLabel label="Dirección" />
             <input
               value={form.address}
               onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
-              placeholder="Street, city"
+              placeholder="Calle, Número, Distrito, Ciudad"
             />
             {errors.address ? <InlineError>{errors.address}</InlineError> : null}
           </div>
 
           <div>
-            <FieldLabel label="Birth date" hint="Required" />
+            <FieldLabel label="Fecha de nacimiento" />
             <input
               type="date"
               value={form.birthDate}
@@ -318,77 +318,68 @@ export default function ProfilePage() {
             />
             {errors.birthDate ? <InlineError>{errors.birthDate}</InlineError> : null}
           </div>
+        </div>
 
-          <div>
-            <FieldLabel label="Attachments" hint="Optional" />
+        <div className="mt-6 border-t border-slate-100 pt-4">
+          <h3 className="text-base font-semibold text-slate-900">Contacto de Emergencia</h3>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <FieldLabel label="Nombre del contacto" />
+              <input
+                value={form.emergencyContactName}
+                onChange={(e) => setForm((p) => ({ ...p, emergencyContactName: e.target.value }))}
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                placeholder="Nombre del familiar o amigo"
+              />
+              {errors.emergencyContactName ? <InlineError>{errors.emergencyContactName}</InlineError> : null}
+            </div>
+            <div>
+              <FieldLabel label="Teléfono del contacto" />
+              <input
+                value={form.emergencyContactPhone}
+                onChange={(e) => setForm((p) => ({ ...p, emergencyContactPhone: e.target.value }))}
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                placeholder="+51 999 999 999"
+              />
+              {errors.emergencyContactPhone ? <InlineError>{errors.emergencyContactPhone}</InlineError> : null}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 border-t border-slate-100 pt-4">
+          <h3 className="text-base font-semibold text-slate-900">Documentos de sustento</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Si cambiaste de dirección o estado civil, adjunta los documentos necesarios.
+          </p>
+
+          <div className="mt-4">
             <input
               ref={filesRef}
               type="file"
               multiple
-              onChange={(e) => setAttachments(Array.from(e.target.files ?? []))}
-              className="mt-2 block w-full text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-slate-800"
-            />
-            {attachments.length ? <p className="mt-2 text-xs text-slate-500">Selected {attachments.length} file(s).</p> : null}
-          </div>
-
-          <div className="sm:col-span-2">
-            <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <p className="text-sm font-semibold text-slate-900">Emergency contact</p>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <FieldLabel label="Name" />
-                  <input
-                    value={form.emergencyContactName}
-                    onChange={(e) => setForm((p) => ({ ...p, emergencyContactName: e.target.value }))}
-                    className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
-                    placeholder="Contact name"
-                  />
-                  {errors.emergencyContactName ? <InlineError>{errors.emergencyContactName}</InlineError> : null}
-                </div>
-                <div>
-                  <FieldLabel label="Phone" />
-                  <input
-                    value={form.emergencyContactPhone}
-                    onChange={(e) => setForm((p) => ({ ...p, emergencyContactPhone: e.target.value }))}
-                    className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
-                    placeholder="+1 555 000 0000"
-                  />
-                  {errors.emergencyContactPhone ? <InlineError>{errors.emergencyContactPhone}</InlineError> : null}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="sm:col-span-2 flex flex-wrap items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setForm(seedProfile());
-                setAttachments([]);
-                if (filesRef.current) filesRef.current.value = "";
-                setBanner({ kind: "info", title: "Form reset (mock)" });
+              className="block w-full text-sm text-slate-500 file:mr-4 file:rounded-full file:border-0 file:bg-slate-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-100"
+              onChange={(e) => {
+                if (e.target.files) {
+                  setAttachments(Array.from(e.target.files));
+                }
               }}
-              className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-200"
-            >
-              Reset
-            </button>
-
-            <LoadingButton type="submit" loading={saving} disabled={hasErrors}>
-              Save changes
-            </LoadingButton>
+            />
+            <ul className="mt-2 list-inside list-disc text-xs text-slate-500">
+              {attachments.map((f, i) => (
+                <li key={i}>
+                  {f.name} ({(f.size / 1024).toFixed(0)} KB)
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
-      </form>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Validation notes</h2>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
-          <li>Email is validated with a basic regex.</li>
-          <li>Phone allows digits and common separators.</li>
-          <li>Birth date must indicate an age between 16 and 90 (mock rule).</li>
-          <li>Attachments are optional and only stored as metadata in-memory.</li>
-        </ul>
-      </div>
+        <div className="mt-6 flex justify-end">
+          <LoadingButton type="submit" loading={saving} className="bg-slate-900 hover:bg-slate-800">
+            Guardar
+          </LoadingButton>
+        </div>
+      </form>
     </div>
   );
 }

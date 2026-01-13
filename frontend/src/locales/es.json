@@ -114,6 +114,7 @@
     "activeAlerts": "Alertas Activas",
     "pendingRequests": "Solicitudes Pendientes",
     "today": "Hoy",
+    "tomorrow": "Mañana",
     "thisWeek": "Esta Semana",
     "thisMonth": "Este Mes",
     "lastMonth": "Último Mes"
@@ -531,5 +532,94 @@
       "generatedAt": "Fecha de generación",
       "confirmDelete": "¿Eliminar este informe?"
     }
+  },
+  "priority": {
+    "high": "Alta",
+    "medium": "Media",
+    "low": "Baja"
+  },
+  "attendanceStatus": {
+    "punctual": "Puntual",
+    "late": "Tardes",
+    "absent": "Faltas"
+  },
+  "employeeDashboard": {
+    "title": "Panel principal",
+    "welcomeSub": "Bienvenido de nuevo, {{name}}.",
+    "registerAttendance": "Registrar asistencia",
+    "myAttendance": "Mi asistencia",
+    "viewHistory": "Ver historial",
+    "viewAll": "Ver todas",
+    "monthlySummary": "Resumen del mes: Has cumplido con el {{percent}}% de tus horas laborales. Tienes {{late}} tardanzas injustificadas.",
+    "pendingTasks": "Tareas pendientes",
+    "due": "Vence: {{date}}",
+    "todaysMeetings": "Reuniones de hoy",
+    "noMeetings": "No tienes reuniones programadas para hoy.",
+    "notifications": "Notificaciones",
+    "viewAllNotifications": "Ver todas las notificaciones",
+    "loading": "Cargando panel principal...",
+    "attendanceSummary": "Resumen de Asistencia",
+    "attendanceLog": "Historial de Asistencia",
+    "quickAccess": {
+      "title": "Accesos rápidos",
+      "requestLeave": "Solicitar Permiso",
+      "myDocuments": "Mis Boletas",
+      "myGoals": "Mis Objetivos",
+      "myProfile": "Mi Perfil"
+    },
+    "charts": {
+      "title": "Resumen Estadístico",
+      "monthlyAttendance": "Días Asistidos en el Mes",
+      "punctuality": "Mi Nivel de Puntualidad",
+      "taskProgress": "Cumplimiento de Tareas",
+      "requests": "Estado de Mis Solicitudes",
+      "actions": {
+        "registerAttendance": "Registrar asistencia",
+        "viewDetails": "Ver detalle",
+        "markCompleted": "Marcar como completado",
+        "requestLeave": "Solicitar permiso",
+        "downloadReport": "Descargar reporte"
+      },
+      "attendance": {
+        "present": "Asistidos",
+        "absent": "Ausencias",
+        "days": "Días"
+      },
+      "punctualityLegend": {
+        "onTime": "A tiempo",
+        "late": "Tardanzas"
+      },
+      "tasks": {
+        "completed": "Finalizadas",
+        "pending": "Pendientes"
+      },
+      "requestsLegend": {
+        "approved": "Aprobadas",
+        "pending": "En revisión",
+        "rejected": "Rechazadas"
+      }
+    },
+    "mockData": {
+      "taskUpdateInfo": "Actualizar información personal",
+      "taskPerformance": "Completar evaluación de desempeño",
+      "taskSecurity": "Revisar políticas de seguridad",
+      "meetingDaily": "Reunión Diaria",
+      "meetingReview": "Revisión trimestral",
+      "notifDocTitle": "Nuevo documento disponible",
+      "notifDocMsg": "Se ha subido tu boleta de pago de Diciembre.",
+      "notifReminderTitle": "Recordatorio",
+      "notifReminderMsg": "Mañana es el último día para solicitar vacaciones.",
+      "timeAgo2h": "Hace 2h",
+      "timeAgo5h": "Hace 5h",
+      "dateJan15": "15 Ene",
+      "dateJan07": "07 Ene"
+    }
+  },
+  "meetingType": {
+    "office": "Oficina",
+    "virtual": "Microsoft Teams"
+  },
+  "date": {
+    "yesterday": "Ayer"
   }
 }

@@ -15,7 +15,7 @@ import React, { useMemo, useRef, useState } from "react";
  * - Do not alter backend or global state
  */
 
-type TaskStatus = "pending" | "completed";
+type TaskStatus = "pendiente" | "completada";
 
 type TaskAttachment = {
   name: string;
@@ -26,7 +26,7 @@ type TaskAttachment = {
 type TaskComment = {
   id: string;
   createdAt: string; // ISO
-  author: "me" | "supervisor";
+  author: "yo" | "supervisor";
   message: string;
   attachments?: TaskAttachment[];
 };
@@ -54,12 +54,12 @@ function clamp(n: number, min: number, max: number) {
 
 function formatDate(isoOrYmd: string) {
   const d = isoOrYmd.includes("T") ? new Date(isoOrYmd) : new Date(`${isoOrYmd}T00:00:00`);
-  return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat("es-PE", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
 function formatDateTime(iso: string) {
   const d = new Date(iso);
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("es-PE", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -113,7 +113,7 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
       </div>
       {onClose ? (
         <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50">
-          Close
+          Cerrar
         </button>
       ) : null}
     </div>
@@ -169,8 +169,8 @@ function LoadingButton({ loading, children, className, type = "button", onClick,
 
 function StatusPill({ status }: { status: TaskStatus }) {
   const map: Record<TaskStatus, string> = {
-    pending: "bg-amber-50 text-amber-800",
-    completed: "bg-emerald-50 text-emerald-700",
+    pendiente: "bg-amber-50 text-amber-800",
+    completada: "bg-emerald-50 text-emerald-700",
   };
   return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${map[status]}`}>{status}</span>;
 }
@@ -180,7 +180,7 @@ function ProgressBar({ value }: { value: number }) {
   return (
     <div className="w-full">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-700">Progress</span>
+        <span className="text-xs font-semibold text-slate-700">Progreso</span>
         <span className="text-xs font-semibold text-slate-900">{v}%</span>
       </div>
       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
@@ -205,49 +205,49 @@ function seedTasks(): EmployeeTask[] {
   return [
     {
       id: uuid(),
-      title: "Update employee profile data",
-      description: "Verify your contact information and upload updated identification document.",
+      title: "Actualizar datos del perfil",
+      description: "Verifica tu información de contacto y adjunta un documento de identificación actualizado.",
       dueDate: ymd(3),
-      status: "pending",
+      status: "pendiente",
       progress: 40,
-      tags: ["profile", "documentation"],
+      tags: ["perfil", "documentación"],
       createdAt: d(2).toISOString(),
       comments: [
         {
           id: uuid(),
           createdAt: d(2).toISOString(),
           author: "supervisor",
-          message: "Please update your phone number and upload your new ID.",
+          message: "Por favor actualiza tu número de teléfono y adjunta tu nuevo documento de identidad.",
         },
       ],
     },
     {
       id: uuid(),
-      title: "Complete safety training",
-      description: "Watch the training videos and answer the quiz.",
+      title: "Completar capacitación de seguridad",
+      description: "Revisa los videos de capacitación y completa el cuestionario.",
       dueDate: ymd(10),
-      status: "pending",
+      status: "pendiente",
       progress: 70,
-      tags: ["training"],
+      tags: ["capacitación"],
       createdAt: d(6).toISOString(),
       comments: [],
     },
     {
       id: uuid(),
-      title: "Submit monthly attendance report",
-      description: "Confirm your check-ins and report any missing entries.",
+      title: "Enviar reporte mensual de asistencia",
+      description: "Confirma tus marcaciones y reporta cualquier registro faltante.",
       dueDate: ymd(-2),
-      status: "completed",
+      status: "completada",
       progress: 100,
-      tags: ["attendance"],
+      tags: ["asistencia"],
       createdAt: d(25).toISOString(),
       comments: [
         {
           id: uuid(),
           createdAt: d(20).toISOString(),
-          author: "me",
-          message: "Report submitted. All entries look correct.",
-          attachments: [{ name: "attendance_report.pdf", size: 184_220, type: "application/pdf" }],
+          author: "yo",
+          message: "Reporte enviado. Todos los registros se ven correctos.",
+          attachments: [{ name: "reporte_asistencia.pdf", size: 184_220, type: "application/pdf" }],
         },
       ],
     },
@@ -258,10 +258,10 @@ function seedTasks(): EmployeeTask[] {
 // Page
 // --------------------
 
-type DateFilterPreset = "any" | "overdue" | "today" | "next7";
+type DateFilterPreset = "cualquiera" | "vencidas" | "hoy" | "proximos7";
 
 type Filters = {
-  status: "all" | TaskStatus;
+  status: "todas" | TaskStatus;
   datePreset: DateFilterPreset;
   from?: string;
   to?: string;
@@ -271,16 +271,16 @@ function matchesDateFilter(task: EmployeeTask, filters: Filters) {
   const due = task.dueDate;
   const today = todayYmd();
 
-  if (filters.datePreset === "any") {
+  if (filters.datePreset === "cualquiera") {
     // Optional custom range
     if (filters.from && !sameOrAfter(due, filters.from)) return false;
     if (filters.to && !sameOrBefore(due, filters.to)) return false;
     return true;
   }
 
-  if (filters.datePreset === "overdue") return due < today;
-  if (filters.datePreset === "today") return due === today;
-  if (filters.datePreset === "next7") {
+  if (filters.datePreset === "vencidas") return due < today;
+  if (filters.datePreset === "hoy") return due === today;
+  if (filters.datePreset === "proximos7") {
     const next7 = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7).toISOString().slice(0, 10);
     return due >= today && due <= next7;
   }
@@ -310,7 +310,7 @@ function TaskCard({
     if (!canSubmit || saving) return;
     setSaving(true);
     try {
-      await onAddComment(task.id, { message: comment.trim() || "(attachment)", files: commentFiles });
+      await onAddComment(task.id, { message: comment.trim() || "(adjunto)", files: commentFiles });
       setComment("");
       setCommentFiles([]);
       if (filesRef.current) filesRef.current.value = "";
@@ -329,8 +329,8 @@ function TaskCard({
           </div>
           {task.description ? <p className="mt-1 text-sm text-slate-600">{task.description}</p> : null}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-            <span className="rounded-md bg-slate-50 px-2 py-1">Due: {formatDate(task.dueDate)}</span>
-            <span className="rounded-md bg-slate-50 px-2 py-1">Created: {formatDateTime(task.createdAt)}</span>
+            <span className="rounded-md bg-slate-50 px-2 py-1">Vence: {formatDate(task.dueDate)}</span>
+            <span className="rounded-md bg-slate-50 px-2 py-1">Creada: {formatDateTime(task.createdAt)}</span>
             {task.tags?.map((t) => (
               <span key={t} className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">
                 #{t}
@@ -345,12 +345,12 @@ function TaskCard({
             onClick={() => onToggleStatus(task.id)}
             className={
               "rounded-lg px-3 py-2 text-sm font-semibold " +
-              (task.status === "completed"
+              (task.status === "completada"
                 ? "bg-slate-100 text-slate-800 hover:bg-slate-200"
                 : "bg-emerald-600 text-white hover:bg-emerald-500")
             }
           >
-            {task.status === "completed" ? "Mark pending" : "Mark completed"}
+            Marcar como completado
           </button>
         </div>
       </div>
@@ -359,7 +359,7 @@ function TaskCard({
         <div className="rounded-lg border border-slate-200 p-3">
           <ProgressBar value={task.progress} />
           <div className="mt-3">
-            <FieldLabel label="Adjust progress" hint="0–100" />
+            <FieldLabel label="Ajustar progreso" hint="0–100" />
             <input
               type="range"
               min={0}
@@ -372,7 +372,7 @@ function TaskCard({
         </div>
 
         <div className="rounded-lg border border-slate-200 p-3">
-          <FieldLabel label="Comments" hint={`${task.comments.length} total`} />
+          <FieldLabel label="Comentarios" hint={`${task.comments.length} en total`} />
 
           <div className="mt-3 space-y-3">
             {task.comments.length ? (
@@ -383,9 +383,7 @@ function TaskCard({
                   .map((c) => (
                     <div key={c.id} className="rounded-md bg-white p-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs font-semibold text-slate-900">
-                          {c.author === "me" ? "You" : "Supervisor"}
-                        </div>
+                        <div className="text-xs font-semibold text-slate-900">{c.author === "yo" ? "Tú" : "Supervisor"}</div>
                         <div className="text-xs text-slate-500">{formatDateTime(c.createdAt)}</div>
                       </div>
                       <p className="mt-1 text-sm text-slate-700">{c.message}</p>
@@ -406,9 +404,7 @@ function TaskCard({
                   ))}
               </div>
             ) : (
-              <div className="rounded-md border border-dashed p-4 text-center text-sm text-slate-600">
-                No comments yet.
-              </div>
+              <div className="rounded-md border border-dashed p-4 text-center text-sm text-slate-600">Aún no hay comentarios.</div>
             )}
 
             <div className="grid gap-2">
@@ -417,7 +413,7 @@ function TaskCard({
                 onChange={(e) => setComment(e.target.value)}
                 rows={3}
                 className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
-                placeholder="Write a comment…"
+                placeholder="Escribe un comentario…"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -429,14 +425,12 @@ function TaskCard({
                   className="block w-full max-w-[340px] text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-slate-800"
                 />
 
-                <LoadingButton loading={saving} disabled={!canSubmit} onClick={submit} className="min-w-[140px]">
-                  Add comment
+                <LoadingButton loading={saving} disabled={!canSubmit} onClick={submit} className="min-w-[160px]">
+                  Agregar comentario
                 </LoadingButton>
               </div>
 
-              {commentFiles.length ? (
-                <p className="text-xs text-slate-500">Selected {commentFiles.length} file(s).</p>
-              ) : null}
+              {commentFiles.length ? <p className="text-xs text-slate-500">Se seleccionaron {commentFiles.length} archivo(s).</p> : null}
             </div>
           </div>
         </div>
@@ -447,28 +441,28 @@ function TaskCard({
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<EmployeeTask[]>(() => seedTasks());
-  const [filters, setFilters] = useState<Filters>({ status: "all", datePreset: "any" });
+  const [filters, setFilters] = useState<Filters>({ status: "todas", datePreset: "cualquiera" });
 
   const [banner, setBanner] = useState<null | { kind: BannerProps["kind"]; title: string; description?: string }>(null);
 
   const visibleTasks = useMemo(() => {
     return tasks
-      .filter((t) => (filters.status === "all" ? true : t.status === filters.status))
+      .filter((t) => (filters.status === "todas" ? true : t.status === filters.status))
       .filter((t) => matchesDateFilter(t, filters))
       .slice()
       .sort((a, b) => {
-        // pending first, then by due date ascending
-        if (a.status !== b.status) return a.status === "pending" ? -1 : 1;
+        // Pendientes primero, luego por fecha de vencimiento ascendente
+        if (a.status !== b.status) return a.status === "pendiente" ? -1 : 1;
         return a.dueDate.localeCompare(b.dueDate);
       });
   }, [tasks, filters]);
 
   const summary = useMemo(() => {
     const total = tasks.length;
-    const completed = tasks.filter((t) => t.status === "completed").length;
-    const pending = total - completed;
-    const avgProgress = total ? Math.round(tasks.reduce((acc, t) => acc + t.progress, 0) / total) : 0;
-    return { total, completed, pending, avgProgress };
+    const completadas = tasks.filter((t) => t.status === "completada").length;
+    const pendientes = total - completadas;
+    const progresoPromedio = total ? Math.round(tasks.reduce((acc, t) => acc + t.progress, 0) / total) : 0;
+    return { total, completadas, pendientes, progresoPromedio };
   }, [tasks]);
 
   async function simulateSupervisorNotification(taskTitle: string) {
@@ -476,8 +470,8 @@ export default function TasksPage() {
     await new Promise((r) => setTimeout(r, 550));
     setBanner({
       kind: "info",
-      title: "Supervisor notified (simulated)",
-      description: `A notification was sent about: ${taskTitle}`,
+      title: "Supervisor notificado (simulado)",
+      description: `Se envió una notificación sobre: ${taskTitle}`,
     });
   }
 
@@ -485,8 +479,8 @@ export default function TasksPage() {
     setTasks((prev) =>
       prev.map((t) => {
         if (t.id !== id) return t;
-        const nextStatus: TaskStatus = t.status === "completed" ? "pending" : "completed";
-        const nextProgress = nextStatus === "completed" ? 100 : clamp(t.progress, 0, 99);
+        const nextStatus: TaskStatus = t.status === "completada" ? "pendiente" : "completada";
+        const nextProgress = nextStatus === "completada" ? 100 : clamp(t.progress, 0, 99);
         // Fire and forget simulation
         void simulateSupervisorNotification(t.title);
         return { ...t, status: nextStatus, progress: nextProgress };
@@ -499,7 +493,7 @@ export default function TasksPage() {
       prev.map((t) => {
         if (t.id !== id) return t;
         const p = clamp(progress, 0, 100);
-        const status: TaskStatus = p >= 100 ? "completed" : "pending";
+        const status: TaskStatus = p >= 100 ? "completada" : "pendiente";
         return { ...t, progress: p, status };
       })
     );
@@ -515,7 +509,7 @@ export default function TasksPage() {
         const c: TaskComment = {
           id: uuid(),
           createdAt: new Date().toISOString(),
-          author: "me",
+          author: "yo",
           message: input.message,
           attachments: toAttachmentMeta(input.files),
         };
@@ -527,24 +521,24 @@ export default function TasksPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <SectionTitle title="Tasks" subtitle="Manage your assigned activities (mocked)." />
+        <SectionTitle title="Mis tareas" subtitle="Gestiona tus actividades asignadas (simulado)." />
 
         <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
           <div>
-            <FieldLabel label="Status" />
+            <FieldLabel label="Estado" />
             <select
               value={filters.status}
               onChange={(e) => setFilters((p) => ({ ...p, status: e.target.value as Filters["status"] }))}
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
             >
-              <option value="all">All</option>
-              <option value="pending">Pending</option>
-              <option value="completed">Completed</option>
+              <option value="todas">Todas</option>
+              <option value="pendiente">Pendientes</option>
+              <option value="completada">Completadas</option>
             </select>
           </div>
 
           <div>
-            <FieldLabel label="Date" />
+            <FieldLabel label="Fecha" />
             <select
               value={filters.datePreset}
               onChange={(e) =>
@@ -555,19 +549,19 @@ export default function TasksPage() {
               }
               className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
             >
-              <option value="any">Any</option>
-              <option value="overdue">Overdue</option>
-              <option value="today">Due today</option>
-              <option value="next7">Next 7 days</option>
+              <option value="cualquiera">Cualquiera</option>
+              <option value="vencidas">Vencidas</option>
+              <option value="hoy">Vencen hoy</option>
+              <option value="proximos7">Próximos 7 días</option>
             </select>
           </div>
         </div>
       </div>
 
-      {filters.datePreset === "any" ? (
+      {filters.datePreset === "cualquiera" ? (
         <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
           <div>
-            <FieldLabel label="From" hint="Optional" />
+            <FieldLabel label="Últimos 30 días" hint="Opcional" />
             <input
               type="date"
               value={filters.from ?? ""}
@@ -576,7 +570,7 @@ export default function TasksPage() {
             />
           </div>
           <div>
-            <FieldLabel label="To" hint="Optional" />
+            <FieldLabel label="Registrar asistencia" hint="Opcional" />
             <input
               type="date"
               value={filters.to ?? ""}
@@ -585,7 +579,7 @@ export default function TasksPage() {
             />
           </div>
           <div className="sm:col-span-2">
-            <p className="text-xs text-slate-500">Filters are applied to the task due date.</p>
+            <p className="text-xs text-slate-500">Últimos 30 días.</p>
           </div>
         </div>
       ) : null}
@@ -594,32 +588,38 @@ export default function TasksPage() {
 
       <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
         <div className="rounded-lg bg-slate-50 p-3">
-          <p className="text-xs font-semibold text-slate-600">Total</p>
+          <p className="text-xs font-semibold text-slate-600">Últimos 30 días</p>
           <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary.total}</p>
         </div>
         <div className="rounded-lg bg-slate-50 p-3">
-          <p className="text-xs font-semibold text-slate-600">Pending</p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary.pending}</p>
+          <p className="text-xs font-semibold text-slate-600">Historial de asistencia</p>
+          <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary.pendientes}</p>
         </div>
         <div className="rounded-lg bg-slate-50 p-3">
-          <p className="text-xs font-semibold text-slate-600">Completed</p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary.completed}</p>
+          <p className="text-xs font-semibold text-slate-600">Permisos y vacaciones</p>
+          <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary.completadas}</p>
         </div>
         <div className="rounded-lg bg-slate-50 p-3">
-          <p className="text-xs font-semibold text-slate-600">Average progress</p>
-          <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary.avgProgress}%</p>
+          <p className="text-xs font-semibold text-slate-600">Mi asistencia</p>
+          <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary.progresoPromedio}%</p>
         </div>
       </div>
 
       <div className="grid gap-4">
         {visibleTasks.length ? (
           visibleTasks.map((t) => (
-            <TaskCard key={t.id} task={t} onToggleStatus={toggleStatus} onUpdateProgress={updateProgress} onAddComment={addComment} />
+            <TaskCard
+              key={t.id}
+              task={t}
+              onToggleStatus={toggleStatus}
+              onUpdateProgress={updateProgress}
+              onAddComment={addComment}
+            />
           ))
         ) : (
           <div className="rounded-xl border border-dashed p-10 text-center">
-            <p className="text-sm font-semibold text-slate-900">No tasks found</p>
-            <p className="mt-1 text-sm text-slate-600">Try adjusting filters.</p>
+            <p className="text-sm font-semibold text-slate-900">No se encontraron tareas</p>
+            <p className="mt-1 text-sm text-slate-600">Últimos 30 días</p>
           </div>
         )}
       </div>
