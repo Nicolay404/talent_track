@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Users, Edit2, Save, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Shield, Users, Edit2, Save } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -9,7 +9,6 @@ interface Rol {
   id: number;
   nombre: string;
   descripcion: string;
-  estado: string;
   permisos_asignados: Permiso[];
   usuarios_count: number;
 }
@@ -89,16 +88,6 @@ const RolesPermisosPage: React.FC = () => {
       console.error('Error cargando plantillas de roles:', error);
     } finally {
       setCargandoPlantillas(false);
-    }
-  };
-
-  const toggleEstadoRol = async (rol: Rol) => {
-    try {
-      const nuevoEstado = rol.estado === 'activo' ? 'inactivo' : 'activo';
-      await serviciosExtendidos.rolesPermisos.cambiarEstadoRol(rol.id, nuevoEstado);
-      setRoles(roles.map(r => r.id === rol.id ? { ...r, estado: nuevoEstado } : r));
-    } catch (error) {
-      console.error('Error cambiando estado:', error);
     }
   };
 
@@ -252,13 +241,7 @@ const RolesPermisosPage: React.FC = () => {
                 className="flex items-center justify-between p-4 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
               >
                 <div className="flex items-center gap-4">
-                  <div
-                    className={`w-12 h-12 rounded-lg flex items-center justify-center ${
-                      rol.estado === 'activo'
-                        ? 'bg-green-100 text-green-600'
-                        : 'bg-slate-200 text-slate-500'
-                    }`}
-                  >
+                  <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-green-100 text-green-600">
                     <Users size={24} />
                   </div>
                   <div>
@@ -279,27 +262,12 @@ const RolesPermisosPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {/* Toggle Estado */}
-                  <button
-                    onClick={() => toggleEstadoRol(rol)}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                      rol.estado === 'activo'
-                        ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                        : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
-                    }`}
-                    title={rol.estado === 'activo' ? 'Desactivar rol' : 'Activar rol'}
-                  >
-                    {rol.estado === 'activo' ? (
-                      <>
-                        <ToggleRight size={18} /> Activo
-                      </>
-                    ) : (
-                      <>
-                        <ToggleLeft size={18} /> Inactivo
-                      </>
-                    )}
-                  </button>
+                <div className="flex items-center gap-3">
+                  {/* Badge Estado (Informativo) */}
+                  <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 text-sm font-medium rounded-lg">
+                    <span className="w-2 h-2 bg-green-600 rounded-full"></span>
+                    Activo
+                  </span>
 
                   {/* Editar Permisos */}
                   <Button variant="outline" size="sm" onClick={() => abrirModalPermisos(rol)}>
@@ -382,58 +350,72 @@ const RolesPermisosPage: React.FC = () => {
         onClose={() => setModalPermisos(false)}
         title={`Permisos para ${rolSeleccionado ? getNombreRol(rolSeleccionado.nombre) : ''}`}
       >
-        <div className="space-y-6 max-h-[60vh] overflow-y-auto">
-          {permisosPorCategoria.map((categoria) => (
-            categoria.permisos.length > 0 && (
-              <div key={categoria.codigo} className="space-y-2">
-                <h4 className="font-semibold text-slate-900 dark:text-white border-b pb-2">
-                  {categoria.nombre}
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {categoria.permisos.map((permiso) => (
-                    <label
-                      key={permiso.id}
-                      className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors ${
-                        permisosSeleccionados.includes(permiso.id)
-                          ? 'bg-brand-100 dark:bg-brand-900 border-2 border-brand-500'
-                          : 'bg-slate-50 dark:bg-slate-800 border-2 border-transparent hover:border-slate-300'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={permisosSeleccionados.includes(permiso.id)}
-                        onChange={() => togglePermiso(permiso.id)}
-                        className="w-4 h-4 text-brand-600 rounded focus:ring-brand-500"
-                      />
-                      <div>
-                        <p className="font-medium text-sm text-slate-900 dark:text-white">
-                          {permiso.nombre || permiso.codigo}
-                        </p>
-                        {permiso.descripcion && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {permiso.descripcion}
+        {rolSeleccionado?.nombre === 'superadmin' ? (
+          <div className="space-y-6">
+            <div className="p-4 rounded-lg bg-brand-50 dark:bg-brand-900/30 border-l-4 border-brand-600">
+              <p className="text-sm text-brand-900 dark:text-brand-100 leading-relaxed">
+                <span className="font-semibold">⚡ Acceso Total del Sistema</span>
+                <br />
+                Este rol tiene acceso total y sin restricciones a todo el sistema. No requiere configuración de permisos granulares.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6 max-h-[60vh] overflow-y-auto">
+            {permisosPorCategoria.map((categoria) => (
+              categoria.permisos.length > 0 && (
+                <div key={categoria.codigo} className="space-y-2">
+                  <h4 className="font-semibold text-slate-900 dark:text-white border-b pb-2">
+                    {categoria.nombre}
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {categoria.permisos.map((permiso) => (
+                      <label
+                        key={permiso.id}
+                        className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors ${
+                          permisosSeleccionados.includes(permiso.id)
+                            ? 'bg-brand-100 dark:bg-brand-900 border-2 border-brand-500'
+                            : 'bg-slate-50 dark:bg-slate-800 border-2 border-transparent hover:border-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={permisosSeleccionados.includes(permiso.id)}
+                          onChange={() => togglePermiso(permiso.id)}
+                          className="w-4 h-4 text-brand-600 rounded focus:ring-brand-500"
+                        />
+                        <div>
+                          <p className="font-medium text-sm text-slate-900 dark:text-white">
+                            {permiso.nombre || permiso.codigo}
                           </p>
-                        )}
-                      </div>
-                    </label>
-                  ))}
+                          {permiso.descripcion && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {permiso.descripcion}
+                            </p>
+                          )}
+                        </div>
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )
-          ))}
-        </div>
+              )
+            ))}
+          </div>
+        )}
         
         <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
           <Button variant="outline" onClick={() => setModalPermisos(false)}>
             Cancelar
           </Button>
-          <Button onClick={guardarPermisos} disabled={guardando}>
-            {guardando ? (
-              <><div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" /> Guardando...</>
-            ) : (
-              <><Save size={16} className="mr-1" /> Guardar Permisos</>
-            )}
-          </Button>
+          {rolSeleccionado?.nombre !== 'superadmin' && (
+            <Button onClick={guardarPermisos} disabled={guardando}>
+              {guardando ? (
+                <><div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" /> Guardando...</>
+              ) : (
+                <><Save size={16} className="mr-1" /> Guardar Permisos</>
+              )}
+            </Button>
+          )}
         </div>
       </Modal>
 
