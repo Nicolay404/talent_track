@@ -68,6 +68,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     )
     # Correo electrónico principal, usado para login
     email = models.EmailField(max_length=150, unique=True, db_column="email")
+    
+    # --- [NUEVOS CAMPOS AGREGADOS PARA PERFIL] ---
+    first_name = models.CharField(max_length=150, blank=True, null=True, db_column="first_name")
+    last_name = models.CharField(max_length=150, blank=True, null=True, db_column="last_name")
+    direccion = models.CharField(max_length=255, blank=True, null=True, db_column="direccion")
+    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True, db_column="avatar")
+    # ---------------------------------------------
+
     # Teléfono de contacto
     telefono = models.CharField(max_length=30, null=True, blank=True, db_column="telefono")
 
