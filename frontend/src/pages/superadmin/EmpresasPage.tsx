@@ -359,10 +359,21 @@ interface PropiedadesFormularioEmpresa {
   modoEdicion: boolean;
 }
 
+interface Pais {
+  id: number;
+  nombre: string;
+  codigo_iso: string;
+  moneda_oficial: string;
+  simbolo_moneda: string;
+}
+
 const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, alGuardar, alCancelar, modoEdicion }) => {
   const [tabActivo, establecerTabActivo] = useState<'empresa' | 'admin'>('empresa');
   const [guardando, establecerGuardando] = useState(false);
   const [error, establecerError] = useState('');
+  const [listaPaises, establecerListaPaises] = useState<Pais[]>([]);
+  const [cargandoPaises, establecerCargandoPaises] = useState(true);
+  
   const [formulario, establecerFormulario] = useState({
     razon_social: empresa?.name || empresa?.razon_social || '',
     nombre_comercial: empresa?.nombre_comercial || '',
@@ -370,13 +381,30 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
     email: empresa?.email || '',
     telefono: empresa?.telefono || '',
     direccion: empresa?.direccion || '',
-    pais: (empresa as any)?.pais || 'Ecuador',
+    pais: (empresa as any)?.pais || '',
     moneda: (empresa as any)?.moneda || 'USD',
     estado: ((empresa as any)?.estado as 'ACTIVO' | 'INACTIVO') || 'ACTIVO',
     plan: (empresa as any)?.plan || ((empresa as any)?.configuracion?.plan as string) || 'PRUEBA',
   });
 
   const [logoFile, setLogoFile] = useState<File | null>(null);
+
+  // Cargar lista de países al montar el componente
+  useEffect(() => {
+    const cargarPaises = async () => {
+      try {
+        establecerCargandoPaises(true);
+        const datos = await serviciosAPI.catalogos.obtenerPaises();
+        establecerListaPaises(datos);
+      } catch (error) {
+        console.error('Error al cargar países:', error);
+      } finally {
+        establecerCargandoPaises(false);
+      }
+    };
+
+    cargarPaises();
+  }, []);
 
   const [adminRRHH, establecerAdminRRHH] = useState({
     email: '',
@@ -391,6 +419,18 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
 
   const manejarCambioAdmin = (campo: string, valor: string) => {
     establecerAdminRRHH((prev) => ({ ...prev, [campo]: valor }));
+  };
+
+  const manejarCambioPais = (paisId: string) => {
+    // Actualizar el país
+    establecerFormulario((prev) => ({ ...prev, pais: paisId }));
+    
+    // Buscar el país seleccionado y extraer su moneda
+    const paisSeleccionado = listaPaises.find(p => p.id.toString() === paisId);
+    if (paisSeleccionado) {
+      // Actualizar la moneda con el código oficial del país
+      establecerFormulario((prev) => ({ ...prev, moneda: paisSeleccionado.moneda_oficial }));
+    }
   };
 
   const manejarEnvio = async (e: React.FormEvent) => {
@@ -566,12 +606,33 @@ const FormularioEmpresa: React.FC<PropiedadesFormularioEmpresa> = ({ empresa, al
               value={formulario.telefono}
               onChange={(e) => manejarCambio('telefono', e.target.value)}
             />
-            <Input
-              label="País *"
-              value={formulario.pais}
-              onChange={(e) => manejarCambio('pais', e.target.value)}
-              required
-            />
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                País *
+              </label>
+              <select
+                value={formulario.pais}
+                onChange={(e) => manejarCambioPais(e.target.value)}
+                required
+                disabled={cargandoPaises}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white disabled:opacity-50"
+              >
+                <option value="">
+                  {cargandoPaises ? 'Cargando países...' : 'Selecciona un país'}
+                </option>
+                {listaPaises.map((pais) => (
+                  <option key={pais.id} value={pais.id.toString()}>
+                    {pais.nombre}
+                  </option>
+                ))}
+              </select>
+              {formulario.pais && (
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {listaPaises.find(p => p.id.toString() === formulario.pais)?.simbolo_moneda}{' '}
+                  {listaPaises.find(p => p.id.toString() === formulario.pais)?.moneda_oficial}
+                </p>
+              )}
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input

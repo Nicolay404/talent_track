@@ -17,7 +17,6 @@ import CatalogosPage from './pages/superadmin/CatalogosPage';
 import AlertasPage from './pages/superadmin/AlertasPage';
 import BannersPage from './pages/superadmin/BannersPage';
 import SesionesPage from './pages/superadmin/SesionesPage';
-import IntegracionesPage from './pages/superadmin/IntegracionesPage';
 
 // Páginas HR Admin
 import DashboardRRHH from './pages/rrhh/DashboardPage';
@@ -154,7 +153,6 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'alerts') navegar('/superadmin/alertas');
         else if (pestana === 'banners') navegar('/superadmin/banners');
         else if (pestana === 'sessions') navegar('/superadmin/sesiones');
-        else if (pestana === 'integrations') navegar('/superadmin/integraciones');
         else if (pestana === 'profile') navegar('/perfil');
         break;
         
@@ -230,7 +228,6 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/superadmin/alertas" element={<AlertasPage />} />
             <Route path="/superadmin/banners" element={<BannersPage />} />
             <Route path="/superadmin/sesiones" element={<SesionesPage />} />
-            <Route path="/superadmin/integraciones" element={<IntegracionesPage />} />
           </>
         )}
 

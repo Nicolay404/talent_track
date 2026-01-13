@@ -1,6 +1,24 @@
 import apiClient from './apiClient';
 import { User, Company, CompanyDetail, AttendanceRecord, LeaveRequest, Task, Document, DashboardStats, KPI } from '../types';
 
+// ==================== UTILIDADES ====================
+/**
+ * Extrae datos de una respuesta que puede ser paginada o un array directo.
+ * Maneja ambos formatos:
+ * - Paginado: { count, next, previous, results: [...] }
+ * - Array directo: [...]
+ */
+const extractArrayFromResponse = <T,>(data: any): T[] => {
+  if (Array.isArray(data)) {
+    return data;
+  }
+  if (data?.results && Array.isArray(data.results)) {
+    return data.results;
+  }
+  console.warn('[WARNING] extractArrayFromResponse: Estructura inesperada', data);
+  return [];
+};
+
 // ==================== SERVICIOS DE USUARIOS ====================
 export const servicioUsuarios = {
   obtenerUsuarioActual: async (): Promise<User> => {
@@ -11,11 +29,15 @@ export const servicioUsuarios = {
   listarUsuarios: async (empresaId?: string): Promise<User[]> => {
     const params = empresaId ? { empresa_id: empresaId } : {};
     const respuesta = await apiClient.get('/api/users/users/', { params });
-    // La API puede devolver datos paginados o array directo
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    
+    console.log('[DEBUG - listarUsuarios] Respuesta obtenida:', {
+      tieneResults: respuesta.data?.results !== undefined,
+      totalResults: respuesta.data?.results?.length,
+      countField: respuesta.data?.count,
+      esArray: Array.isArray(respuesta.data),
+    });
+
+    return extractArrayFromResponse<User>(respuesta.data);
   },
 
   obtenerUsuario: async (id: string): Promise<User> => {
@@ -63,7 +85,7 @@ export const servicioUsuarios = {
 
   listarRoles: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/users/roles/');
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   removerRol: async (usuarioId: string, rolId: number): Promise<void> => {
@@ -82,11 +104,7 @@ export const servicioEmpresas = {
     },
   listarEmpresas: async (): Promise<Company[]> => {
     const respuesta = await apiClient.get('/api/companies/empresas/');
-    // La API puede devolver datos paginados o array directo
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   obtenerEmpresa: async (id: string): Promise<Company> => {
@@ -110,10 +128,7 @@ export const servicioEmpresas = {
 
   obtenerUsuariosEmpresa: async (empresaId: string): Promise<User[]> => {
     const respuesta = await apiClient.get(`/api/companies/empresas/${empresaId}/usuarios/`);
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   crearAdminEmpresa: async (empresaId: string, datos: { email: string; password: string; username?: string }): Promise<{ detail: string; user_id: string }> => {
@@ -126,10 +141,7 @@ export const servicioEmpresas = {
 export const servicioEmpleados = {
   listarEmpleados: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/rrhh/empleados/');
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   obtenerMiPerfil: async (): Promise<any> => {
@@ -153,10 +165,7 @@ export const servicioAsistencia = {
     const respuesta = await apiClient.get('/api/hr/asistencia/', {
       params: filtros,
     });
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   obtenerRegistro: async (id: string): Promise<AttendanceRecord> => {
@@ -187,10 +196,7 @@ export const servicioSolicitudes = {
     const respuesta = await apiClient.get('/api/hr/solicitudes/', {
       params: filtros,
     });
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   obtenerSolicitud: async (id: string): Promise<LeaveRequest> => {
@@ -223,10 +229,7 @@ export const servicioTareas = {
     estado?: string;
   }): Promise<Task[]> => {
     const respuesta = await apiClient.get('/api/rrhh/tareas/', { params: filtros });
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   obtenerTarea: async (id: string): Promise<Task> => {
@@ -260,10 +263,7 @@ export const servicioDocumentos = {
   listarDocumentos: async (categoria?: string): Promise<Document[]> => {
     const params = categoria ? { tipo: categoria } : {};
     const respuesta = await apiClient.get('/api/rrhh/documentos/', { params });
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   obtenerDocumento: async (id: string): Promise<Document> => {
@@ -318,11 +318,7 @@ export const servicioAuditoria = {
     fechaFin?: string;
   }): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/auditoria/', { params: filtros });
-    // La API puede devolver datos paginados o array directo
-    if (respuesta.data.results) {
-      return respuesta.data.results;
-    }
-    return respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 };
 
@@ -331,7 +327,7 @@ export const servicioCatalogos = {
   // Países
   obtenerPaises: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/catalogos/paises/');
-    return respuesta.data?.results ?? respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   crearPais: async (data: any): Promise<any> => {
@@ -351,7 +347,7 @@ export const servicioCatalogos = {
   // Bancos
   obtenerBancos: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/catalogos/bancos/');
-    return respuesta.data?.results ?? respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   crearBanco: async (data: any): Promise<any> => {
@@ -371,7 +367,7 @@ export const servicioCatalogos = {
   // Sectores industriales
   obtenerSectores: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/catalogos/sectores/');
-    return respuesta.data?.results ?? respuesta.data;
+    return extractArrayFromResponse(respuesta.data);
   },
 
   crearSector: async (data: any): Promise<any> => {
@@ -386,6 +382,46 @@ export const servicioCatalogos = {
 
   eliminarSector: async (id: number | string): Promise<void> => {
     await apiClient.delete(`/api/catalogos/sectores/${id}/`);
+  },
+
+  // Tipos de Ausencia
+  obtenerTiposAusencia: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/hr/tipos-ausencia/');
+    return extractArrayFromResponse(respuesta.data);
+  },
+
+  crearTipoAusencia: async (data: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/hr/tipos-ausencia/', data);
+    return respuesta.data;
+  },
+
+  editarTipoAusencia: async (id: number | string, data: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/hr/tipos-ausencia/${id}/`, data);
+    return respuesta.data;
+  },
+
+  eliminarTipoAusencia: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/hr/tipos-ausencia/${id}/`);
+  },
+
+  // Tipos de Contrato
+  obtenerTiposContrato: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/hr/tipos-contrato/');
+    return extractArrayFromResponse(respuesta.data);
+  },
+
+  crearTipoContrato: async (data: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/hr/tipos-contrato/', data);
+    return respuesta.data;
+  },
+
+  editarTipoContrato: async (id: number | string, data: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/hr/tipos-contrato/${id}/`, data);
+    return respuesta.data;
+  },
+
+  eliminarTipoContrato: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/hr/tipos-contrato/${id}/`);
   },
 };
 

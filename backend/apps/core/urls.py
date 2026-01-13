@@ -25,6 +25,11 @@ from .views_extended import (
     UmbralAlertaViewSet,
     InformeAuditoriaViewSet,
     ActiveSystemBannersView,
+    # Nuevos endpoints de configuración y mantenimiento
+    ConfiguracionGlobalView,
+    BackupNowView,
+    ClearLogsView,
+    ResetSystemView,
 )
 
 router = DefaultRouter()
@@ -52,6 +57,13 @@ router.register(r'umbrales-alerta', UmbralAlertaViewSet, basename='umbral-alerta
 router.register(r'informes-auditoria', InformeAuditoriaViewSet, basename='informe-auditoria')
 
 urlpatterns = [
+    # Configuración simplificada (singleton lógico)
+    path('configuracion/', ConfiguracionGlobalView.as_view(), name='configuracion-global'),
+    path('configuracion/reset/', ResetSystemView.as_view(), name='configuracion-reset'),
+    # Acciones de mantenimiento
+    path('backup/run/', BackupNowView.as_view(), name='backup-run'),
+    path('logs/clear/', ClearLogsView.as_view(), name='logs-clear'),
+    # Resto de endpoints del router
     path('', include(router.urls)),
     path('active-banners/', ActiveSystemBannersView.as_view(), name='active-banners'),
 ]

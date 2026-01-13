@@ -26,7 +26,6 @@ from .models_extended import (
     PlantillaContrato,
     Contrato,
     ValidacionFichaje,
-    IntegracionAPI,
     DocumentoInstitucional,
     VersionDocumento,
     PoliticaDepartamento,
@@ -42,7 +41,6 @@ from .serializers_extended import (
     PlantillaContratoSerializer,
     ContratoSerializer,
     ValidacionFichajeSerializer,
-    IntegracionAPISerializer,
     GenerarContratoSerializer,
     MoverEmpleadoSerializer,
     DocumentoInstitucionalSerializer,
@@ -445,62 +443,6 @@ class ValidacionFichajeViewSet(viewsets.ModelViewSet):
         )
         
         return Response(ValidacionFichajeSerializer(config).data)
-
-
-class IntegracionAPIViewSet(viewsets.ModelViewSet):
-    """ViewSet para integraciones API (ERPs, etc.)."""
-    queryset = IntegracionAPI.objects.all()
-    serializer_class = IntegracionAPISerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
-    
-    def get_queryset(self):
-        user = self.request.user
-        qs = super().get_queryset()
-        
-        es_superadmin = user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
-        if es_superadmin:
-            return qs
-        
-        if user.empresa_id:
-            return qs.filter(empresa_id=user.empresa_id)
-        
-        return qs.none()
-    
-    @action(detail=True, methods=['post'])
-    def toggle_estado(self, request, pk=None):
-        """Activar/desactivar integración."""
-        integracion = self.get_object()
-        integracion.activo = not integracion.activo
-        integracion.save()
-        
-        estado_str = 'activada' if integracion.activo else 'desactivada'
-        logger.info(f"Integración {integracion.nombre} {estado_str} por {request.user.email}")
-        
-        return Response({
-            'detail': f'Integración {estado_str}',
-            'activo': integracion.activo
-        })
-    
-    @action(detail=True, methods=['post'])
-    def probar_conexion(self, request, pk=None):
-        """Probar conexión con la API externa."""
-        integracion = self.get_object()
-        
-        # TODO: Implementar prueba real de conexión
-        # Por ahora solo simulamos
-        return Response({
-            'estado': 'ok',
-            'mensaje': f'Conexión exitosa a {integracion.url_base}',
-            'timestamp': timezone.now()
-        })
-    
-    @action(detail=False, methods=['get'])
-    def tipos(self, request):
-        """Obtener tipos de integración."""
-        return Response([
-            {'codigo': t[0], 'nombre': t[1]}
-            for t in IntegracionAPI.TIPO_CHOICES
-        ])
 
 
 class EmpleadoExtendedViewSet(viewsets.ViewSet):

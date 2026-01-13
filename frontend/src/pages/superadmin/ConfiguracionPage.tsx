@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Settings, Database, Mail, Shield, Bell, Globe, Save } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
+import { Input } from '../../components/ui/Input';
+import { serviciosExtendidos } from '../../services/serviciosExtendidos';
 
 const ConfiguracionPage: React.FC = () => {
   const [configuracion, setConfiguracion] = useState({
@@ -19,9 +22,119 @@ const ConfiguracionPage: React.FC = () => {
     sesion_timeout: 30,
   });
 
-  const handleGuardar = () => {
-    alert('Configuración guardada exitosamente');
-    console.log('Nueva configuración:', configuracion);
+  const [cargando, setCargando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [modalAccion, setModalAccion] = useState<'backup' | 'limpiar_logs' | 'restablecer' | null>(null);
+  const [passwordConfirmacion, setPasswordConfirmacion] = useState('');
+  const [errorConfirmacion, setErrorConfirmacion] = useState<string | null>(null);
+  const [ejecutandoAccion, setEjecutandoAccion] = useState(false);
+
+  const recargarConfiguracion = async () => {
+    try {
+      setCargando(true);
+      const data = await serviciosExtendidos.configuracion.obtenerConfiguracionSistema();
+
+      setConfiguracion((prev) => ({
+        ...prev,
+        // General
+        nombre_sistema: data.nombre_sistema ?? prev.nombre_sistema,
+        email_soporte: data.email_soporte ?? prev.email_soporte,
+        idioma: data.idioma ?? prev.idioma,
+        zona_horaria: data.zona_horaria ?? prev.zona_horaria,
+        // Seguridad / acceso
+        modo_mantenimiento: !!data.modo_mantenimiento,
+        registro_publico: !!data.permite_registro,
+        sesion_timeout: data.timeout_minutos ?? prev.sesion_timeout,
+        // Notificaciones
+        notificaciones_email: data.notificaciones_email ?? prev.notificaciones_email,
+        // Backups / logs
+        backup_automatico: data.backup_automatico ?? prev.backup_automatico,
+        frecuencia_backup: data.frecuencia_backup || prev.frecuencia_backup,
+        retencion_logs: data.retencion_logs ?? prev.retencion_logs,
+        tamano_max_archivo: data.tamano_max_archivo ?? prev.tamano_max_archivo,
+      }));
+    } catch (error) {
+      console.error('Error al recargar la configuración del sistema:', error);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    recargarConfiguracion();
+  }, []);
+
+  const handleGuardar = async () => {
+    try {
+      setGuardando(true);
+
+      const payload = {
+        // General
+        nombre_sistema: configuracion.nombre_sistema,
+        email_soporte: configuracion.email_soporte,
+        idioma: configuracion.idioma,
+        zona_horaria: configuracion.zona_horaria,
+        // Seguridad / acceso
+        modo_mantenimiento: configuracion.modo_mantenimiento,
+        permite_registro: configuracion.registro_publico,
+        timeout_minutos: configuracion.sesion_timeout,
+        // Notificaciones
+        notificaciones_email: configuracion.notificaciones_email,
+        // Backups / logs
+        backup_automatico: configuracion.backup_automatico,
+        frecuencia_backup: configuracion.frecuencia_backup,
+        retencion_logs: configuracion.retencion_logs,
+        tamano_max_archivo: configuracion.tamano_max_archivo,
+      };
+
+      await serviciosExtendidos.configuracion.actualizarConfiguracionSistema(payload);
+      alert('Configuración guardada exitosamente');
+    } catch (error) {
+      console.error('Error al guardar la configuración del sistema:', error);
+      alert('Error al guardar la configuración del sistema');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const abrirModalAccion = (accion: 'backup' | 'limpiar_logs' | 'restablecer') => {
+    setModalAccion(accion);
+    setPasswordConfirmacion('');
+    setErrorConfirmacion(null);
+  };
+
+  const handleConfirmarAccion = async () => {
+    if (!modalAccion) return;
+
+    if (!passwordConfirmacion) {
+      setErrorConfirmacion('La contraseña es obligatoria');
+      return;
+    }
+
+    try {
+      setEjecutandoAccion(true);
+
+      if (modalAccion === 'backup') {
+        await serviciosExtendidos.configuracion.ejecutarBackupAhora(passwordConfirmacion);
+        alert('Backup ejecutado correctamente (simulado)');
+      } else if (modalAccion === 'limpiar_logs') {
+        await serviciosExtendidos.configuracion.limpiarLogs(passwordConfirmacion);
+        alert('Logs antiguos limpiados correctamente');
+      } else if (modalAccion === 'restablecer') {
+        await serviciosExtendidos.configuracion.restablecerSistema(passwordConfirmacion);
+        await recargarConfiguracion();
+        alert('Configuración del sistema restablecida a valores por defecto');
+      }
+
+      setModalAccion(null);
+      setPasswordConfirmacion('');
+      setErrorConfirmacion(null);
+    } catch (error) {
+      console.error('Error al ejecutar acción crítica del sistema:', error);
+      setErrorConfirmacion('Contraseña incorrecta o error al ejecutar la acción.');
+    } finally {
+      setEjecutandoAccion(false);
+    }
   };
 
   return (
@@ -31,9 +144,9 @@ const ConfiguracionPage: React.FC = () => {
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Configuración del Sistema</h2>
           <p className="text-slate-500 dark:text-slate-400">Administra la configuración global de TalentTrack</p>
         </div>
-        <Button onClick={handleGuardar}>
+        <Button onClick={handleGuardar} disabled={guardando || cargando}>
           <Save size={20} className="mr-2" />
-          Guardar Cambios
+          {guardando ? 'Guardando...' : 'Guardar Cambios'}
         </Button>
       </div>
 
@@ -239,20 +352,100 @@ const ConfiguracionPage: React.FC = () => {
       {/* Acciones de mantenimiento */}
       <Card title="Mantenimiento del Sistema">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Button variant="outline" className="w-full">
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => abrirModalAccion('backup')}
+          >
             <Database size={20} className="mr-2" />
             Realizar Backup Ahora
           </Button>
-          <Button variant="outline" className="w-full">
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => abrirModalAccion('limpiar_logs')}
+          >
             <Settings size={20} className="mr-2" />
             Limpiar Logs Antiguos
           </Button>
-          <Button variant="outline" className="w-full text-red-600 border-red-300 hover:bg-red-50">
+          <Button
+            variant="outline"
+            className="w-full text-red-600 border-red-300 hover:bg-red-50"
+            onClick={() => abrirModalAccion('restablecer')}
+          >
             <Shield size={20} className="mr-2" />
             Restablecer Sistema
           </Button>
         </div>
       </Card>
+
+      <Modal
+        isOpen={modalAccion !== null}
+        onClose={() => {
+          if (ejecutandoAccion) return;
+          setModalAccion(null);
+          setPasswordConfirmacion('');
+          setErrorConfirmacion(null);
+        }}
+        title={
+          modalAccion === 'backup'
+            ? 'Confirmar ejecución de backup'
+            : modalAccion === 'limpiar_logs'
+              ? 'Confirmar limpieza de logs'
+              : 'Confirmar restablecimiento del sistema'
+        }
+        size="sm"
+      >
+        <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">
+          {modalAccion === 'backup'
+            ? 'Esta acción ejecutará un backup de la base de datos. Para continuar, ingresa tu contraseña de superadmin.'
+            : modalAccion === 'limpiar_logs'
+              ? 'Esta acción eliminará registros de auditoría antiguos. Para continuar, ingresa tu contraseña de superadmin.'
+              : 'Esta acción restablecerá configuraciones críticas del sistema. Para continuar, ingresa tu contraseña de superadmin.'}
+        </p>
+
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            Contraseña
+          </label>
+          <Input
+            type="password"
+            value={passwordConfirmacion}
+            onChange={(e) => {
+              setPasswordConfirmacion(e.target.value);
+              if (errorConfirmacion) setErrorConfirmacion(null);
+            }}
+            placeholder="Ingresa tu contraseña"
+          />
+          {errorConfirmacion && (
+            <p className="text-sm text-red-500">{errorConfirmacion}</p>
+          )}
+        </div>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              if (ejecutandoAccion) return;
+              setModalAccion(null);
+              setPasswordConfirmacion('');
+              setErrorConfirmacion(null);
+            }}
+            disabled={ejecutandoAccion}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            onClick={handleConfirmarAccion}
+            disabled={ejecutandoAccion || !passwordConfirmacion}
+            className={modalAccion === 'restablecer' ? 'bg-red-600 hover:bg-red-700 text-white' : ''}
+          >
+            {ejecutandoAccion ? 'Procesando...' : 'Confirmar'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 };

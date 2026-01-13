@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import serviciosAPI from '../../services/serviciosAPI';
 
-type CatalogoTab = 'ubicaciones' | 'bancos' | 'sectores';
+type CatalogoTab = 'ubicaciones' | 'bancos' | 'sectores' | 'ausencias' | 'contratos';
 
 interface Pais {
   id: number;
@@ -28,35 +28,60 @@ interface SectorIndustrial {
   nombre: string;
 }
 
+interface TipoAusencia {
+  id: number;
+  nombre: string;
+  es_remunerado: boolean;
+  requiere_soporte: boolean;
+  activo: boolean;
+}
+
+interface TipoContrato {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+  activo: boolean;
+}
+
 const CatalogosPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<CatalogoTab>('ubicaciones');
 
   const [paises, setPaises] = useState<Pais[]>([]);
   const [bancos, setBancos] = useState<Banco[]>([]);
   const [sectores, setSectores] = useState<SectorIndustrial[]>([]);
+  const [tiposAusencia, setTiposAusencia] = useState<TipoAusencia[]>([]);
+  const [tiposContrato, setTiposContrato] = useState<TipoContrato[]>([]);
   const [cargando, setCargando] = useState(true);
 
   const [modalPais, setModalPais] = useState(false);
   const [modalBanco, setModalBanco] = useState(false);
   const [modalSector, setModalSector] = useState(false);
+  const [modalAusencia, setModalAusencia] = useState(false);
+  const [modalContrato, setModalContrato] = useState(false);
 
   const [paisForm, setPaisForm] = useState<Partial<Pais>>({});
   const [bancoForm, setBancoForm] = useState<Partial<Banco>>({});
   const [sectorForm, setSectorForm] = useState<Partial<SectorIndustrial>>({});
+  const [ausenciaForm, setAusenciaForm] = useState<Partial<TipoAusencia>>({});
+  const [contratoForm, setContratoForm] = useState<Partial<TipoContrato>>({});
 
   const [guardando, setGuardando] = useState(false);
 
   const cargarCatalogos = async () => {
     try {
       setCargando(true);
-      const [paisesResponse, bancosResponse, sectoresResponse] = await Promise.all([
+      const [paisesResponse, bancosResponse, sectoresResponse, ausenciasResponse, contratosResponse] = await Promise.all([
         serviciosAPI.catalogos.obtenerPaises(),
         serviciosAPI.catalogos.obtenerBancos(),
         serviciosAPI.catalogos.obtenerSectores(),
+        serviciosAPI.catalogos.obtenerTiposAusencia(),
+        serviciosAPI.catalogos.obtenerTiposContrato(),
       ]);
       setPaises(paisesResponse);
       setBancos(bancosResponse);
       setSectores(sectoresResponse);
+      setTiposAusencia(ausenciasResponse);
+      setTiposContrato(contratosResponse);
     } catch (error) {
       console.error('Error cargando catálogos:', error);
     } finally {
@@ -152,6 +177,62 @@ const CatalogosPage: React.FC = () => {
     }
   };
 
+  const handleGuardarAusencia = async () => {
+    try {
+      setGuardando(true);
+      if (ausenciaForm.id) {
+        await serviciosAPI.catalogos.editarTipoAusencia(ausenciaForm.id, ausenciaForm);
+      } else {
+        await serviciosAPI.catalogos.crearTipoAusencia(ausenciaForm);
+      }
+      setModalAusencia(false);
+      setAusenciaForm({});
+      cargarCatalogos();
+    } catch (error) {
+      console.error('Error guardando tipo de ausencia:', error);
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleEliminarAusencia = async (id: number) => {
+    if (!confirm('¿Está seguro de eliminar este tipo de ausencia?')) return;
+    try {
+      await serviciosAPI.catalogos.eliminarTipoAusencia(id);
+      cargarCatalogos();
+    } catch (error) {
+      console.error('Error eliminando tipo de ausencia:', error);
+    }
+  };
+
+  const handleGuardarContrato = async () => {
+    try {
+      setGuardando(true);
+      if (contratoForm.id) {
+        await serviciosAPI.catalogos.editarTipoContrato(contratoForm.id, contratoForm);
+      } else {
+        await serviciosAPI.catalogos.crearTipoContrato(contratoForm);
+      }
+      setModalContrato(false);
+      setContratoForm({});
+      cargarCatalogos();
+    } catch (error) {
+      console.error('Error guardando tipo de contrato:', error);
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleEliminarContrato = async (id: number) => {
+    if (!confirm('¿Está seguro de eliminar este tipo de contrato?')) return;
+    try {
+      await serviciosAPI.catalogos.eliminarTipoContrato(id);
+      cargarCatalogos();
+    } catch (error) {
+      console.error('Error eliminando tipo de contrato:', error);
+    }
+  };
+
   if (cargando) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -167,23 +248,25 @@ const CatalogosPage: React.FC = () => {
           <Calendar size={32} className="text-brand-600" />
           <div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Catálogos Globales</h2>
-            <p className="text-slate-500 dark:text-slate-400">Gestiona países, bancos y sectores industriales</p>
+            <p className="text-slate-500 dark:text-slate-400">Gestiona configuración del sistema: ubicaciones, bancos, sectores, ausencias y contratos</p>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
       <div className="border-b border-slate-200 dark:border-slate-700">
-        <nav className="flex gap-4">
+        <nav className="flex gap-4 overflow-x-auto">
           {[
             { id: 'ubicaciones', label: 'Ubicaciones (Países)', count: paises.length },
             { id: 'bancos', label: 'Bancos', count: bancos.length },
             { id: 'sectores', label: 'Sectores', count: sectores.length },
+            { id: 'ausencias', label: 'Tipos de Ausencia', count: tiposAusencia.length },
+            { id: 'contratos', label: 'Tipos de Contrato', count: tiposContrato.length },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as CatalogoTab)}
-              className={`py-3 px-4 font-medium text-sm border-b-2 transition-colors ${
+              className={`py-3 px-4 font-medium text-sm border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === tab.id
                   ? 'border-brand-600 text-brand-600'
                   : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -357,6 +440,140 @@ const CatalogosPage: React.FC = () => {
         </Card>
       )}
 
+      {/* Tab: Tipos de Ausencia */}
+      {activeTab === 'ausencias' && (
+        <Card
+          title="Tipos de Ausencia"
+          action={
+            <Button size="sm" onClick={() => { setAusenciaForm({}); setModalAusencia(true); }}>
+              <Plus size={16} className="mr-1" /> Nuevo Tipo
+            </Button>
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-slate-50 dark:bg-slate-800">
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Nombre</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Es Remunerado</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Requiere Justificante</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Activo</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 dark:text-slate-400">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                {tiposAusencia.map((ausencia) => (
+                  <tr key={ausencia.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{ausencia.nombre}</td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        ausencia.es_remunerado 
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
+                          : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                      }`}>
+                        {ausencia.es_remunerado ? 'Sí' : 'No'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        ausencia.requiere_soporte 
+                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' 
+                          : 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
+                      }`}>
+                        {ausencia.requiere_soporte ? 'Sí' : 'No'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        ausencia.activo 
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
+                          : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                      }`}>
+                        {ausencia.activo ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => { setAusenciaForm(ausencia); setModalAusencia(true); }}
+                          className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button
+                          onClick={() => handleEliminarAusencia(ausencia.id)}
+                          className="p-1.5 rounded hover:bg-red-100 text-red-500"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* Tab: Tipos de Contrato */}
+      {activeTab === 'contratos' && (
+        <Card
+          title="Tipos de Contrato"
+          action={
+            <Button size="sm" onClick={() => { setContratoForm({}); setModalContrato(true); }}>
+              <Plus size={16} className="mr-1" /> Nuevo Tipo
+            </Button>
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-slate-50 dark:bg-slate-800">
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Nombre</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Descripción</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Activo</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600 dark:text-slate-400">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                {tiposContrato.map((contrato) => (
+                  <tr key={contrato.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{contrato.nombre}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{contrato.descripcion || '—'}</td>
+                    <td className="px-4 py-3 text-sm">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        contrato.activo 
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
+                          : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                      }`}>
+                        {contrato.activo ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => { setContratoForm(contrato); setModalContrato(true); }}
+                          className="p-1.5 rounded hover:bg-slate-200 dark:hover:bg-slate-700"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button
+                          onClick={() => handleEliminarContrato(contrato.id)}
+                          className="p-1.5 rounded hover:bg-red-100 text-red-500"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
       {/* Modal País */}
       <Modal
         isOpen={modalPais}
@@ -494,6 +711,108 @@ const CatalogosPage: React.FC = () => {
         <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
           <Button variant="outline" onClick={() => setModalSector(false)}>Cancelar</Button>
           <Button onClick={handleGuardarSector} disabled={guardando}>
+            {guardando ? 'Guardando...' : 'Guardar'}
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Modal Tipo de Ausencia */}
+      <Modal
+        isOpen={modalAusencia}
+        onClose={() => setModalAusencia(false)}
+        title={ausenciaForm.id ? 'Editar Tipo de Ausencia' : 'Nuevo Tipo de Ausencia'}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre</label>
+            <input
+              type="text"
+              value={ausenciaForm.nombre || ''}
+              onChange={(e) => setAusenciaForm({ ...ausenciaForm, nombre: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+              placeholder="Ej: Vacaciones, Maternidad, Enfermedad"
+            />
+          </div>
+          <div className="space-y-3">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={ausenciaForm.es_remunerado ?? true}
+                onChange={(e) => setAusenciaForm({ ...ausenciaForm, es_remunerado: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300"
+              />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Es Remunerado (IMPORTANTE para nómina)</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={ausenciaForm.requiere_soporte ?? false}
+                onChange={(e) => setAusenciaForm({ ...ausenciaForm, requiere_soporte: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300"
+              />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Requiere Justificante</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={ausenciaForm.activo ?? true}
+                onChange={(e) => setAusenciaForm({ ...ausenciaForm, activo: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300"
+              />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Activo</span>
+            </label>
+          </div>
+        </div>
+        <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
+          <Button variant="outline" onClick={() => setModalAusencia(false)}>Cancelar</Button>
+          <Button onClick={handleGuardarAusencia} disabled={guardando}>
+            {guardando ? 'Guardando...' : 'Guardar'}
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Modal Tipo de Contrato */}
+      <Modal
+        isOpen={modalContrato}
+        onClose={() => setModalContrato(false)}
+        title={contratoForm.id ? 'Editar Tipo de Contrato' : 'Nuevo Tipo de Contrato'}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nombre</label>
+            <input
+              type="text"
+              value={contratoForm.nombre || ''}
+              onChange={(e) => setContratoForm({ ...contratoForm, nombre: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+              placeholder="Ej: Indefinido, Plazo Fijo, Servicios Profesionales"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Descripción (Opcional)</label>
+            <textarea
+              value={contratoForm.descripcion || ''}
+              onChange={(e) => setContratoForm({ ...contratoForm, descripcion: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 resize-none"
+              placeholder="Descripción de la modalidad contractual"
+              rows={3}
+            />
+          </div>
+          <div>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={contratoForm.activo ?? true}
+                onChange={(e) => setContratoForm({ ...contratoForm, activo: e.target.checked })}
+                className="w-4 h-4 rounded border-slate-300"
+              />
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Activo</span>
+            </label>
+          </div>
+        </div>
+        <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
+          <Button variant="outline" onClick={() => setModalContrato(false)}>Cancelar</Button>
+          <Button onClick={handleGuardarContrato} disabled={guardando}>
             {guardando ? 'Guardando...' : 'Guardar'}
           </Button>
         </div>

@@ -284,6 +284,33 @@ export const servicioConfiguracion = {
     const respuesta = await apiClient.get('/api/core/configuracion/idiomas/');
     return respuesta.data;
   },
+
+  // Configuración global simplificada (singleton lógico)
+  obtenerConfiguracionSistema: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/configuracion/');
+    return respuesta.data;
+  },
+
+  actualizarConfiguracionSistema: async (datos: any): Promise<any> => {
+    const respuesta = await apiClient.put('/api/core/configuracion/', datos);
+    return respuesta.data;
+  },
+
+  // Acciones de mantenimiento del sistema
+  ejecutarBackupAhora: async (password: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/backup/run/', { password });
+    return respuesta.data;
+  },
+
+  limpiarLogs: async (password: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/logs/clear/', { password });
+    return respuesta.data;
+  },
+
+  restablecerSistema: async (password: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/configuracion/reset/', { password });
+    return respuesta.data;
+  },
 };
 
 // ==================== SERVICIOS DE PLANTILLAS EMAIL ====================
@@ -539,39 +566,6 @@ export const servicioFichaje = {
 
   actualizarConfiguracion: async (id: number, datos: any): Promise<any> => {
     const respuesta = await apiClient.patch(`/api/rrhh/config-fichaje/${id}/`, datos);
-    return respuesta.data;
-  },
-};
-
-// ==================== SERVICIOS DE INTEGRACIONES ====================
-export const servicioIntegraciones = {
-  listarIntegraciones: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/rrhh/integraciones/');
-    return respuesta.data.results || respuesta.data;
-  },
-
-  crearIntegracion: async (datos: any): Promise<any> => {
-    const respuesta = await apiClient.post('/api/rrhh/integraciones/', datos);
-    return respuesta.data;
-  },
-
-  actualizarIntegracion: async (id: string, datos: any): Promise<any> => {
-    const respuesta = await apiClient.patch(`/api/rrhh/integraciones/${id}/`, datos);
-    return respuesta.data;
-  },
-
-  toggleEstado: async (id: string): Promise<any> => {
-    const respuesta = await apiClient.post(`/api/rrhh/integraciones/${id}/toggle_estado/`);
-    return respuesta.data;
-  },
-
-  probarConexion: async (id: string): Promise<any> => {
-    const respuesta = await apiClient.post(`/api/rrhh/integraciones/${id}/probar_conexion/`);
-    return respuesta.data;
-  },
-
-  obtenerTiposIntegracion: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/rrhh/integraciones/tipos/');
     return respuesta.data;
   },
 };
@@ -958,7 +952,6 @@ export const serviciosExtendidos = {
   auditoria: servicioAuditoria,
   usuariosExtendido: servicioUsuariosExtendido,
   fichaje: servicioFichaje,
-  integraciones: servicioIntegraciones,
   configAuth: servicioConfigAuth,
   empleadosExtendido: servicioEmpleadosExtendido,
   documentosInstitucionales: servicioDocumentosInstitucionales,

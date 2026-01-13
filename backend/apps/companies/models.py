@@ -47,6 +47,13 @@ class Empresa(models.Model):
         blank=True,
         db_column="ruc_nit",
     )
+
+    email = models.EmailField(max_length=255, blank=True, null=True)
+    telefono = models.CharField(max_length=50, blank=True, null=True)
+    direccion = models.TextField(blank=True, null=True)
+    pais = models.CharField(max_length=100, blank=True, null=True) 
+    moneda = models.CharField(max_length=10, default='USD')
+
     # Estado operativo de la cuenta de empresa
     estado = models.CharField(
         max_length=20,

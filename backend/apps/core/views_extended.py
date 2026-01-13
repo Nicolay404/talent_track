@@ -62,6 +62,59 @@ from .serializers_extended import (
 logger = logging.getLogger('apps.core')
 
 
+def _get_config_value(clave: str, default=None):
+    """Obtiene un valor de configuración tipado desde ConfiguracionSistema."""
+    try:
+        cfg = ConfiguracionSistema.objects.get(clave=clave)
+    except ConfiguracionSistema.DoesNotExist:
+        return default
+
+    tipo = (cfg.tipo or 'string').lower()
+    valor = cfg.valor
+
+    if tipo == 'boolean':
+        return str(valor).lower() in ['1', 'true', 'yes', 'on']
+    if tipo == 'number':
+        try:
+            return int(valor)
+        except (TypeError, ValueError):
+            try:
+                return float(valor)
+            except (TypeError, ValueError):
+                return default
+    return valor if valor is not None else default
+
+
+def _set_config_value(
+    clave: str,
+    valor,
+    *,
+    tipo: str,
+    categoria: str,
+    descripcion: str = '',
+    user=None,
+):
+    """Actualiza o crea una configuración tipada en ConfiguracionSistema."""
+    if tipo == 'boolean':
+        raw_valor = 'true' if bool(valor) else 'false'
+    else:
+        raw_valor = str(valor)
+
+    defaults = {
+        'valor': raw_valor,
+        'tipo': tipo,
+        'categoria': categoria,
+        'descripcion': descripcion,
+    }
+    if user is not None and getattr(user, 'is_authenticated', False):
+        defaults['actualizado_por'] = user
+
+    ConfiguracionSistema.objects.update_or_create(
+        clave=clave,
+        defaults=defaults,
+    )
+
+
 class ConfiguracionSistemaViewSet(viewsets.ModelViewSet):
     """ViewSet para configuración del sistema."""
     queryset = ConfiguracionSistema.objects.all()
@@ -126,6 +179,198 @@ class ConfiguracionSistemaViewSet(viewsets.ModelViewSet):
             'idiomas_disponibles': ['es', 'en'],
             'idioma_default': 'es',
             'configuraciones': list(idiomas)
+        })
+
+
+class ConfiguracionGlobalView(APIView):
+    """Endpoint simplificado de configuración global del sistema.
+
+    Expone un único objeto con las opciones más críticas para el SuperAdmin.
+    """
+
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+
+    def get(self, request):
+        data = {
+            # General
+            'nombre_sistema': _get_config_value('nombre_sistema', 'TalentTrack'),
+            'email_soporte': _get_config_value('email_soporte', 'soporte@talenttrack.com'),
+            'idioma': _get_config_value('idioma', 'es') or 'es',
+            'zona_horaria': _get_config_value('zona_horaria', 'America/Lima') or 'America/Lima',
+            # Seguridad / acceso
+            'modo_mantenimiento': bool(_get_config_value('modo_mantenimiento', False)),
+            'permite_registro': bool(_get_config_value('permite_registro', False)),
+            'timeout_minutos': int(_get_config_value('timeout_minutos', 30)),
+            # Notificaciones
+            'notificaciones_email': bool(_get_config_value('notificaciones_email', True)),
+            # Backups / logs
+            'backup_automatico': bool(_get_config_value('backup_automatico', True)),
+            'frecuencia_backup': _get_config_value('frecuencia_backup', 'diario') or 'diario',
+            # Usado para la acción de "Limpiar Logs"
+            'retencion_logs': int(_get_config_value('retencion_logs', 90)),
+            'tamano_max_archivo': int(_get_config_value('tamano_max_archivo', 10)),
+        }
+        return Response(data)
+
+    def put(self, request):
+        data = request.data or {}
+
+        frecuencias_validas = {'horario', 'diario', 'semanal', 'mensual'}
+
+        # General
+        nombre_sistema = (data.get('nombre_sistema') or 'TalentTrack').strip()
+        email_soporte = (data.get('email_soporte') or 'soporte@talenttrack.com').strip()
+        idioma = (data.get('idioma') or 'es').strip() or 'es'
+        zona_horaria = (data.get('zona_horaria') or 'America/Lima').strip() or 'America/Lima'
+
+        # Seguridad
+        modo_mantenimiento = bool(data.get('modo_mantenimiento', False))
+        permite_registro = bool(data.get('permite_registro', False))
+        try:
+            timeout_minutos = int(data.get('timeout_minutos', 30))
+        except (TypeError, ValueError):
+            return Response({'detail': 'timeout_minutos debe ser un número entero.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Notificaciones
+        notificaciones_email = bool(data.get('notificaciones_email', True))
+
+        # Backups / logs
+        backup_automatico = bool(data.get('backup_automatico', True))
+        frecuencia_backup = data.get('frecuencia_backup', 'diario') or 'diario'
+        if frecuencia_backup not in frecuencias_validas:
+            return Response({'detail': 'frecuencia_backup no es válida.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            retencion_logs = int(data.get('retencion_logs', 90))
+        except (TypeError, ValueError):
+            return Response({'detail': 'retencion_logs debe ser un número entero.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            tamano_max_archivo = int(data.get('tamano_max_archivo', 10))
+        except (TypeError, ValueError):
+            return Response({'detail': 'tamano_max_archivo debe ser un número entero.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Persistimos usando el modelo ConfiguracionSistema existente
+        user = request.user
+
+        # General
+        _set_config_value(
+            'nombre_sistema',
+            nombre_sistema,
+            tipo='string',
+            categoria='general',
+            descripcion='Nombre visible del sistema en la interfaz.',
+            user=user,
+        )
+        _set_config_value(
+            'email_soporte',
+            email_soporte,
+            tipo='string',
+            categoria='general',
+            descripcion='Correo de soporte del sistema.',
+            user=user,
+        )
+        _set_config_value(
+            'idioma',
+            idioma,
+            tipo='string',
+            categoria='idioma',
+            descripcion='Idioma por defecto de la interfaz.',
+            user=user,
+        )
+        _set_config_value(
+            'zona_horaria',
+            zona_horaria,
+            tipo='string',
+            categoria='general',
+            descripcion='Zona horaria por defecto del sistema.',
+            user=user,
+        )
+
+        # Seguridad / acceso
+        _set_config_value(
+            'modo_mantenimiento',
+            modo_mantenimiento,
+            tipo='boolean',
+            categoria='sistema',
+            descripcion='Habilita el modo mantenimiento global del sistema.',
+            user=user,
+        )
+        _set_config_value(
+            'permite_registro',
+            permite_registro,
+            tipo='boolean',
+            categoria='sistema',
+            descripcion='Permite el registro público de nuevos usuarios.',
+            user=user,
+        )
+        _set_config_value(
+            'timeout_minutos',
+            timeout_minutos,
+            tipo='number',
+            categoria='seguridad',
+            descripcion='Minutos antes de expirar una sesión inactiva.',
+            user=user,
+        )
+
+        # Notificaciones
+        _set_config_value(
+            'notificaciones_email',
+            notificaciones_email,
+            tipo='boolean',
+            categoria='notificaciones',
+            descripcion='Habilita el envío de notificaciones por correo electrónico.',
+            user=user,
+        )
+
+        # Backups / logs
+        _set_config_value(
+            'backup_automatico',
+            backup_automatico,
+            tipo='boolean',
+            categoria='backup',
+            descripcion='Habilita la ejecución automática de backups.',
+            user=user,
+        )
+        _set_config_value(
+            'frecuencia_backup',
+            frecuencia_backup,
+            tipo='string',
+            categoria='backup',
+            descripcion='Frecuencia recomendada para backups automáticos.',
+            user=user,
+        )
+        _set_config_value(
+            'retencion_logs',
+            retencion_logs,
+            tipo='number',
+            categoria='logs',
+            descripcion='Días de retención de registros de auditoría.',
+            user=user,
+        )
+
+        _set_config_value(
+            'tamano_max_archivo',
+            tamano_max_archivo,
+            tipo='number',
+            categoria='archivos',
+            descripcion='Tamaño máximo de archivo adjunto en MB.',
+            user=user,
+        )
+
+        return Response({
+            'nombre_sistema': nombre_sistema,
+            'email_soporte': email_soporte,
+            'idioma': idioma,
+            'zona_horaria': zona_horaria,
+            'modo_mantenimiento': modo_mantenimiento,
+            'permite_registro': permite_registro,
+            'timeout_minutos': timeout_minutos,
+            'notificaciones_email': notificaciones_email,
+            'backup_automatico': backup_automatico,
+            'frecuencia_backup': frecuencia_backup,
+            'retencion_logs': retencion_logs,
+            'tamano_max_archivo': tamano_max_archivo,
         })
 
 
@@ -778,6 +1023,156 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(empresa_id=empresa_id)
 
         return qs
+
+
+class BackupNowView(APIView):
+    """Ejecuta (o simula) un backup de base de datos bajo demanda.
+
+    Para esta fase del proyecto se simula la ejecución con una espera corta.
+    Requiere confirmación de contraseña del SuperAdmin.
+    """
+
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+
+    def post(self, request):
+        password = (request.data or {}).get('password')
+        user = request.user
+
+        if not password:
+            return Response({'detail': 'La contraseña es obligatoria.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not user.check_password(password):
+            return Response({'detail': 'Contraseña incorrecta.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Simulación del proceso de backup
+        try:
+            import time
+
+            logger.info('Iniciando backup de base de datos (simulado) por %s', user.username)
+            time.sleep(2)
+        except Exception as exc:  # pragma: no cover - protección adicional
+            logger.error('Error durante el backup simulado: %s', exc)
+            return Response({'detail': 'Error al ejecutar el backup.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        return Response({'detail': 'Backup ejecutado correctamente (simulado).'})
+
+
+class ClearLogsView(APIView):
+    """Limpia registros de LogAuditoria más antiguos que X días.
+
+    X se obtiene de la configuración `retencion_logs` (por defecto, 90 días).
+    Requiere confirmación de contraseña del SuperAdmin.
+    """
+
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+
+    def post(self, request):
+        password = (request.data or {}).get('password')
+        user = request.user
+
+        if not password:
+            return Response({'detail': 'La contraseña es obligatoria.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not user.check_password(password):
+            return Response({'detail': 'Contraseña incorrecta.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        dias_retencion = int(_get_config_value('retencion_logs', 90))
+        limite = timezone.now() - timedelta(days=dias_retencion)
+
+        borrados, _ = LogAuditoria.objects.filter(fecha__lt=limite).delete()
+
+        logger.info(
+            'Eliminados %s registros de LogAuditoria anteriores a %s por %s',
+            borrados,
+            limite,
+            user.username,
+        )
+
+        return Response({
+            'detail': f'Se eliminaron {borrados} registros de auditoría.',
+            'retencion_logs': dias_retencion,
+        })
+
+
+class ResetSystemView(APIView):
+    """Restablece la configuración crítica del sistema a valores por defecto.
+
+    Soft reset:
+    - No borra empresas ni usuarios.
+    - Solo restablece claves de configuración global en ConfiguracionSistema.
+    """
+
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+
+    def post(self, request):
+        password = (request.data or {}).get('password')
+        user = request.user
+
+        if not password:
+            return Response({'detail': 'La contraseña es obligatoria.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not user.check_password(password):
+            return Response({'detail': 'Contraseña incorrecta.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Valores por defecto solicitados
+        modo_mantenimiento = False
+        permite_registro = False
+        timeout_minutos = 30
+        frecuencia_backup = 'diario'
+        retencion_logs = 90
+
+        # Guardamos los valores por defecto usando el modelo existente
+        _set_config_value(
+            'modo_mantenimiento',
+            modo_mantenimiento,
+            tipo='boolean',
+            categoria='sistema',
+            descripcion='Habilita el modo mantenimiento global del sistema.',
+            user=user,
+        )
+        _set_config_value(
+            'permite_registro',
+            permite_registro,
+            tipo='boolean',
+            categoria='sistema',
+            descripcion='Permite el registro público de nuevos usuarios.',
+            user=user,
+        )
+        _set_config_value(
+            'timeout_minutos',
+            timeout_minutos,
+            tipo='number',
+            categoria='seguridad',
+            descripcion='Minutos antes de expirar una sesión inactiva.',
+            user=user,
+        )
+        _set_config_value(
+            'frecuencia_backup',
+            frecuencia_backup,
+            tipo='string',
+            categoria='backup',
+            descripcion='Frecuencia recomendada para backups automáticos.',
+            user=user,
+        )
+        _set_config_value(
+            'retencion_logs',
+            retencion_logs,
+            tipo='number',
+            categoria='logs',
+            descripcion='Días de retención de registros de auditoría.',
+            user=user,
+        )
+
+        logger.info('Configuración del sistema restablecida a valores por defecto por %s', user.username)
+
+        return Response({
+            'detail': 'Configuración del sistema restablecida a valores por defecto.',
+            'modo_mantenimiento': modo_mantenimiento,
+            'permite_registro': permite_registro,
+            'timeout_minutos': timeout_minutos,
+            'frecuencia_backup': frecuencia_backup,
+            'retencion_logs': retencion_logs,
+        })
     
     @action(detail=False, methods=['get'])
     def resumen(self, request):

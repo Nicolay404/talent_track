@@ -60,10 +60,9 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
         { id: 'alerts', etiqueta: 'Alertas', icono: AlertTriangle },
         { id: 'sessions', etiqueta: 'Sesiones', icono: Monitor },
         { id: 'banners', etiqueta: 'Banners', icono: Monitor },
-        { id: 'integrations', etiqueta: 'Integraciones', icono: Zap },
         { id: 'system-config', etiqueta: 'Config. Sistema', icono: Sliders },
         { id: 'audit', etiqueta: 'Auditoría Global', icono: ShieldCheck },
-        { id: 'personal', etiqueta: 'Personal', icono: Users },
+        { id: 'personal', etiqueta: 'Usuarios', icono: Users },
       ],
       [UserRole.HR_ADMIN]: [
         { id: 'employees', etiqueta: 'Empleados', icono: Users },
