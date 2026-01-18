@@ -58,8 +58,6 @@ import LogsPage from './pages/auditor/LogsPage';
 import ReportesSistemaPage from './pages/auditor/ReportesSistemaPage';
 import DocumentosAuditor from './pages/auditor/DocumentosPage';
 import KPIsInstitucionalesPage from './pages/auditor/KPIsInstitucionalesPage';
-import MetricasProcesosPage from './pages/auditor/MetricasProcesosPage';
-import AlertasAuditoriaPage from './pages/auditor/AlertasAuditoriaPage';
 import InformesAuditoriaPage from './pages/auditor/InformesAuditoriaPage';
 
 // Páginas compartidas
@@ -201,8 +199,6 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'reports') navegar('/auditor/reportes');
         else if (pestana === 'documents') navegar('/auditor/documentos');
         else if (pestana === 'kpis') navegar('/auditor/kpis');
-        else if (pestana === 'metrics') navegar('/auditor/metricas');
-        else if (pestana === 'alerts') navegar('/auditor/alertas');
         else if (pestana === 'audit-reports') navegar('/auditor/informes');
         else if (pestana === 'profile') navegar('/perfil');
         break;
@@ -287,8 +283,6 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/auditor/reportes" element={<ReportesSistemaPage />} />
             <Route path="/auditor/documentos" element={<DocumentosAuditor />} />
             <Route path="/auditor/kpis" element={<KPIsInstitucionalesPage />} />
-            <Route path="/auditor/metricas" element={<MetricasProcesosPage />} />
-            <Route path="/auditor/alertas" element={<AlertasAuditoriaPage />} />
             <Route path="/auditor/informes" element={<InformesAuditoriaPage />} />
           </>
         )}

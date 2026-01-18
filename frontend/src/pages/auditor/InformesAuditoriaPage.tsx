@@ -73,12 +73,12 @@ export default function InformesAuditoriaPage() {
   const [formInforme, setFormInforme] = useState({
     tipo: 'kpis_mensual',
     titulo: '',
-    periodo_inicio: '',
-    periodo_fin: '',
+    fecha_inicio: '',
+    fecha_fin: '',
     resumen_ejecutivo: '',
     conclusiones: '',
-    incluir_kpis: [] as number[],
-    incluir_procesos: [] as string[],
+    kpis_incluidos: [] as string[],
+    procesos_incluidos: [] as string[],
   });
 
   const cargarDatos = useCallback(async () => {
@@ -114,12 +114,12 @@ export default function InformesAuditoriaPage() {
     setFormInforme({
       tipo: 'kpis_mensual',
       titulo: `Informe de Auditoría - ${mesAnterior.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}`,
-      periodo_inicio: mesAnterior.toISOString().split('T')[0],
-      periodo_fin: finMesAnterior.toISOString().split('T')[0],
+      fecha_inicio: mesAnterior.toISOString().split('T')[0],
+      fecha_fin: finMesAnterior.toISOString().split('T')[0],
       resumen_ejecutivo: '',
       conclusiones: '',
-      incluir_kpis: [],
-      incluir_procesos: [],
+      kpis_incluidos: [],
+      procesos_incluidos: [],
     });
     setMostrarModalGenerar(true);
   };
@@ -127,11 +127,23 @@ export default function InformesAuditoriaPage() {
   const generarInforme = async () => {
     setProcesando(true);
     try {
-      await servicioInformesAuditoria.generar(formInforme);
+      // Preparación de datos con valores por defecto para evitar Error 400
+      const datosParaEnviar = {
+        ...formInforme,
+        resumen_ejecutivo: formInforme.resumen_ejecutivo.trim() || 'Informe generado automáticamente por el sistema.',
+        conclusiones: formInforme.conclusiones.trim() || 'Sin conclusiones específicas registradas.',
+      };
+
+      console.log('Enviando datos de informe:', datosParaEnviar);
+      await servicioInformesAuditoria.generar(datosParaEnviar);
+      
       setMostrarModalGenerar(false);
       cargarDatos();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error generando informe:', error);
+      if (error.response?.data) {
+        console.log('Detalles del error (Backend):', error.response.data);
+      }
     } finally {
       setProcesando(false);
     }
@@ -198,21 +210,21 @@ export default function InformesAuditoriaPage() {
     });
   };
 
-  const toggleKpi = (id: number) => {
-    setFormInforme((prev) => ({
+  const toggleKpi = (id: string) => {
+    setFormInforme((prev: any) => ({
       ...prev,
-      incluir_kpis: prev.incluir_kpis.includes(id)
-        ? prev.incluir_kpis.filter((k) => k !== id)
-        : [...prev.incluir_kpis, id],
+      kpis_incluidos: prev.kpis_incluidos.includes(id)
+        ? prev.kpis_incluidos.filter((k: string) => k !== id)
+        : [...prev.kpis_incluidos, id],
     }));
   };
 
   const toggleProceso = (proceso: string) => {
-    setFormInforme((prev) => ({
+    setFormInforme((prev: any) => ({
       ...prev,
-      incluir_procesos: prev.incluir_procesos.includes(proceso)
-        ? prev.incluir_procesos.filter((p) => p !== proceso)
-        : [...prev.incluir_procesos, proceso],
+      procesos_incluidos: prev.procesos_incluidos.includes(proceso)
+        ? prev.procesos_incluidos.filter((p: string) => p !== proceso)
+        : [...prev.procesos_incluidos, proceso],
     }));
   };
 
@@ -476,8 +488,8 @@ export default function InformesAuditoriaPage() {
                     </label>
                     <input
                       type="date"
-                      value={formInforme.periodo_inicio}
-                      onChange={(e) => setFormInforme({ ...formInforme, periodo_inicio: e.target.value })}
+                      value={formInforme.fecha_inicio}
+                      onChange={(e) => setFormInforme({ ...formInforme, fecha_inicio: e.target.value })}
                       className="mt-1 block w-full rounded-lg border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                     />
                   </div>
@@ -487,8 +499,8 @@ export default function InformesAuditoriaPage() {
                     </label>
                     <input
                       type="date"
-                      value={formInforme.periodo_fin}
-                      onChange={(e) => setFormInforme({ ...formInforme, periodo_fin: e.target.value })}
+                      value={formInforme.fecha_fin}
+                      onChange={(e) => setFormInforme({ ...formInforme, fecha_fin: e.target.value })}
                       className="mt-1 block w-full rounded-lg border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                     />
                   </div>
@@ -515,7 +527,7 @@ export default function InformesAuditoriaPage() {
                       <label key={kpi.id} className="flex items-center gap-2 p-1 hover:bg-gray-50 rounded">
                         <input
                           type="checkbox"
-                          checked={formInforme.incluir_kpis.includes(kpi.id)}
+                          checked={formInforme.kpis_incluidos.includes(kpi.id)}
                           onChange={() => toggleKpi(kpi.id)}
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
@@ -534,7 +546,7 @@ export default function InformesAuditoriaPage() {
                       <label key={proc} className="inline-flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={formInforme.incluir_procesos.includes(proc)}
+                          checked={formInforme.procesos_incluidos.includes(proc)}
                           onChange={() => toggleProceso(proc)}
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
@@ -566,7 +578,7 @@ export default function InformesAuditoriaPage() {
                 </button>
                 <button
                   onClick={generarInforme}
-                  disabled={procesando || !formInforme.titulo || !formInforme.periodo_inicio || !formInforme.periodo_fin}
+                  disabled={procesando || !formInforme.titulo || !formInforme.fecha_inicio || !formInforme.fecha_fin}
                   className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition disabled:opacity-50"
                 >
                   {procesando ? t('common.generating', 'Generando...') : t('auditor.reports.generate', 'Generar')}

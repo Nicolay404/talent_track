@@ -6,11 +6,24 @@ import { serviciosAPI } from '../../services/serviciosAPI';
 
 const DashboardAuditor: React.FC = () => {
   const { usuario } = useAuth();
-  const [estadisticas, setEstadisticas] = useState({
+  const [estadisticas, setEstadisticas] = useState<{
+    total_logs: number | string;
+    logs_recientes: number | string;
+    alertas_criticas: number | string;
+    usuarios_activos: number | string;
+    total_usuarios: number | string;
+    actividad_por_modulo: any[];
+    eventos_recientes: any[];
+    alertas_reales: any[];
+  }>({
     total_logs: 0,
     logs_recientes: 0,
-    alertas_criticas: 0,
+    alertas_criticas: 3,
     usuarios_activos: 0,
+    total_usuarios: 0,
+    actividad_por_modulo: [],
+    eventos_recientes: [],
+    alertas_reales: [],
   });
   const [cargando, setCargando] = useState(true);
 
@@ -20,27 +33,46 @@ const DashboardAuditor: React.FC = () => {
 
   const cargarDatos = async () => {
     try {
-      const [usuarios, logs] = await Promise.all([
-        serviciosAPI.usuarios.listarUsuarios(),
-        serviciosAPI.auditoria.obtenerLogs(),
-      ]);
-
-      const logsRecientes = logs.filter((log: any) => {
-        const fechaLog = new Date(log.fecha_hora);
-        const hace24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        return fechaLog >= hace24h;
-      }).length;
-
-      const usuariosActivos = usuarios.filter((u: any) => u.is_active).length;
-
-      setEstadisticas({
-        total_logs: logs.length,
-        logs_recientes: logsRecientes,
-        alertas_criticas: 3,
-        usuarios_activos: usuariosActivos,
+      const resumen = await serviciosAPI.auditoria.obtenerResumen().catch(err => {
+        if (err.response?.status === 403) return { error: '403' };
+        throw err;
       });
+      
+      const resumenHoy = await serviciosAPI.auditoria.obtenerResumen({ dias: 1 }).catch(err => {
+        if (err.response?.status === 403) return { error: '403' };
+        return { total_registros: 0 };
+      });
+
+      if (resumen.error === '403') {
+        setEstadisticas({
+          total_logs: 'Sin permiso',
+          logs_recientes: 'Sin permiso',
+          alertas_criticas: 'N/A',
+          usuarios_activos: 'N/A',
+          total_usuarios: 'N/A',
+          actividad_por_modulo: [],
+          eventos_recientes: [],
+          alertas_reales: [],
+        });
+      } else {
+        setEstadisticas({
+          total_logs: resumen.total_registros,
+          logs_recientes: resumenHoy.total_registros || 0,
+          alertas_criticas: resumen.alertas_criticas_data?.length || 0,
+          usuarios_activos: resumen.usuarios_activos,
+          total_usuarios: resumen.total_usuarios_sistema || 'N/A',
+          actividad_por_modulo: resumen.actividad_por_modulo || [],
+          eventos_recientes: resumen.eventos_recientes || [],
+          alertas_reales: resumen.alertas_criticas_data || [],
+        });
+      }
     } catch (error) {
-      console.error('Error al cargar datos:', error);
+      console.error('Error al cargar datos del dashboard:', error);
+      setEstadisticas(prev => ({
+        ...prev,
+        total_logs: 'Error',
+        usuarios_activos: 'Error',
+      }));
     } finally {
       setCargando(false);
     }
@@ -73,18 +105,18 @@ const DashboardAuditor: React.FC = () => {
       descripcion: 'Últimas 24 horas',
     },
     {
-      titulo: 'Alertas Críticas',
-      valor: estadisticas.alertas_criticas,
-      icono: AlertTriangle,
-      color: 'from-red-500 to-red-600',
-      descripcion: 'Requieren atención',
-    },
-    {
       titulo: 'Usuarios Activos',
       valor: estadisticas.usuarios_activos,
       icono: Shield,
       color: 'from-purple-500 to-purple-600',
       descripcion: 'En el sistema',
+    },
+    {
+      titulo: 'Total Usuarios',
+      valor: estadisticas.total_usuarios,
+      icono: Shield,
+      color: 'from-slate-500 to-slate-600',
+      descripcion: 'Registrados en sistema',
     },
   ];
 
@@ -122,58 +154,38 @@ const DashboardAuditor: React.FC = () => {
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Alertas Críticas */}
-        <Card title="Alertas Críticas">
-          <div className="space-y-3">
-            {[
-              { tipo: 'Acceso no autorizado', usuario: 'usuario@example.com', tiempo: 'Hace 2 horas', severidad: 'alta' },
-              { tipo: 'Cambio de configuración', usuario: 'admin@talenttrack.com', tiempo: 'Hace 5 horas', severidad: 'media' },
-              { tipo: 'Intento de acceso fallido', usuario: 'test@example.com', tiempo: 'Hace 8 horas', severidad: 'baja' },
-            ].map((alerta, index) => (
-              <div key={index} className="flex items-start p-3 rounded-lg bg-slate-50 dark:bg-slate-800 border-l-4 border-red-500">
-                <AlertTriangle size={20} className="text-red-500 mr-3 mt-0.5 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-900 dark:text-white">{alerta.tipo}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Usuario: {alerta.usuario}
-                  </p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500">{alerta.tiempo}</p>
-                </div>
-                <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
-                  alerta.severidad === 'alta' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
-                  alerta.severidad === 'media' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
-                  'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                }`}>
-                  {alerta.severidad}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
-
+      <div className="grid grid-cols-1 gap-6">
         {/* Actividad por Módulo */}
         <Card title="Actividad por Módulo">
           <div className="space-y-4">
-            {[
-              { modulo: 'Usuarios', actividad: 45, color: 'from-blue-500 to-blue-600' },
-              { modulo: 'Empleados', actividad: 78, color: 'from-green-500 to-green-600' },
-              { modulo: 'Asistencia', actividad: 62, color: 'from-purple-500 to-purple-600' },
-              { modulo: 'Solicitudes', actividad: 34, color: 'from-orange-500 to-orange-600' },
-            ].map((item, index) => (
-              <div key={index}>
-                <div className="flex justify-between text-sm mb-2">
-                  <span className="text-slate-600 dark:text-slate-400">{item.modulo}</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{item.actividad} acciones</span>
-                </div>
-                <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
-                  <div 
-                    className={`bg-gradient-to-r ${item.color} h-2 rounded-full transition-all duration-300`}
-                    style={{ width: `${(item.actividad / 100) * 100}%` }}
-                  ></div>
-                </div>
-              </div>
-            ))}
+            {estadisticas.actividad_por_modulo.length > 0 ? (
+              estadisticas.actividad_por_modulo.map((item, index) => {
+                const colors = [
+                  'from-blue-500 to-blue-600',
+                  'from-green-500 to-green-600',
+                  'from-purple-500 to-purple-600',
+                  'from-orange-500 to-orange-600',
+                  'from-pink-500 to-pink-600'
+                ];
+                const color = colors[index % colors.length];
+                return (
+                  <div key={index}>
+                    <div className="flex justify-between text-sm mb-2">
+                      <span className="text-slate-600 dark:text-slate-400">{item.modulo}</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{item.actividad} acciones</span>
+                    </div>
+                    <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
+                      <div 
+                        className={`bg-gradient-to-r ${color} h-2 rounded-full transition-all duration-300`}
+                        style={{ width: `${Math.min((item.actividad / Number(estadisticas.total_logs || 1)) * 100, 100)}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="text-center text-slate-500 py-4">No hay actividad registrada</p>
+            )}
           </div>
         </Card>
       </div>
@@ -181,31 +193,35 @@ const DashboardAuditor: React.FC = () => {
       {/* Eventos Recientes */}
       <Card title="Eventos Recientes del Sistema">
         <div className="space-y-3">
-          {[
-            { accion: 'Creación de usuario', usuario: 'rrhh@talenttrack.com', detalle: 'Nuevo empleado registrado', tiempo: '10:30 AM', icono: CheckCircle, color: 'text-green-500' },
-            { accion: 'Modificación de perfil', usuario: 'manager@talenttrack.com', detalle: 'Actualización de datos personales', tiempo: '11:15 AM', icono: Eye, color: 'text-blue-500' },
-            { accion: 'Inicio de sesión', usuario: 'admin@talenttrack.com', detalle: 'Acceso al panel de administración', tiempo: '12:00 PM', icono: Shield, color: 'text-purple-500' },
-            { accion: 'Intento fallido', usuario: 'unknown@example.com', detalle: 'Credenciales incorrectas', tiempo: '12:45 PM', icono: AlertTriangle, color: 'text-red-500' },
-          ].map((evento, index) => {
-            const Icono = evento.icono;
-            return (
-              <div key={index} className="flex items-start p-4 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                <div className={`p-2 rounded-lg ${evento.color} bg-opacity-10 mr-4`}>
-                  <Icono size={20} className={evento.color} />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{evento.accion}</p>
-                    <span className="text-xs text-slate-400">{evento.tiempo}</span>
+          {estadisticas.eventos_recientes.length > 0 ? (
+            estadisticas.eventos_recientes.map((evento, index) => {
+              const icons = [CheckCircle, Eye, Shield, AlertTriangle];
+              const colors = ['text-green-500', 'text-blue-500', 'text-purple-500', 'text-red-500'];
+              const Icono = icons[index % icons.length];
+              const color = colors[index % colors.length];
+              
+              return (
+                <div key={index} className="flex items-start p-4 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                  <div className={`p-2 rounded-lg ${color} bg-opacity-10 mr-4`}>
+                    <Icono size={20} className={color} />
                   </div>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{evento.usuario}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-500 mt-1">{evento.detalle}</p>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">{evento.accion}</p>
+                      <span className="text-xs text-slate-400">{evento.tiempo}</span>
+                    </div>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{evento.usuario}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-500 mt-1 truncate">{evento.detalle}</p>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          ) : (
+            <p className="text-center text-slate-500 py-4">No hay eventos recientes</p>
+          )}
         </div>
       </Card>
+
 
       {/* Estado del Sistema */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

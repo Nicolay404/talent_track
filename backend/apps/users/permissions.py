@@ -12,8 +12,13 @@ class IsEmpresaOperativa(permissions.BasePermission):
         # Bloquea superadmin
         if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
             return False
-        # Permite admin_rrhh, manager, empleado
-        return user.roles.filter(nombre__in=[Role.ROLE_ADMIN_RRHH, Role.ROLE_MANAGER, Role.ROLE_EMPLEADO]).exists()
+        # Permite admin_rrhh, manager, empleado, auditor
+        return user.roles.filter(nombre__in=[
+            Role.ROLE_ADMIN_RRHH, 
+            Role.ROLE_MANAGER, 
+            Role.ROLE_EMPLEADO,
+            Role.ROLE_AUDITOR
+        ]).exists()
 
 
 class IsSuperAdmin(permissions.BasePermission):

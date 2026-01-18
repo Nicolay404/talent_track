@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from apps.users.models import Role
-from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
+from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin, IsEmpresaOperativa
 from apps.companies.models import UnidadOrganizacional
 from apps.hr.models import Puesto
 
@@ -59,7 +59,7 @@ logger = logging.getLogger('apps.rrhh')
 
 class TipoAusenciaViewSet(viewsets.ModelViewSet):
     """ViewSet para catálogo de tipos de ausencia."""
-    queryset = TipoAusencia.objects.all()
+    queryset = [] # TipoAusencia.objects.all()
     serializer_class = TipoAusenciaSerializer
     permission_classes = [IsEmpresaOperativa]
     
@@ -85,7 +85,7 @@ class TipoAusenciaViewSet(viewsets.ModelViewSet):
 
 class CalendarioLaboralViewSet(viewsets.ModelViewSet):
     """ViewSet para calendarios laborales."""
-    queryset = CalendarioLaboral.objects.all()
+    queryset = [] # CalendarioLaboral.objects.all()
     serializer_class = CalendarioLaboralSerializer
     permission_classes = [IsEmpresaOperativa]
     
@@ -135,7 +135,7 @@ class CalendarioLaboralViewSet(viewsets.ModelViewSet):
 
 class FeriadoInstitucionalViewSet(viewsets.ModelViewSet):
     """ViewSet para feriados institucionales."""
-    queryset = FeriadoInstitucional.objects.all()
+    queryset = [] # FeriadoInstitucional.objects.all()
     serializer_class = FeriadoInstitucionalSerializer
     permission_classes = [IsEmpresaOperativa]
     
@@ -321,7 +321,7 @@ class PlantillaContratoViewSet(viewsets.ModelViewSet):
 
 class ContratoViewSet(viewsets.ModelViewSet):
     """ViewSet para contratos."""
-    queryset = Contrato.objects.all()
+    queryset = [] # Contrato.objects.all()
     serializer_class = ContratoSerializer
     permission_classes = [IsEmpresaOperativa]
     

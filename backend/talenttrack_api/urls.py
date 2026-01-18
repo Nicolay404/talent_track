@@ -63,8 +63,8 @@ urlpatterns = [
     path("api/", include(router.urls)),
     path("api/users/", include("apps.users.urls")),
     path("api/companies/", include("apps.companies.urls")),
-    # Módulo RRHH legacy deshabilitado temporalmente mientras se migra a apps.hr
-    # path("api/rrhh/", include("apps.rrhh.urls")),
+    # Módulo RRHH re-habilitado para Auditoría de Documentos
+    path("api/rrhh/", include("apps.rrhh.urls")),
     path("api/hr/", include("apps.hr.urls")),
     path("api/core/", include("apps.core.urls")),
     path("api/catalogos/", include("apps.core.urls_catalogos")),

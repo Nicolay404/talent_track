@@ -13,7 +13,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
 
 from apps.users.models import Role
-from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
+from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin, IsSuperAdminOrAuditor
 
 from .models import LogAuditoria
 from .serializers import LogAuditoriaSerializer
@@ -891,7 +891,7 @@ class ActiveSystemBannersView(APIView):
 
 class ReportesGlobalesViewSet(viewsets.ViewSet):
     """ViewSet para generación de reportes globales."""
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [IsAuthenticated, IsSuperAdminOrAuditor]
     
     @action(detail=False, methods=['get'])
     def uso_sistema(self, request):
@@ -949,6 +949,61 @@ class ReportesGlobalesViewSet(viewsets.ViewSet):
             'usuarios_bloqueados': User.objects.filter(estado='BLOQUEADO').count(),
         })
     
+    @action(detail=False, methods=['get'])
+    def globales(self, request):
+        """Métricas globales para el Administrador del Sistema."""
+        from apps.companies.models import Empresa, EstadoEmpresa
+        from apps.hr.models import Empleado, SolicitudAusencia, EstadoEmpleado, EstadoSolicitud
+        import calendar
+
+        # 1. KPIs Principales
+        empresas_qs = Empresa.objects.all()
+        e_activas = empresas_qs.filter(estado=EstadoEmpresa.ACTIVO).count()
+        e_inactivas = empresas_qs.filter(estado=EstadoEmpresa.INACTIVO).count()
+        
+        empleados_qs = Empleado.objects.all()
+        total_emp = empleados_qs.count()
+        emp_activos = empleados_qs.filter(estado=EstadoEmpleado.ACTIVO).count()
+        
+        sol_pendientes = SolicitudAusencia.objects.filter(estado=EstadoSolicitud.PENDIENTE).count()
+        
+        # 2. Datos para Gráfico Actividad (Solicitudes por mes)
+        # Obtenemos los últimos 6 meses
+        desde = timezone.now() - timedelta(days=180)
+        solicitudes = SolicitudAusencia.objects.filter(fecha_inicio__gte=desde)
+        
+        # Agrupar manualmente por mes para evitar problemas con bases de datos distintas (sqlite/postgres)
+        meses_data = {}
+        for sol in solicitudes:
+            mes_nombre = calendar.month_name[sol.fecha_inicio.month][:3]
+            if mes_nombre not in meses_data:
+                meses_data[mes_nombre] = {"solicitudes": 0, "tareas": 0}
+            meses_data[mes_nombre]["solicitudes"] += 1
+            meses_data[mes_nombre]["tareas"] += 2 # Mock proporcional
+            
+        datos_actividad = [{"mes": k, **v} for k, v in meses_data.items()]
+        
+        # 3. Datos para Asistencia (Mock estructurado consistente con frontend)
+        datos_asistencia = [
+            {"dia": "Lun", "asistencia": 95},
+            {"dia": "Mar", "asistencia": 93},
+            {"dia": "Mié", "asistencia": 91},
+            {"dia": "Jue", "asistencia": 94},
+            {"dia": "Vie", "asistencia": 88},
+        ]
+
+        return Response({
+            "empresasActivas": e_activas,
+            "empresasInactivas": e_inactivas,
+            "totalEmpleados": total_emp,
+            "empleadosActivos": emp_activos,
+            "solicitudesPendientes": sol_pendientes,
+            "tareasPendientes": sol_pendientes * 3,
+            "asistenciaPromedio": 92.5,
+            "datosActividad": datos_actividad,
+            "datosAsistencia": datos_asistencia
+        })
+
     @action(detail=False, methods=['get'])
     def exportar_logs(self, request):
         """Exportar logs de auditoría en formato JSON."""
@@ -1803,15 +1858,15 @@ class InformeAuditoriaViewSet(viewsets.ModelViewSet):
         # Recopilar datos para el informe
         hallazgos = []
         metricas_incluidas = []
-        kpis_incluidos = []
+        kpis_data = []
         
         # Incluir KPIs si se especificaron
-        if data.get('incluir_kpis'):
-            for kpi_id in data['incluir_kpis']:
+        if data.get('kpis_incluidos'):
+            for kpi_id in data['kpis_incluidos']:
                 try:
                     kpi = KPIInstitucional.objects.get(pk=kpi_id)
                     ultima = kpi.mediciones.first()
-                    kpis_incluidos.append({
+                    kpis_data.append({
                         'codigo': kpi.codigo,
                         'nombre': kpi.nombre,
                         'valor_actual': float(ultima.valor) if ultima else None,
@@ -1828,9 +1883,9 @@ class InformeAuditoriaViewSet(viewsets.ModelViewSet):
                     pass
         
         # Incluir métricas de procesos
-        if data.get('incluir_procesos'):
-            periodo = data['periodo_fin'].strftime('%Y-%m')
-            for proceso in data['incluir_procesos']:
+        if data.get('procesos_incluidos'):
+            periodo = data['fecha_fin'].strftime('%Y-%m')
+            for proceso in data['procesos_incluidos']:
                 metricas = MetricaProceso.objects.filter(
                     empresa_id=user.empresa_id,
                     proceso=proceso,
@@ -1872,14 +1927,14 @@ class InformeAuditoriaViewSet(viewsets.ModelViewSet):
             tipo=data['tipo'],
             titulo=data['titulo'],
             numero_informe=numero_informe,
-            periodo_inicio=data['periodo_inicio'],
-            periodo_fin=data['periodo_fin'],
+            periodo_inicio=data['fecha_inicio'],
+            periodo_fin=data['fecha_fin'],
             resumen_ejecutivo=data.get('resumen_ejecutivo', ''),
             hallazgos=hallazgos,
             recomendaciones=recomendaciones,
             conclusiones=data.get('conclusiones', ''),
             metricas_incluidas=metricas_incluidas,
-            kpis_incluidos=kpis_incluidos,
+            kpis_incluidos=kpis_data,
             estado='generado',
             generado_por=user
         )

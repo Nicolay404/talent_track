@@ -38,11 +38,11 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
     para evitar el problema N+1.
     """
     # [PERFORMANCE] Optimización: traer usuario, empresa y puesto en la misma query
-    queryset = Empleado.objects.select_related(
-        'usuario',
-        'empresa', 
-        'puesto'
-    )
+    queryset = [] # Empleado.objects.select_related(
+    #    'usuario',
+    #    'empresa', 
+    #    'puesto'
+    # )
     serializer_class = EmpleadoSerializer
     permission_classes = [IsEmpresaOperativa]
     
@@ -455,7 +455,7 @@ class TareaViewSet(viewsets.ModelViewSet):
 class DocumentoViewSet(viewsets.ModelViewSet):
     """ViewSet para gestionar documentos."""
     
-    queryset = Documento.objects.all()
+    queryset = [] # Documento.objects.all()
     serializer_class = DocumentoSerializer
     permission_classes = [IsEmpresaOperativa]
     
@@ -472,8 +472,8 @@ class DocumentoViewSet(viewsets.ModelViewSet):
         if user.roles.filter(nombre='superadmin').exists():
             logger.warning(f"Intento de acceso de Superadmin {user.email} a documentos - denegado")
             return queryset.none()
-        # Admin RRHH y managers ven de su empresa
-        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+        # Admin RRHH, managers y AUDITORES ven de su empresa
+        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'auditor']).exists():
             if hasattr(user, 'empresa') and user.empresa:
                 queryset = queryset.filter(empresa=user.empresa)
         # Empleados solo ven los suyos

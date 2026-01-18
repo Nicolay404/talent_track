@@ -97,8 +97,6 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
         { id: 'logs', etiqueta: 'Logs de Auditoría', icono: FileText },
         { id: 'reports', etiqueta: 'Reportes Sistema', icono: BarChart3 },
         { id: 'kpis', etiqueta: 'KPIs Institucionales', icono: Target },
-        { id: 'metrics', etiqueta: 'Métricas Procesos', icono: BarChart3 },
-        { id: 'alerts', etiqueta: 'Alertas Auditoría', icono: AlertTriangle },
         { id: 'audit-reports', etiqueta: 'Informes Auditoría', icono: Files },
         { id: 'documents', etiqueta: 'Revisión Políticas', icono: Files },
       ],

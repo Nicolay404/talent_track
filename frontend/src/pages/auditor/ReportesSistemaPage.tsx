@@ -3,6 +3,7 @@ import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, Cart
 import { FileText, Download, TrendingUp, Users, Building2, Activity } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { serviciosExtendidos } from '../../services/serviciosExtendidos';
 
 interface ReporteSistema {
   empresasActivas: number;
@@ -12,6 +13,8 @@ interface ReporteSistema {
   solicitudesPendientes: number;
   tareasPendientes: number;
   asistenciaPromedio: number;
+  datosActividad: any[];
+  datosAsistencia: any[];
 }
 
 const ReportesSistemaPage: React.FC = () => {
@@ -25,17 +28,8 @@ const ReportesSistemaPage: React.FC = () => {
   const cargarReporte = async () => {
     try {
       establecerCargando(true);
-      // Simulación de datos - en producción vendría de serviciosAPI.reportes.obtenerReporteSistema()
-      const datosMock: ReporteSistema = {
-        empresasActivas: 12,
-        empresasInactivas: 3,
-        totalEmpleados: 285,
-        empleadosActivos: 267,
-        solicitudesPendientes: 18,
-        tareasPendientes: 42,
-        asistenciaPromedio: 92.5,
-      };
-      establecerReporte(datosMock);
+      const data = await serviciosExtendidos.reportes.obtenerGlobales();
+      establecerReporte(data);
     } catch (error) {
       console.error('Error al cargar reporte:', error);
     } finally {
@@ -56,23 +50,10 @@ const ReportesSistemaPage: React.FC = () => {
   ];
 
   // Datos para gráfico de actividad mensual
-  const datosActividadMensual = [
-    { mes: 'Ene', solicitudes: 45, tareas: 120 },
-    { mes: 'Feb', solicitudes: 52, tareas: 135 },
-    { mes: 'Mar', solicitudes: 48, tareas: 142 },
-    { mes: 'Abr', solicitudes: 61, tareas: 158 },
-    { mes: 'May', solicitudes: 55, tareas: 149 },
-    { mes: 'Jun', solicitudes: 58, tareas: 167 },
-  ];
+  const datosActividadMensual = reporte?.datosActividad || [];
 
   // Datos para gráfico de asistencia
-  const datosAsistencia = [
-    { dia: 'Lun', asistencia: 95 },
-    { dia: 'Mar', asistencia: 93 },
-    { dia: 'Mié', asistencia: 91 },
-    { dia: 'Jue', asistencia: 94 },
-    { dia: 'Vie', asistencia: 88 },
-  ];
+  const datosAsistencia = reporte?.datosAsistencia || [];
 
   const exportarReporte = () => {
     const contenido = `

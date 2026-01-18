@@ -312,13 +312,19 @@ export const servicioDashboard = {
 // ==================== SERVICIOS DE AUDITORÍA ====================
 export const servicioAuditoria = {
   obtenerLogs: async (filtros?: {
-    usuarioId?: string;
+    usuario_id?: string;
     accion?: string;
+    entidad?: string;
     fechaInicio?: string;
     fechaFin?: string;
   }): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/auditoria/', { params: filtros });
+    const respuesta = await apiClient.get('/api/core/auditoria/', { params: filtros });
     return extractArrayFromResponse(respuesta.data);
+  },
+
+  obtenerResumen: async (filtros?: any): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/auditoria/resumen/', { params: filtros });
+    return respuesta.data;
   },
 };
 

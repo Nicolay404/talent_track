@@ -1,8 +1,53 @@
+from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
 from apps.core.models import LogAuditoria, ConfiguracionSistema
+from apps.users.models import User
+
+
+@receiver(user_logged_in)
+def log_user_login(sender, request, user, **kwargs):
+    """Registra un evento de LOGIN exitoso."""
+    LogAuditoria.objects.create(
+        empresa_id=user.empresa_id,
+        usuario_id=user.id,
+        accion="LOGIN",
+        entidad="User",
+        entidad_id=str(user.id),
+        detalles={"email": user.email},
+        ip=request.META.get('REMOTE_ADDR') if request else None
+    )
+
+
+@receiver(user_login_failed)
+def log_user_login_failed(sender, credentials, request, **kwargs):
+    """Registra un evento de LOGIN_FALLIDO."""
+    LogAuditoria.objects.create(
+        accion="LOGIN_FALLIDO",
+        entidad="User",
+        detalles={"intentado": credentials},
+        ip=request.META.get('REMOTE_ADDR') if request else None
+    )
+
+
+@receiver(post_save, sender=User)
+def log_user_save(sender, instance, created, **kwargs):
+    """Registra la creación (CREAR) o edición (EDITAR) de un usuario."""
+    accion = "CREAR" if created else "EDITAR"
+    LogAuditoria.objects.create(
+        empresa_id=instance.empresa_id,
+        usuario_id=instance.id,
+        accion=accion,
+        entidad="User",
+        entidad_id=str(instance.id),
+        detalles={
+            "email": instance.email,
+            "username": instance.username,
+            "estado": instance.estado
+        }
+    )
 
 
 @receiver(post_save, sender=ConfiguracionSistema)
