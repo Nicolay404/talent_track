@@ -6,8 +6,8 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'talenttrack_api.settings')
 django.setup()
 
 from apps.users.models import Role, User, UserRole, EstadoUsuario
-from apps.companies.models import Empresa, EstadoEmpresa
-from apps.hr.models import Empleado, EstadoEmpleado
+from apps.companies.models import Empresa, EstadoEmpresa, Sucursal
+from apps.hr.models import Empleado, EstadoEmpleado, Puesto
 from datetime import date
 
 def init_data():
@@ -101,6 +101,20 @@ def init_data():
     else:
         print(f"Empresa ya existe: {empresa.razon_social}")
     
+    # 3.1 Crear Sucursal
+    sucursal, _ = Sucursal.objects.get_or_create(
+        empresa_id=empresa.id,
+        nombre="Sede Central",
+        defaults={'tipo': 'SEDE', 'ubicacion': 'Av. Principal 123'}
+    )
+    
+    # 3.2 Crear Puesto
+    puesto, _ = Puesto.objects.get_or_create(
+        empresa_id=empresa.id,
+        nombre="Desarrollador",
+        defaults={'descripcion': 'Desarrollador de software'}
+    )
+
     # Asignar empresa a usuarios y crear perfiles de empleados
     empleados_config = [
         {
@@ -153,13 +167,17 @@ def init_data():
             user.save()
 
             empleado, created = Empleado.objects.get_or_create(
-                empresa_id=empresa.id,
-                codigo_empleado=f"EMP-{user.id}",
+                email=emp_data['email'],
                 defaults={
+                    'empresa_id': empresa.id,
+                    'codigo_empleado': f"EMP-{str(user.id)[:8]}",
                     'nombres': emp_data['nombres'],
                     'apellidos': emp_data['apellidos'],
                     'estado': EstadoEmpleado.ACTIVO,
                     'fecha_ingreso': emp_data.get('fecha_contratacion') or date.today(),
+                    'sucursal': sucursal,
+                    'puesto': puesto,
+                    'documento': f"DOC-{str(user.id)[:8]}",
                 }
             )
             

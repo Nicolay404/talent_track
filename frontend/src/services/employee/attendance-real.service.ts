@@ -20,16 +20,15 @@ export interface HistorialItem {
   tipo: string;
 }
 
-const ENDPOINT = "/api/hr/asistencia-empleado"; // Updated to absolute path based on API_URL root
+const ENDPOINT = "/api/hr/asistencias"; // URL corregida según registro de AsistenciasViewSet
 
 const AttendanceService = {
-  registrarEntrada: async (data: AsistenciaRegistro) => {
+  registrarAsistencia: async (data: AsistenciaRegistro) => {
     const formData = new FormData();
     formData.append("employee_id", data.employee_id.toString());
     formData.append("fecha", data.fecha);
-    formData.append("hora_entrada", data.hora_entrada || "");
     
-    // Fix: Validar que no sea null/undefined y limitar decimales para cumplir con DRF (max 6 digits)
+    // GPS: Limitamos a 6 decimales para DRF
     if (data.gps_lat !== undefined && data.gps_lat !== null) {
         formData.append("gps_lat", Number(data.gps_lat).toFixed(6));
     }
@@ -37,33 +36,20 @@ const AttendanceService = {
         formData.append("gps_lng", Number(data.gps_lng).toFixed(6));
     }
     
-    formData.append("imagen", data.imagen);
+    // 2. Usar 'foto' como llave para request.FILES['foto']
+    formData.append("foto", data.imagen);
 
-    const response = await apiClient.post(`${ENDPOINT}/entrada/`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    // 3. No hardcodeamos Content-Type para que el navegador ponga el boundary correcto
+    const response = await apiClient.post(`${ENDPOINT}/registrar/`, formData);
     return response.data;
   },
 
-  registrarSalida: async (data: AsistenciaRegistro) => {
-    const formData = new FormData();
-    formData.append("employee_id", data.employee_id.toString());
-    formData.append("fecha", data.fecha);
-    formData.append("hora_salida", data.hora_salida || "");
-    
-    if (data.gps_lat !== undefined && data.gps_lat !== null) {
-        formData.append("gps_lat", Number(data.gps_lat).toFixed(6));
-    }
-    if (data.gps_lng !== undefined && data.gps_lng !== null) {
-        formData.append("gps_lng", Number(data.gps_lng).toFixed(6));
-    }
-    
-    formData.append("imagen", data.imagen);
+  registrarEntrada: async (data: AsistenciaRegistro) => {
+    return AttendanceService.registrarAsistencia(data);
+  },
 
-    const response = await apiClient.post(`${ENDPOINT}/salida/`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return response.data;
+  registrarSalida: async (data: AsistenciaRegistro) => {
+    return AttendanceService.registrarAsistencia(data);
   },
 
   getHistorialReciente: async (employeeId: number): Promise<HistorialItem[]> => {

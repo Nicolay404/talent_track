@@ -1,4 +1,5 @@
 from django.db import models
+import uuid
 
 
 class TipoEventoAsistencia(models.TextChoices):
@@ -29,7 +30,7 @@ class Turno(models.Model):
 
     id = models.BigAutoField(primary_key=True)
 
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
     nombre = models.CharField(max_length=100)
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
@@ -78,7 +79,7 @@ class EventoAsistencia(models.Model):
 
     id = models.BigAutoField(primary_key=True)
 
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",
@@ -104,6 +105,7 @@ class EventoAsistencia(models.Model):
         db_column="longitud",
     )
     dentro_geocerca = models.BooleanField(default=True)
+    foto = models.ImageField(upload_to="asistencias/", null=True, blank=True)
     foto_url = models.CharField(max_length=255, null=True, blank=True)
     ip = models.CharField(max_length=64, null=True, blank=True)
     observacion = models.TextField(null=True, blank=True)
@@ -137,7 +139,7 @@ class JornadaCalculada(models.Model):
 
     id = models.BigAutoField(primary_key=True)
 
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",
@@ -170,7 +172,7 @@ class AsignacionTurno(models.Model):
     """Asignación de un turno a un empleado en un rango de fechas."""
 
     id = models.BigAutoField(primary_key=True)
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",
@@ -201,7 +203,7 @@ class DispositivoEmpleado(models.Model):
     """Dispositivo autorizado para registrar asistencia."""
 
     id = models.BigAutoField(primary_key=True)
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",

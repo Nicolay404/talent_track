@@ -265,9 +265,12 @@ export default function AttendancePage() {
         const now = new Date();
         const action = activeSession ? 'check_out' : 'check_in';
         
+        // Obtenemos el ID real del empleado desde el contexto de Auth
+        const empId = usuario?.empleado_id ? parseInt(usuario.empleado_id) : 0;
+        
         // Prepare payload correctly typed
         const payload: AsistenciaRegistro = {
-            employee_id: 0, 
+            employee_id: empId, 
             fecha: now.toISOString().split('T')[0],
             gps_lat: location ? location.coords.latitude : 0,
             gps_lng: location ? location.coords.longitude : 0,
