@@ -63,21 +63,26 @@ const AprobacionesPage: React.FC = () => {
     establecerModalDetalle(true);
   };
 
-  const aprobarSolicitud = async () => {
-    if (!solicitudSeleccionada) return;
+  const aprobarSolicitud = async (solicitud?: LeaveRequest) => {
+    const solicitudObjetivo = solicitud ?? solicitudSeleccionada;
+    if (!solicitudObjetivo) return;
+    if (!solicitudObjetivo.id) {
+      toast.error('No se pudo identificar la solicitud a aprobar.');
+      return;
+    }
 
     try {
-      await serviciosAPI.solicitudes.aprobarSolicitud(solicitudSeleccionada.id);
+      await serviciosAPI.solicitudes.aprobarSolicitud(solicitudObjetivo.id);
 
       // Si la solicitud es de cambio de horario, refrescar registros de asistencia relacionados
-      const tipo = (solicitudSeleccionada.tipo_solicitud || '').toLowerCase();
+      const tipo = (solicitudObjetivo.tipo_solicitud || '').toLowerCase();
       if (tipo.includes('horario') || tipo.includes('turno') || tipo.includes('schedule')) {
         try {
-          const usuarioId = (solicitudSeleccionada.userId || solicitudSeleccionada.user || '').toString();
+          const usuarioId = (solicitudObjetivo.userId || solicitudObjetivo.user || '').toString();
           const registros = await serviciosAPI.asistencia.listarRegistros({
             usuarioId,
-            fechaInicio: solicitudSeleccionada.fecha_inicio,
-            fechaFin: solicitudSeleccionada.fecha_fin,
+            fechaInicio: solicitudObjetivo.fecha_inicio,
+            fechaFin: solicitudObjetivo.fecha_fin,
           });
           toast.info(`Se detectaron ${registros.length} registros de asistencia potencialmente afectados.`);
         } catch (e) {
@@ -306,14 +311,13 @@ const AprobacionesPage: React.FC = () => {
               </div>
 
               {solicitud.estado === 'pendiente' && (
-                <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto" onClick={(e) => e.stopPropagation()}>
                   <Button
                     variant="outline"
                     size="sm"
                     className="gap-2 text-green-600 hover:text-green-700"
                     onClick={() => {
-                      establecerSolicitudSeleccionada(solicitud);
-                      aprobarSolicitud();
+                      aprobarSolicitud(solicitud);
                     }}
                   >
                     <CheckCircle size={16} /> Aprobar

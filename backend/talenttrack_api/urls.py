@@ -70,13 +70,9 @@ urlpatterns = [
     path("api/v1/movil/", include("apps.hr.urls_movil")),
     path("api/core/", include("apps.core.urls")),
     path("api/catalogos/", include("apps.core.urls_catalogos")),
-    
-    # Aliases legacy que apuntaban a apps.rrhh quedan deshabilitados
-    # path("api/attendance/records/", include("apps.rrhh.urls")),  # Asistencia
-    # path("api/requests/leave/", include("apps.rrhh.urls")),  # Solicitudes
-    # path("api/tasks/", include("apps.rrhh.urls")),  # Tareas
 ]
 
-# Servir archivos media en desarrollo
+# Configuración para servir archivos media y estáticos en entorno de desarrollo (DEBUG=True)
 if settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

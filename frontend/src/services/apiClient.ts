@@ -8,8 +8,15 @@
  */
 import axios, { InternalAxiosRequestConfig, AxiosError } from 'axios';
 
-// [CLEAN CODE] URL base desde variable de entorno
-const API_URL = import.meta.env.VITE_API_URL as string || 'http://localhost:8000';
+// [CLEAN CODE] URL base desde variable de entorno. Forzamos 127.0.0.1 como fallback
+const rawApiUrl = import.meta.env.VITE_API_URL as string | undefined;
+const API_URL = rawApiUrl && rawApiUrl.length > 0 ? rawApiUrl : 'http://127.0.0.1:8000';
+
+// Log para depuración: mostrar la URL que usa el cliente API en el navegador
+if (typeof window !== 'undefined') {
+  // eslint-disable-next-line no-console
+  console.log('VITE_API_URL =', API_URL);
+}
 
 const apiClient = axios.create({
   baseURL: API_URL,

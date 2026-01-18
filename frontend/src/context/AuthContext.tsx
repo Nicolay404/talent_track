@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useEffect, useState } from 'react';
-import apiClient from '../services/apiClient';
+import apiClient, { API_URL } from '../services/apiClient';
 import { User } from '../types';
 
 export type UsuarioAutenticado = User;
@@ -40,7 +40,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       establecerTokenAcceso(token);
       // Inmediatamente cargar datos del usuario
       establecerCargando(true);
-      apiClient.get<UsuarioAutenticado>('/api/users/users/me/')
+      apiClient.get<UsuarioAutenticado>(`${API_URL}/api/users/users/me/`)
         .then(respuesta => {
           establecerUsuario(respuesta.data);
         })
@@ -74,7 +74,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       establecerCargando(true);
-      const respuesta = await apiClient.get<UsuarioAutenticado>('/api/users/users/me/');
+      const respuesta = await apiClient.get<UsuarioAutenticado>(`${API_URL}/api/users/users/me/`);
       establecerUsuario(respuesta.data);
     } catch (error) {
       console.error('Error al actualizar usuario:', error);
@@ -88,7 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       establecerCargando(true);
       
       // Autenticar con el backend
-      const { data } = await apiClient.post('/api/auth/login/', {
+      const { data } = await apiClient.post(`${API_URL}/api/auth/login/`, {
         email,
         password,
       });
@@ -99,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       establecerTokenAcceso(data.access);
 
       // Obtener datos del usuario
-      const respuestaUsuario = await apiClient.get<UsuarioAutenticado>('/api/users/users/me/');
+      const respuestaUsuario = await apiClient.get<UsuarioAutenticado>(`${API_URL}/api/users/users/me/`);
       establecerUsuario(respuestaUsuario.data);
 
       // Establecer rol por defecto
