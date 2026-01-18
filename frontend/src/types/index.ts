@@ -272,3 +272,28 @@ export interface ChartData {
   value: number;
   [key: string]: string | number;
 }
+
+// Empleado
+export interface Employee {
+  id: number;
+  user: string;
+  puesto: string;
+  sucursal: number;
+  fecha_contratacion: string;
+  salario: number;
+  estado: 'ACTIVO' | 'INACTIVO' | 'BAJA';
+  creada_el: string;
+  actualizada_el: string;
+}
+
+// Sucursal
+export interface Sucursal {
+  id: number;
+  empresa_id: string;
+  nombre: string;
+  tipo: 'SEDE' | 'AREA' | 'DEPARTAMENTO';
+  ubicacion?: string;
+  estado: 'ACTIVO' | 'INACTIVO' | 'ELIMINADO';
+  creada_el: string;
+  sucursal_padre?: number;
+}
