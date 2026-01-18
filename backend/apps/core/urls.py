@@ -4,7 +4,7 @@ URLs para el módulo core extendido.
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
-from .views import LogAuditoriaViewSet
+from .views import LogAuditoriaViewSet, NotificationViewSet
 from .views_extended import (
     ConfiguracionSistemaViewSet,
     PlantillaEmailViewSet,
@@ -48,6 +48,7 @@ router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
 router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
 
 router.register(r'auditoria', LogAuditoriaViewSet, basename='auditoria') 
+router.register(r'notifications', NotificationViewSet, basename='notification')
 router.register(r'logs', LogAuditoriaViewSet, basename='log')
 
 # Auditoría de procesos y KPIs

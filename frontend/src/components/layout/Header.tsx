@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Bell, Moon, Sun, Search, Menu } from 'lucide-react';
 import { User } from '../../types';
 import LanguageSelector from '../ui/LanguageSelector';
+import NotificationDropdown from '../ui/NotificationDropdown';
 
 interface PropiedadesHeader {
   usuario: User;
@@ -50,13 +51,7 @@ const Header: React.FC<PropiedadesHeader> = ({
         </button>
 
         {/* Notifications */}
-        <button
-          className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg sm:rounded-full transition-colors relative active:scale-95"
-          aria-label="Ver notificaciones"
-        >
-          <Bell size={18} className="sm:w-5 sm:h-5" />
-          <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-brand-600 rounded-full border-2 border-white dark:border-slate-900"></span>
-        </button>
+        <NotificationDropdown />
 
         {/* Perfil de Usuario */}
         <button

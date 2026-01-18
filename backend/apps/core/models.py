@@ -56,6 +56,7 @@ from .models_extended import (
 	BannerMantenimiento,
 	SystemBanner,
 	NotificacionMasiva,
+	Notification,
 	SesionActiva,
 	MetricaUso,
 	Webhook,
