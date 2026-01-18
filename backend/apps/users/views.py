@@ -13,7 +13,7 @@ import logging
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from rest_framework import viewsets, status
@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Role, UserRole, EstadoUsuario
+from apps.companies.models import EmpresaUsuario
 from .models_extended import RolPermiso
 from .serializers import (
     UserSerializer,
@@ -31,7 +32,7 @@ from .serializers import (
     UserRoleSerializer,
     CustomTokenObtainPairSerializer,
 )
-from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
+from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin, IsSuperAdminOrEmpresaAdminOrManager
 
 # [CLEAN CODE - Semana 11] Logger profesional en lugar de print()
 logger = logging.getLogger('apps.users')
@@ -61,7 +62,7 @@ class UserViewSet(viewsets.ModelViewSet):
     ).order_by("-creado_el")
     
     serializer_class = UserSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrEmpresaAdminOrManager]
 
     def get_queryset(self):
         """
@@ -80,6 +81,16 @@ class UserViewSet(viewsets.ModelViewSet):
         if hasattr(user, 'empresa_id') and user.empresa_id:
             # logger.debug(f"Usuario {user.email} accediendo a usuarios de empresa {user.empresa_id}")
             return qs.filter(empresa_id=user.empresa_id)
+
+        # Si no tiene empresa_id, intentar resolver por relación EmpresaUsuario
+        if user.roles.filter(nombre__in=[Role.ROLE_ADMIN_RRHH, Role.ROLE_MANAGER]).exists():
+            empresa_ids = list(
+                EmpresaUsuario.objects.filter(usuario=user).values_list('empresa_id', flat=True)
+            )
+            if empresa_ids:
+                return qs.filter(
+                    Q(empresa_id__in=empresa_ids) | Q(empresa_usuarios__empresa_id__in=empresa_ids)
+                ).distinct()
         
         print(f"[WARNING] Usuario {user.email} sin empresa y no es superadmin. Retornando vacío.")
         return qs.none()

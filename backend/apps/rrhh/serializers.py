@@ -28,7 +28,6 @@ class PuestoSerializer(serializers.ModelSerializer):
 
 class EmpleadoSerializer(serializers.ModelSerializer):
     usuario_data = UserSerializer(source='usuario', read_only=True)
-    empresa_data = EmpresaSerializer(source='empresa', read_only=True)
     puesto_data = PuestoSerializer(source='puesto', read_only=True)
     
     class Meta:
@@ -98,7 +97,6 @@ class TareaSerializer(serializers.ModelSerializer):
     # Campos de lectura con datos expandidos
     asignado_a_data = UserSerializer(source='asignado_a', read_only=True)
     creado_por_data = UserSerializer(source='creado_por', read_only=True)
-    empresa_data = EmpresaSerializer(source='empresa', read_only=True)
     
     # [COMPATIBILIDAD] Alias para mantener compatibilidad con frontend
     # Estos campos mapean los nombres en inglés a los campos en español
@@ -111,9 +109,9 @@ class TareaSerializer(serializers.ModelSerializer):
         allow_null=True
     )
     createdBy = serializers.PrimaryKeyRelatedField(source='creado_por', read_only=True)
-    priority = serializers.CharField(source='prioridad')
-    status = serializers.CharField(source='estado')
-    dueDate = serializers.DateField(source='fecha_vencimiento')
+    priority = serializers.CharField(source='prioridad', required=False)
+    status = serializers.CharField(source='estado', required=False)
+    dueDate = serializers.DateField(source='fecha_vencimiento', required=False, allow_null=True)
     createdAt = serializers.DateTimeField(source='creado_el', read_only=True)
     updatedAt = serializers.DateTimeField(source='actualizado_el', read_only=True)
     
@@ -124,7 +122,7 @@ class TareaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tarea
         fields = [
-            'id', 'empresa', 'empresa_data', 
+            'id', 'empresa', 
             # Campos compatibles con frontend (inglés)
             'title', 'description', 'assignedTo', 'assignedTo_data',
             'createdBy', 'createdBy_data', 'priority', 'status', 
@@ -132,7 +130,32 @@ class TareaSerializer(serializers.ModelSerializer):
             # Campos en español (para futuro)
             'asignado_a_data', 'creado_por_data'
         ]
-        read_only_fields = ['id', 'createdBy', 'createdAt', 'updatedAt']
+        read_only_fields = ['id', 'empresa', 'createdBy', 'createdAt', 'updatedAt']
+
+    def to_representation(self, instance):  # type: ignore[override]
+        data = super().to_representation(instance)
+
+        estado_map = {
+            'pendiente': 'Pending',
+            'en_progreso': 'In Progress',
+            'completada': 'Completed',
+            'cancelada': 'Cancelled',
+        }
+        prioridad_map = {
+            'baja': 'Low',
+            'media': 'Medium',
+            'alta': 'High',
+        }
+
+        estado_actual = data.get('status')
+        if estado_actual:
+            data['status'] = estado_map.get(estado_actual, estado_actual)
+
+        prioridad_actual = data.get('priority')
+        if prioridad_actual:
+            data['priority'] = prioridad_map.get(prioridad_actual, prioridad_actual)
+
+        return data
     
     def validate_priority(self, value):
         """Validar que la prioridad sea válida."""

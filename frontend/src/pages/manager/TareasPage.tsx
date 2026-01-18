@@ -50,7 +50,8 @@ const TareasPage: React.FC = () => {
       // Cargar miembros del equipo (filtrado por rol empleado)
       try {
         const usuarios = (await serviciosAPI.usuarios.listarUsuarios()) as User[];
-        const equipo = usuarios.filter((u) => u.roles?.some((r: any) => r.nombre === 'empleado'));
+        const rolesAsignables = ['empleado', 'manager'];
+        const equipo = usuarios.filter((u) => u.roles?.some((r: any) => rolesAsignables.includes(r.nombre)));
         setTeamMembers(equipo);
       } catch (e) {
         console.warn('No se pudieron cargar miembros del equipo:', e);
@@ -127,7 +128,8 @@ const TareasPage: React.FC = () => {
       }
       const payload = {
         ...formulario,
-        dueDate,
+        assignedTo: formulario.assignedTo ? formulario.assignedTo : null,
+        dueDate: dueDate || undefined,
         priority: prioridadMapeo[formulario.priority] as 'Low' | 'Medium' | 'High'
       };
       if (tareaSeleccionada) {
@@ -196,6 +198,67 @@ const TareasPage: React.FC = () => {
     if (u) return `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
     return null;
   };
+
+  const obtenerEtiquetaUsuario = (id?: string, nombre?: string | null) => {
+    if (!id) return 'Sin asignar';
+    if (nombre && nombre.trim()) return nombre;
+    const corto = id.length > 8 ? `${id.slice(0, 4)}…${id.slice(-4)}` : id;
+    return `Miembro ${corto}`;
+  };
+
+  const obtenerEtiquetaRoles = (usuario?: User | null) => {
+    if (!usuario?.roles?.length) return 'Usuario';
+    const roleLabels: Record<string, string> = {
+      empleado: 'Empleado',
+      manager: 'Manager',
+      admin_rrhh: 'RRHH',
+      superadmin: 'Super Admin',
+      auditor: 'Auditor',
+    };
+    const etiquetas = usuario.roles
+      .map((r) => roleLabels[r.nombre] || r.nombre)
+      .filter(Boolean);
+    return etiquetas.length ? etiquetas.join(', ') : 'Usuario';
+  };
+
+  const obtenerRolAsignado = (id?: string) => {
+    if (!id) return null;
+    const u = teamMembers.find((m) => m.id === id);
+    return u ? obtenerEtiquetaRoles(u) : null;
+  };
+
+  const opcionesAsignacion = useMemo(() => {
+    const map = new Map<string, { id: string; label: string; roleLabel: string }>();
+
+    teamMembers.forEach((u) => {
+      const nombre = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
+      map.set(u.id, {
+        id: u.id,
+        label: nombre,
+        roleLabel: obtenerEtiquetaRoles(u),
+      });
+    });
+
+    tareas.forEach((t) => {
+      if (!t.assignedTo) return;
+      if (!map.has(t.assignedTo)) {
+        map.set(t.assignedTo, {
+          id: t.assignedTo,
+          label: obtenerEtiquetaUsuario(t.assignedTo, t.assignedToName),
+          roleLabel: 'Rol no definido',
+        });
+      }
+    });
+
+    return Array.from(map.values());
+  }, [teamMembers, tareas]);
+
+  const obtenerIniciales = (texto?: string | null) => {
+    if (!texto) return '??';
+    const partes = texto.trim().split(' ').filter(Boolean);
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
+  };
   const tareasPorAsignado = useMemo(() => {
     const map: Record<string, Task[]> = {};
     // inicializar con cada miembro del equipo
@@ -212,6 +275,25 @@ const TareasPage: React.FC = () => {
 
     return map;
   }, [tareasFiltradas, teamMembers]);
+
+  const columnasAsignados = useMemo(() => {
+    const conocidos = new Set(teamMembers.map((m) => m.id));
+    const extras: User[] = [];
+
+    tareasFiltradas.forEach((t) => {
+      if (t.assignedTo && !conocidos.has(t.assignedTo)) {
+        conocidos.add(t.assignedTo);
+        extras.push({
+          id: t.assignedTo,
+          first_name: '',
+          last_name: '',
+          email: obtenerEtiquetaUsuario(t.assignedTo, t.assignedToName || ''),
+        } as User);
+      }
+    });
+
+    return [...teamMembers, ...extras];
+  }, [teamMembers, tareasFiltradas]);
 
   const handleDragStart = (e: React.DragEvent, tareaId: string) => {
     e.dataTransfer.setData('text/plain', tareaId);
@@ -371,7 +453,7 @@ const TareasPage: React.FC = () => {
 
       {/* Lista de Tareas (columnas por miembro) */}
       <div className="flex gap-4 overflow-x-auto py-2">
-        {[...teamMembers, { id: '__unassigned__', first_name: 'Sin', last_name: 'asignar', email: '' } as any].map((member) => {
+        {[...columnasAsignados, { id: '__unassigned__', first_name: 'Sin', last_name: 'asignar', email: '' } as any].map((member) => {
           const key = member.id || '__unassigned__';
           const tareasDeMiembro = tareasPorAsignado[key] || [];
           return (
@@ -382,7 +464,12 @@ const TareasPage: React.FC = () => {
               className="min-w-[300px] max-w-xs bg-slate-800/30 dark:bg-slate-700/20 rounded-lg p-3"
             >
               <h4 className="text-sm font-semibold mb-3 text-slate-200">
-                {key === '__unassigned__' ? 'Sin asignar' : `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email}
+                {key === '__unassigned__'
+                  ? 'Sin asignar'
+                  : obtenerEtiquetaUsuario(
+                      key,
+                      `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email
+                    )}
               </h4>
               <div className="space-y-3">
                 {tareasDeMiembro.map((tarea) => (
@@ -390,33 +477,38 @@ const TareasPage: React.FC = () => {
                     key={tarea.id}
                     className="hover:shadow-md transition-shadow"
                   >
-                    <div className="flex items-start justify-between" draggable onDragStart={(e: React.DragEvent<HTMLDivElement>) => handleDragStart(e, tarea.id)}>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
+                    <div className="flex flex-col gap-3" draggable onDragStart={(e: React.DragEvent<HTMLDivElement>) => handleDragStart(e, tarea.id)}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1">
+                        <div className="flex items-center justify-between gap-3 mb-2">
                           <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tarea.title}</h3>
-                          <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorPrioridad(tarea.priority)}`}>
-                            {tarea.priority?.charAt(0).toUpperCase() + (tarea.priority?.slice(1) || '')}
-                          </span>
-                          <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorEstado(tarea.status)}`}>
-                            {tarea.status === 'In Progress'
-                              ? 'En Progreso'
-                              : tarea.status === 'Pending'
-                              ? 'Pendiente'
-                              : tarea.status === 'Completed'
-                              ? 'Completada'
-                              : tarea.status}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorPrioridad(tarea.priority)}`}>
+                              {tarea.priority?.charAt(0).toUpperCase() + (tarea.priority?.slice(1) || '')}
+                            </span>
+                            <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorEstado(tarea.status)}`}>
+                              {tarea.status === 'In Progress'
+                                ? 'En Progreso'
+                                : tarea.status === 'Pending'
+                                ? 'Pendiente'
+                                : tarea.status === 'Completed'
+                                ? 'Completada'
+                                : tarea.status}
+                            </span>
+                          </div>
                         </div>
                         <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{tarea.description}</p>
-                        <div className="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
-                          {tarea.assignedTo && (
-                              <div className="flex items-center gap-1">
-                                <UserIcon size={14} />
-                                <span>
-                                  Asignado a: {tarea.assignedToName || obtenerNombreAsignado(tarea.assignedTo) || `Usuario ${tarea.assignedTo}`}
-                                </span>
-                              </div>
-                            )}
+
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center gap-2">
+                            <div className="h-7 w-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-200">
+                              {obtenerIniciales(obtenerEtiquetaUsuario(tarea.assignedTo, tarea.assignedToName || obtenerNombreAsignado(tarea.assignedTo)))}
+                            </div>
+                            <span>
+                              Responsable: {obtenerEtiquetaUsuario(tarea.assignedTo, tarea.assignedToName || obtenerNombreAsignado(tarea.assignedTo))}
+                              {obtenerRolAsignado(tarea.assignedTo) ? ` (${obtenerRolAsignado(tarea.assignedTo)})` : ''}
+                            </span>
+                          </div>
                           {tarea.dueDate && (
                             <div className="flex items-center gap-1">
                               <Calendar size={14} />
@@ -424,8 +516,9 @@ const TareasPage: React.FC = () => {
                             </div>
                           )}
                         </div>
+                        </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
                         {tarea.status !== 'Completed' && (
                           <Button
                             variant="outline"
@@ -498,9 +591,14 @@ const TareasPage: React.FC = () => {
               onChange={(e) => manejarCambioFormulario('assignedTo', e.target.value)}
             >
               <option value="">-- Sin asignar --</option>
-              {teamMembers.map((u) => (
+              {opcionesAsignacion.length === 0 && (
+                <option value="" disabled>
+                  No hay miembros disponibles
+                </option>
+              )}
+              {opcionesAsignacion.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {`${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email}
+                  {u.label} — {u.roleLabel}
                 </option>
               ))}
             </select>

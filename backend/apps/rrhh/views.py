@@ -19,6 +19,7 @@ from django.db.models import Q
 from datetime import datetime, date
 
 from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from django.db import connection
 from apps.hr.models import Empleado
 from apps.users.permissions import IsEmpresaOperativa
 from .serializers import (
@@ -371,7 +372,7 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
 class TareaViewSet(viewsets.ModelViewSet):
     """ViewSet para gestionar tareas."""
     
-    queryset = Tarea.objects.all()
+    queryset = Tarea.objects.all().order_by('-creado_el')
     serializer_class = TareaSerializer
     permission_classes = [IsEmpresaOperativa]
     
@@ -391,44 +392,67 @@ class TareaViewSet(viewsets.ModelViewSet):
             return queryset.none()
         # Admin RRHH y managers ven de su empresa
         elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
-            if hasattr(user, 'empresa') and user.empresa:
-                queryset = queryset.filter(empresa=user.empresa)
+            if getattr(user, 'empresa_id', None):
+                queryset = queryset.filter(empresa_id=user.empresa_id)
         # Empleados solo ven asignadas a ellos o creadas por ellos
         else:
             queryset = queryset.filter(
-                Q(assignedTo=user) | Q(createdBy=user)
+                Q(asignado_a=user) | Q(creado_por=user)
             )
         
         # Aplicar filtros adicionales
         if estado:
-            queryset = queryset.filter(status=estado)
+            estado_map = {
+                'Pending': Tarea.ESTADO_PENDIENTE,
+                'In Progress': Tarea.ESTADO_EN_PROGRESO,
+                'Completed': Tarea.ESTADO_COMPLETADA,
+                'Cancelled': Tarea.ESTADO_CANCELADA,
+            }
+            estado_filtrado = estado_map.get(estado, estado)
+            queryset = queryset.filter(estado=estado_filtrado)
         
         if prioridad:
-            queryset = queryset.filter(priority=prioridad)
+            prioridad_map = {
+                'Low': Tarea.PRIORIDAD_BAJA,
+                'Medium': Tarea.PRIORIDAD_MEDIA,
+                'High': Tarea.PRIORIDAD_ALTA,
+            }
+            prioridad_filtrada = prioridad_map.get(prioridad, prioridad)
+            queryset = queryset.filter(prioridad=prioridad_filtrada)
         
         if asignado_a:
-            queryset = queryset.filter(assignedTo_id=asignado_a)
+            queryset = queryset.filter(asignado_a_id=asignado_a)
         
-        return queryset.select_related('assignedTo', 'createdBy', 'empresa')
+        return queryset.select_related('asignado_a', 'creado_por')
     
     def perform_create(self, serializer):
         """Asociar tarea al usuario creador y su empresa."""
         user = self.request.user
-        empresa = user.empresa if hasattr(user, 'empresa') else None
-        serializer.save(createdBy=user, empresa=empresa)
+        empresa_id = getattr(user, 'empresa_id', None)
+
+        if not empresa_id:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT id FROM empresa LIMIT 1")
+                row = cursor.fetchone()
+                empresa_id = row[0] if row else None
+
+        if not empresa_id:
+            raise serializers.ValidationError('No existe una empresa válida para crear la tarea')
+
+        serializer.save(creado_por=user, empresa_id=empresa_id)
     
     @action(detail=True, methods=['post'])
     def completar(self, request, pk=None):
         """Marcar tarea como completada."""
         tarea = self.get_object()
         
-        if tarea.status == 'Completed':
+        if tarea.estado == Tarea.ESTADO_COMPLETADA:
             return Response(
                 {'error': 'La tarea ya está completada'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        tarea.status = 'Completed'
+        tarea.estado = Tarea.ESTADO_COMPLETADA
         tarea.save()
         
         serializer = self.get_serializer(tarea)
@@ -439,13 +463,13 @@ class TareaViewSet(viewsets.ModelViewSet):
         """Marcar tarea como en progreso."""
         tarea = self.get_object()
         
-        if tarea.status != 'Pending':
+        if tarea.estado != Tarea.ESTADO_PENDIENTE:
             return Response(
-                {'error': f'La tarea ya está en estado {tarea.status}'},
+                {'error': f'La tarea ya está en estado {tarea.estado}'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        tarea.status = 'In Progress'
+        tarea.estado = Tarea.ESTADO_EN_PROGRESO
         tarea.save()
         
         serializer = self.get_serializer(tarea)
