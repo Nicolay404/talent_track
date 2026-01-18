@@ -53,14 +53,13 @@ def env_get(key: str, default: str | None = None) -> str | None:
 
 # [SEGURIDAD] Secret key gestionada dinámicamente
 # Intenta obtener la clave del entorno (Producción)
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+SECRET_KEY = env_get('DJANGO_SECRET_KEY')
 
 # Si no existe en el entorno...
 if not SECRET_KEY:
-    if str(os.environ.get('DEBUG')) == 'True':
-        # EN DESARROLLO: Generamos una aleatoria en memoria cada vez que inicia.
-        # Esto satisface a SonarQube porque NO hay un string hardcoded en el archivo.
-        SECRET_KEY = get_random_secret_key()
+    if str(env_get('DEBUG', 'True')).lower() == 'true':
+        # EN DESARROLLO: Para evitar que se invaliden sesiones al reiniciar
+        SECRET_KEY = 'django-insecure-dev-key-talent-track-2024'
     else:
         # EN PRODUCCIÓN: Es obligatorio tenerla configurada.
         raise ValueError("FATAL: La variable DJANGO_SECRET_KEY no está configurada.")

@@ -29,7 +29,7 @@ class Turno(models.Model):
 
     id = models.BigAutoField(primary_key=True)
 
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
     nombre = models.CharField(max_length=100)
     hora_inicio = models.TimeField()
     hora_fin = models.TimeField()
@@ -78,7 +78,7 @@ class EventoAsistencia(models.Model):
 
     id = models.BigAutoField(primary_key=True)
 
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",
@@ -137,7 +137,7 @@ class JornadaCalculada(models.Model):
 
     id = models.BigAutoField(primary_key=True)
 
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",

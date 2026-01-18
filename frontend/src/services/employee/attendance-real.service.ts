@@ -12,6 +12,7 @@ export interface AsistenciaRegistro {
 }
 
 export interface HistorialItem {
+  id: number; // Added id field
   fecha: string;
   hora_entrada: string;
   hora_salida: string | null;
