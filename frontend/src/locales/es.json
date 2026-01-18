@@ -705,5 +705,94 @@
     "salaryChange": "Cambio Salarial",
     "previousPosition": "Puesto Anterior",
     "newPosition": "Nuevo Puesto"
+  },
+  "employeeRequests": {
+    "title": "Mis permisos",
+    "subtitle": "Solicita vacaciones/permisos, adjunta documentos y revisa el historial.",
+
+    "success": {
+      "title": "Solicitud enviada",
+      "description": "El supervisor fue notificado (simulado). La solicitud está pendiente."
+    },
+    "error": {
+      "title": "No se pudo enviar",
+      "description": "Inténtalo de nuevo.",
+      "checkForm": "Por favor revisa el formulario."
+    },
+
+    "newRequest": {
+      "title": "Nueva solicitud",
+      "subtitle": "Completa el formulario y envía.",
+      "mockBalance": "Saldo simulado",
+      "balance": {
+        "vacation": "Vacaciones",
+        "permission": "Permiso",
+        "days": "día(s)",
+        "hours": "hora(s)",
+        "demoRule": "Regla demo: 1 día = 8 horas para permisos."
+      },
+      "requestType": "Tipo de solicitud",
+      "vacation": "Vacaciones",
+      "permission": "Permiso",
+      "start": "Inicio",
+      "end": "Fin",
+      "duration": "Duración",
+      "attachments": {
+        "label": "Adjuntos",
+        "optional": "Opcional",
+        "selected": "Seleccionados ({{count}})",
+        "remove": "Quitar",
+        "none": "No hay archivos seleccionados."
+      },
+      "reason": {
+        "label": "Motivo",
+        "optional": "Opcional",
+        "placeholder": "Ej.: asuntos personales"
+      },
+      "review": {
+        "title": "Por favor revisa:"
+      },
+      "submit": "Enviar"
+    },
+
+    "history": {
+      "title": "Reciente",
+      "subtitle": "Tus solicitudes recientes (simuladas).",
+      "total": "Total: {{count}}",
+      "empty": "Aún no hay solicitudes."
+    },
+
+    "table": {
+      "type": "Tipo",
+      "period": "Periodo",
+      "days": "Días",
+      "status": "Estado",
+      "attachments": "Adjuntos",
+      "created": "Creado"
+    },
+
+    "notes": {
+      "title": "Notas",
+      "items": {
+        "mocked": "El saldo y la notificación al supervisor están simulados en memoria.",
+        "attachments": "Los adjuntos se guardan solo como metadatos; la carga real depende del backend.",
+        "constraints": "Sin cambios de backend. Sin cambios de estado global."
+      }
+    },
+
+    "status": {
+      "pending": "Pendiente",
+      "approved": "Aprobado",
+      "rejected": "Rechazado"
+    },
+
+    "validation": {
+      "startRequired": "La fecha de inicio es obligatoria.",
+      "endRequired": "La fecha de fin es obligatoria.",
+      "endBeforeStart": "La fecha fin no puede ser anterior a la fecha de inicio.",
+      "invalidRange": "Rango de fechas inválido.",
+      "insufficientVacation": "Saldo insuficiente: tienes {{count}} día(s) disponible(s).",
+      "insufficientPermission": "Saldo insuficiente: tienes {{count}} hora(s) disponible(s)."
+    }
   }
 }

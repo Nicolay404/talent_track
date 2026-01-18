@@ -621,5 +621,94 @@
   },
   "date": {
     "yesterday": "Yesterday"
+  },
+  "employeeRequests": {
+    "title": "My requests",
+    "subtitle": "Submit vacation/permission requests, attach documents and review history.",
+
+    "success": {
+      "title": "Request submitted",
+      "description": "Supervisor was notified (simulated). The request is now pending."
+    },
+    "error": {
+      "title": "Could not submit",
+      "description": "Please try again.",
+      "checkForm": "Please check the form."
+    },
+
+    "newRequest": {
+      "title": "New request",
+      "subtitle": "Fill the form and submit.",
+      "mockBalance": "Mock balance",
+      "balance": {
+        "vacation": "Vacation",
+        "permission": "Permission",
+        "days": "day(s)",
+        "hours": "hour(s)",
+        "demoRule": "Demo rule: 1 day = 8 hours for permission requests."
+      },
+      "requestType": "Request type",
+      "vacation": "Vacation",
+      "permission": "Permission",
+      "start": "Start",
+      "end": "End",
+      "duration": "Duration",
+      "attachments": {
+        "label": "Attachments",
+        "optional": "Optional",
+        "selected": "Selected ({{count}})",
+        "remove": "Remove",
+        "none": "No attachments selected."
+      },
+      "reason": {
+        "label": "Reason",
+        "optional": "Optional",
+        "placeholder": "E.g. Personal matters"
+      },
+      "review": {
+        "title": "Please review:"
+      },
+      "submit": "Submit"
+    },
+
+    "history": {
+      "title": "History",
+      "subtitle": "Your recent requests (mocked).",
+      "total": "Total: {{count}}",
+      "empty": "No requests yet."
+    },
+
+    "table": {
+      "type": "Type",
+      "period": "Period",
+      "days": "Days",
+      "status": "Status",
+      "attachments": "Attachments",
+      "created": "Created"
+    },
+
+    "notes": {
+      "title": "Notes",
+      "items": {
+        "mocked": "Balance and supervisor notification are mocked in memory.",
+        "attachments": "Attachments are stored as metadata only; real upload depends on backend.",
+        "constraints": "No backend changes. No global state changes."
+      }
+    },
+
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+
+    "validation": {
+      "startRequired": "Start date is required.",
+      "endRequired": "End date is required.",
+      "endBeforeStart": "End date cannot be before start date.",
+      "invalidRange": "Invalid date range.",
+      "insufficientVacation": "Insufficient balance: you have {{count}} day(s) available.",
+      "insufficientPermission": "Insufficient balance: you have {{count}} hour(s) available."
+    }
   }
 }

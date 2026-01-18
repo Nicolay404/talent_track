@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 /**
  * RequestsPage (Employee)
@@ -50,14 +51,14 @@ function uuid() {
   return `req_${Math.random().toString(16).slice(2)}_${Date.now()}`;
 }
 
-function formatDate(isoOrYmd: string) {
+function formatDate(isoOrYmd: string, locale: string) {
   const d = isoOrYmd.includes("T") ? new Date(isoOrYmd) : new Date(`${isoOrYmd}T00:00:00`);
-  return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat(locale, { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-function formatDateTime(iso: string) {
+function formatDateTime(iso: string, locale: string) {
   const d = new Date(iso);
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -91,6 +92,7 @@ type BannerProps = {
 };
 
 function Banner({ kind, title, description, onClose }: BannerProps) {
+  const { t } = useTranslation();
   const cls = {
     info: "border-blue-200 bg-blue-50 text-blue-900",
     success: "border-emerald-200 bg-emerald-50 text-emerald-900",
@@ -106,7 +108,7 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
       </div>
       {onClose ? (
         <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50">
-          Close
+          {t("common.close")}
         </button>
       ) : null}
     </div>
@@ -152,15 +154,19 @@ function LoadingButton({ loading, children, className, type = "button", onClick,
 }
 
 function StatusPill({ status }: { status: RequestStatus }) {
+  const { t } = useTranslation();
   const map: Record<RequestStatus, string> = {
     pending: "bg-amber-50 text-amber-800",
     approved: "bg-emerald-50 text-emerald-700",
     rejected: "bg-red-50 text-red-700",
   };
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${map[status]}`}>{status}</span>;
+  return (
+    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${map[status]}`}>{t(`employeeRequests.status.${status}`)}</span>
+  );
 }
 
 function TypePill({ type }: { type: RequestType }) {
+  const { t } = useTranslation();
   return (
     <span
       className={
@@ -168,15 +174,18 @@ function TypePill({ type }: { type: RequestType }) {
         (type === "vacation" ? "bg-indigo-50 text-indigo-700" : "bg-sky-50 text-sky-700")
       }
     >
-      {type}
+      {type === "vacation" ? t("employeeRequests.newRequest.vacation") : t("employeeRequests.newRequest.permission")}
     </span>
   );
 }
 
 function HistoryTable({ rows }: { rows: EmployeeRequest[] }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "es" ? "es-ES" : "en-US";
+
   if (!rows.length) {
     return (
-      <div className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-600">No requests yet.</div>
+      <div className="rounded-lg border border-dashed p-6 text-center text-sm text-slate-600">{t("employeeRequests.history.empty")}</div>
     );
   }
 
@@ -185,14 +194,12 @@ function HistoryTable({ rows }: { rows: EmployeeRequest[] }) {
       <table className="min-w-full divide-y divide-slate-200">
         <thead className="bg-slate-50">
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Type</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Period</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Days</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Status</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Attachments
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Created</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{t("employeeRequests.table.type")}</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{t("employeeRequests.table.period")}</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{t("employeeRequests.table.days")}</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{t("employeeRequests.table.status")}</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{t("employeeRequests.table.attachments")}</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">{t("employeeRequests.table.created")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 bg-white">
@@ -202,7 +209,7 @@ function HistoryTable({ rows }: { rows: EmployeeRequest[] }) {
                 <TypePill type={r.type} />
               </td>
               <td className="px-4 py-3 text-sm text-slate-700">
-                {formatDate(r.startDate)} — {formatDate(r.endDate)}
+                {formatDate(r.startDate, locale)} — {formatDate(r.endDate, locale)}
               </td>
               <td className="px-4 py-3 text-sm font-semibold text-slate-900">{r.days}</td>
               <td className="px-4 py-3 text-sm">
@@ -211,7 +218,7 @@ function HistoryTable({ rows }: { rows: EmployeeRequest[] }) {
               <td className="px-4 py-3 text-sm text-slate-700">
                 {r.attachments?.length ? r.attachments.length : <span className="text-slate-400">—</span>}
               </td>
-              <td className="px-4 py-3 text-sm text-slate-700">{formatDateTime(r.createdAt)}</td>
+              <td className="px-4 py-3 text-sm text-slate-700">{formatDateTime(r.createdAt, locale)}</td>
             </tr>
           ))}
         </tbody>
@@ -266,6 +273,9 @@ async function simulateNotifySupervisor(_request: EmployeeRequest): Promise<void
 }
 
 export default function RequestsPage() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "es" ? "es-ES" : "en-US";
+
   const [balance, setBalance] = useState<Balance>(INITIAL_BALANCE);
   const [history, setHistory] = useState<EmployeeRequest[]>(() => seedHistory());
 
@@ -289,26 +299,25 @@ export default function RequestsPage() {
   const validation = useMemo(() => {
     const errors: string[] = [];
 
-    if (!startDate) errors.push("Start date is required.");
-    if (!endDate) errors.push("End date is required.");
-    if (startDate && endDate && endDate < startDate) errors.push("End date cannot be before start date.");
+    if (!startDate) errors.push(t("employeeRequests.validation.startRequired"));
+    if (!endDate) errors.push(t("employeeRequests.validation.endRequired"));
+    if (startDate && endDate && endDate < startDate) errors.push(t("employeeRequests.validation.endBeforeStart"));
 
-    if (requestedDays <= 0) errors.push("Invalid date range.");
+    if (requestedDays <= 0) errors.push(t("employeeRequests.validation.invalidRange"));
 
     if (type === "vacation") {
       if (requestedDays > balance.vacationDaysAvailable) {
-        errors.push(`Insufficient balance: you have ${balance.vacationDaysAvailable} day(s) available.`);
+        errors.push(t("employeeRequests.validation.insufficientVacation", { count: balance.vacationDaysAvailable }));
       }
     } else {
-      // Demo assumption: 1 day = 8 hours
       const requestedHours = requestedDays * 8;
       if (requestedHours > balance.permissionHoursAvailable) {
-        errors.push(`Insufficient balance: you have ${balance.permissionHoursAvailable} hour(s) available.`);
+        errors.push(t("employeeRequests.validation.insufficientPermission", { count: balance.permissionHoursAvailable }));
       }
     }
 
     return { ok: errors.length === 0, errors };
-  }, [balance.permissionHoursAvailable, balance.vacationDaysAvailable, endDate, requestedDays, startDate, type]);
+  }, [balance.permissionHoursAvailable, balance.vacationDaysAvailable, endDate, requestedDays, startDate, t, type]);
 
   function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
     setFiles(Array.from(e.target.files ?? []));
@@ -326,7 +335,7 @@ export default function RequestsPage() {
 
     if (!validation.ok) {
       setSubmitStatus("error");
-      setSubmitError(validation.errors[0] ?? "Please check the form.");
+      setSubmitError(validation.errors[0] ?? t("employeeRequests.error.checkForm"));
       return;
     }
 
@@ -362,22 +371,22 @@ export default function RequestsPage() {
       setSubmitStatus("success");
     } catch (err: any) {
       setSubmitStatus("error");
-      setSubmitError(err?.message ?? "Request could not be submitted.");
+      setSubmitError(err?.message ?? t("employeeRequests.error.description"));
     }
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">My requests</h1>
-        <p className="text-sm text-slate-600">Submit vacation/permission requests, attach documents and review history.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("employeeRequests.title")}</h1>
+        <p className="text-sm text-slate-600">{t("employeeRequests.subtitle")}</p>
       </div>
 
       {submitStatus === "success" ? (
         <Banner
           kind="success"
-          title="Request submitted"
-          description="Supervisor was notified (simulated). The request is now pending."
+          title={t("employeeRequests.success.title")}
+          description={t("employeeRequests.success.description")}
           onClose={() => setSubmitStatus("idle")}
         />
       ) : null}
@@ -385,8 +394,8 @@ export default function RequestsPage() {
       {submitStatus === "error" ? (
         <Banner
           kind="error"
-          title="Could not submit"
-          description={submitError ?? "Please try again."}
+          title={t("employeeRequests.error.title")}
+          description={submitError ?? t("employeeRequests.error.description")}
           onClose={() => setSubmitStatus("idle")}
         />
       ) : null}
@@ -396,27 +405,31 @@ export default function RequestsPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">New request</h2>
-                <p className="mt-1 text-sm text-slate-600">Fill the form and submit.</p>
+                <h2 className="text-lg font-semibold text-slate-900">{t("employeeRequests.newRequest.title")}</h2>
+                <p className="mt-1 text-sm text-slate-600">{t("employeeRequests.newRequest.subtitle")}</p>
               </div>
-              <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Mock balance</div>
+              <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{t("employeeRequests.newRequest.mockBalance")}</div>
             </div>
 
             <div className="mt-4 space-y-3">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-slate-900">Vacation</span>
-                  <span className="text-sm font-semibold text-slate-900">{balance.vacationDaysAvailable} day(s)</span>
+                  <span className="text-sm font-semibold text-slate-900">{t("employeeRequests.newRequest.balance.vacation")}</span>
+                  <span className="text-sm font-semibold text-slate-900">
+                    {balance.vacationDaysAvailable} {t("employeeRequests.newRequest.balance.days")}
+                  </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-slate-900">Permission</span>
-                  <span className="text-sm font-semibold text-slate-900">{balance.permissionHoursAvailable} hour(s)</span>
+                  <span className="text-sm font-semibold text-slate-900">{t("employeeRequests.newRequest.balance.permission")}</span>
+                  <span className="text-sm font-semibold text-slate-900">
+                    {balance.permissionHoursAvailable} {t("employeeRequests.newRequest.balance.hours")}
+                  </span>
                 </div>
-                <p className="mt-2 text-xs text-slate-500">Demo rule: 1 day = 8 hours for permission requests.</p>
+                <p className="mt-2 text-xs text-slate-500">{t("employeeRequests.newRequest.balance.demoRule")}</p>
               </div>
 
               <div className="space-y-2">
-                <FieldLabel label="Request type" />
+                <FieldLabel label={t("employeeRequests.newRequest.requestType")} />
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -428,7 +441,7 @@ export default function RequestsPage() {
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")
                     }
                   >
-                    Vacation
+                    {t("employeeRequests.newRequest.vacation")}
                   </button>
                   <button
                     type="button"
@@ -440,14 +453,14 @@ export default function RequestsPage() {
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")
                     }
                   >
-                    Permission
+                    {t("employeeRequests.newRequest.permission")}
                   </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <FieldLabel label="Start" />
+                  <FieldLabel label={t("employeeRequests.newRequest.start")} />
                   <input
                     type="date"
                     value={startDate}
@@ -456,7 +469,7 @@ export default function RequestsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <FieldLabel label="End" />
+                  <FieldLabel label={t("employeeRequests.newRequest.end")} />
                   <input
                     type="date"
                     value={endDate}
@@ -468,13 +481,13 @@ export default function RequestsPage() {
 
               <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-semibold">Duration</span>
-                  <span className="font-semibold">{requestedDays || 0} day(s)</span>
+                  <span className="font-semibold">{t("employeeRequests.newRequest.duration")}</span>
+                  <span className="font-semibold">{requestedDays || 0} {t("employeeRequests.newRequest.balance.days")}</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <FieldLabel label="Attachments" hint="Optional" />
+                <FieldLabel label={t("employeeRequests.newRequest.attachments.label")} hint={t("employeeRequests.newRequest.attachments.optional")} />
                 <input
                   ref={fileRef}
                   type="file"
@@ -486,9 +499,11 @@ export default function RequestsPage() {
                 {files.length ? (
                   <div className="rounded-lg border border-slate-200 bg-white p-3">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-slate-900">Selected ({files.length})</p>
+                      <p className="text-sm font-semibold text-slate-900">
+                        {t("employeeRequests.newRequest.attachments.selected", { count: files.length })}
+                      </p>
                       <button type="button" onClick={clearFiles} className="text-sm font-semibold text-slate-700 hover:underline">
-                        Remove
+                        {t("employeeRequests.newRequest.attachments.remove")}
                       </button>
                     </div>
                     <ul className="mt-2 space-y-1">
@@ -501,24 +516,24 @@ export default function RequestsPage() {
                     </ul>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">No attachments selected.</p>
+                  <p className="text-sm text-slate-500">{t("employeeRequests.newRequest.attachments.none")}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <FieldLabel label="Reason" hint="Optional" />
+                <FieldLabel label={t("employeeRequests.newRequest.reason.label")} hint={t("employeeRequests.newRequest.reason.optional")} />
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   rows={3}
-                  placeholder="E.g. Personal matters"
+                  placeholder={t("employeeRequests.newRequest.reason.placeholder")}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
                 />
               </div>
 
               {!validation.ok ? (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                  <p className="font-semibold">Please review:</p>
+                  <p className="font-semibold">{t("employeeRequests.newRequest.review.title")}</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
                     {validation.errors.slice(0, 4).map((e) => (
                       <li key={e}>{e}</li>
@@ -529,9 +544,9 @@ export default function RequestsPage() {
 
               <div className="pt-1">
                 <LoadingButton type="submit" loading={submitStatus === "submitting"} disabled={!validation.ok} className="w-full">
-                  Submit
+                  {t("employeeRequests.newRequest.submit")}
                 </LoadingButton>
-                <p className="mt-2 text-xs text-slate-500">Supervisor notification is simulated (frontend only).</p>
+                <p className="mt-2 text-xs text-slate-500">{t("employeeRequests.success.description")}</p>
               </div>
             </div>
           </div>
@@ -541,10 +556,10 @@ export default function RequestsPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">History</h2>
-                <p className="mt-1 text-sm text-slate-600">Your recent requests (mocked).</p>
+                <h2 className="text-lg font-semibold text-slate-900">{t("employeeRequests.history.title")}</h2>
+                <p className="mt-1 text-sm text-slate-600">{t("employeeRequests.history.subtitle")}</p>
               </div>
-              <div className="text-xs text-slate-500">Total: {history.length}</div>
+              <div className="text-xs text-slate-500">{t("employeeRequests.history.total", { count: history.length })}</div>
             </div>
 
             <div className="mt-4">
@@ -553,11 +568,11 @@ export default function RequestsPage() {
           </div>
 
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-            <p className="font-semibold">Notes</p>
+            <p className="font-semibold">{t("employeeRequests.notes.title")}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
-              <li>Balance and supervisor notification are mocked in memory.</li>
-              <li>Attachments are stored as metadata only; real upload depends on backend.</li>
-              <li>No backend changes. No global state changes.</li>
+              <li>{t("employeeRequests.notes.items.mocked")}</li>
+              <li>{t("employeeRequests.notes.items.attachments")}</li>
+              <li>{t("employeeRequests.notes.items.constraints")}</li>
             </ul>
           </div>
         </section>
