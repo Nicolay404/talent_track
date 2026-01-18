@@ -83,6 +83,7 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
       ],
       [UserRole.MANAGER]: [
         { id: 'team', etiqueta: 'Mi Equipo', icono: Users },
+        { id: 'tickets', etiqueta: 'Soporte', icono: FileText },
         { id: 'tasks', etiqueta: 'Tareas de Equipo', icono: CheckCircle },
         { id: 'approvals', etiqueta: 'Aprobaciones', icono: CheckCircle },
         { id: 'performance', etiqueta: 'Evaluaciones', icono: BarChart3 },
