@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   LayoutDashboard,
   Users,
@@ -22,6 +22,9 @@ import {
   Zap,
   Target,
   FileSignature,
+  Menu,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { UserRole } from '../../types';
 // import Logo from '../ui/Logo'; // Descomenta para usar componente Logo personalizado
@@ -47,6 +50,8 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
   alCerrarSesion,
   alCerrarMovil,
 }) => {
+  const [colapsado, setColapsado] = useState(false);
+
   const obtenerItemsMenu = (): ItemMenu[] => {
     const comunes: ItemMenu[] = [
       { id: 'dashboard', etiqueta: 'Panel Principal', icono: LayoutDashboard },
@@ -113,15 +118,23 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
   };
 
   return (
-    <aside className="flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-screen">
+    <aside className={`flex flex-col transition-all duration-300 ${colapsado ? 'w-20' : 'w-64'} bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-screen`}>
       {/* Logo */}
-      <div className="p-4 md:p-6 flex items-center justify-center md:justify-start gap-3 border-b border-slate-200 dark:border-slate-800">
-        {/* Logo completo para desktop */}
-        <img 
-          src="/src/assets/talenTrackLogo_SVG.svg" 
-          alt="TalentTrack Logo" 
-          className="hidden md:block h-8 w-auto"
-        />
+      <div className={`p-4 md:p-6 flex items-center ${colapsado ? 'justify-center' : 'justify-between'} gap-3 border-b border-slate-200 dark:border-slate-800`}>
+        {/* Logo dinámico */}
+        {!colapsado ? (
+          <img 
+            src="/src/assets/talenTrackLogo_SVG.svg" 
+            alt="TalentTrack Logo" 
+            className="hidden md:block h-8 w-auto"
+          />
+        ) : (
+          <img 
+            src="/src/assets/talentrack_small.svg" 
+            alt="TT" 
+            className="hidden md:block h-8 w-auto"
+          />
+        )}
         
         {/* Logo pequeño para mobile */}
         <img 
@@ -129,6 +142,14 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
           alt="TalentTrack" 
           className="md:hidden h-10 w-auto"
         />
+
+        {/* Botón de Colapso */}
+        <button
+          onClick={() => setColapsado(!colapsado)}
+          className="hidden md:flex items-center justify-center p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors"
+        >
+          {colapsado ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+        </button>
       </div>
 
       {/* Navigation */}
@@ -137,7 +158,7 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
           <button
             key={item.id}
             onClick={() => manejarCambioPestana(item.id)}
-            className={`w-full flex items-center gap-3 px-3 md:px-4 py-3 text-sm font-medium rounded-lg transition-all active:scale-95 ${
+            className={`w-full flex items-center ${colapsado ? 'justify-center' : 'gap-3 px-3 md:px-4'} py-3 text-sm font-medium rounded-lg transition-all active:scale-95 ${
               pestanaActiva === item.id
                 ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 active:bg-slate-100 dark:active:bg-slate-700'
@@ -151,7 +172,7 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
                   : 'text-slate-500 flex-shrink-0'
               }
             />
-            <span className="truncate">{item.etiqueta}</span>
+            {!colapsado && <span className="truncate">{item.etiqueta}</span>}
           </button>
         ))}
       </nav>
@@ -160,7 +181,7 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
       <div className="p-3 md:p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
         <button
           onClick={() => manejarCambioPestana('profile')}
-          className={`w-full flex items-center gap-3 px-3 md:px-4 py-3 text-sm font-medium rounded-lg transition-all active:scale-95 ${
+          className={`w-full flex items-center ${colapsado ? 'justify-center' : 'gap-3 px-3 md:px-4'} py-3 text-sm font-medium rounded-lg transition-all active:scale-95 ${
             pestanaActiva === 'profile'
               ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400'
               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -174,15 +195,15 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
                 : 'text-slate-500 flex-shrink-0'
             }
           />
-          <span className="truncate">Mi Perfil</span>
+          {!colapsado && <span className="truncate">Mi Perfil</span>}
         </button>
 
         <button
           onClick={alCerrarSesion}
-          className="w-full flex items-center gap-3 px-3 md:px-4 py-3 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-all active:scale-95"
+          className={`w-full flex items-center ${colapsado ? 'justify-center' : 'gap-3 px-3 md:px-4'} py-3 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 rounded-lg transition-all active:scale-95`}
         >
           <LogOut size={20} className="flex-shrink-0" />
-          <span className="truncate">Cerrar Sesión</span>
+          {!colapsado && <span className="truncate">Cerrar Sesión</span>}
         </button>
       </div>
     </aside>

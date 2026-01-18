@@ -77,18 +77,18 @@ export const ROLE_PAGES: Record<UserRole, string[]> = {
 // Rutas por defecto al iniciar sesión por rol
 export const DEFAULT_ROUTES: Record<UserRole, string> = {
   [UserRole.SUPER_ADMIN]: '/superadmin/dashboard',
-  [UserRole.HR_ADMIN]: '/hr/dashboard',
+  [UserRole.HR_ADMIN]: '/rrhh/dashboard',
   [UserRole.MANAGER]: '/manager/dashboard',
-  [UserRole.EMPLOYEE]: '/employee/dashboard',
+  [UserRole.EMPLOYEE]: '/empleado/dashboard',
   [UserRole.AUDITOR]: '/auditor/dashboard',
 };
 
 // Prefijos de ruta por rol
 export const ROUTE_PREFIXES: Record<UserRole, string> = {
   [UserRole.SUPER_ADMIN]: '/superadmin',
-  [UserRole.HR_ADMIN]: '/hr',
+  [UserRole.HR_ADMIN]: '/rrhh',
   [UserRole.MANAGER]: '/manager',
-  [UserRole.EMPLOYEE]: '/employee',
+  [UserRole.EMPLOYEE]: '/empleado',
   [UserRole.AUDITOR]: '/auditor',
 };
 
