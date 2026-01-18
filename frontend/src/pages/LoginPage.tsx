@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Mail, X, Send, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { GlassCard } from '../components/layout/GlassCard';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../hooks/useAuth';
 import { DEFAULT_ROUTES, mapBackendRole } from '../constants/roles';
 import LanguageSelector from '../components/ui/LanguageSelector';
+import apiClient from '../services/apiClient';
 
 interface ValoresFormularioLogin {
   email: string;
@@ -20,6 +22,12 @@ const LoginPage: React.FC = () => {
   const [error, establecerError] = useState<string | null>(null);
   const [cargando, establecerCargando] = useState(false);
   const [loginExitoso, setLoginExitoso] = useState(false);
+  
+  // Estados para recuperación de contraseña
+  const [showRecoverModal, setShowRecoverModal] = useState(false);
+  const [emailRecover, setEmailRecover] = useState('');
+  const [recoverStatus, setRecoverStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
   const navegar = useNavigate();
   const { iniciarSesion, usuario, tokenAcceso } = useAuth();
 
@@ -47,6 +55,30 @@ const LoginPage: React.FC = () => {
       setLoginExitoso(false);
     } finally {
       establecerCargando(false);
+    }
+  };
+
+  const handleRecoverPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailRecover) return;
+    
+    setRecoverStatus('sending');
+    try {
+      // Petición al backend (prefix api/users/ configurado en Django)
+      await apiClient.post('/api/users/auth/password-reset/', { email: emailRecover });
+      setRecoverStatus('sent');
+      
+      // Cerrar modal automáticamente después de un momento
+      setTimeout(() => {
+        if (recoverStatus === 'sent') {
+          setShowRecoverModal(false);
+          setRecoverStatus('idle');
+          setEmailRecover('');
+        }
+      }, 4000);
+    } catch (err) {
+      console.error('Error recuperando contraseña:', err);
+      setRecoverStatus('error');
     }
   };
 
@@ -111,11 +143,112 @@ const LoginPage: React.FC = () => {
         </form>
 
         <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700 text-center">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <button 
+            type="button"
+            onClick={() => {
+              setShowRecoverModal(true);
+              setRecoverStatus('idle');
+            }}
+            className="text-xs text-blue-600 dark:text-blue-400 hover:underline transition-all"
+          >
             {t('auth.forgotPassword')}
-          </p>
+          </button>
         </div>
       </GlassCard>
+
+      {/* Modal de Recuperación de Contraseña */}
+      {showRecoverModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <GlassCard className="w-full max-w-sm border-slate-200 dark:border-slate-700 shadow-2xl">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <Mail className="w-5 h-5 text-blue-500" />
+                Recuperar Acceso
+              </h2>
+              <button 
+                onClick={() => setShowRecoverModal(false)}
+                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+                title="Cerrar"
+              >
+                <X className="w-5 h-5 text-slate-500" />
+              </button>
+            </div>
+
+            {recoverStatus === 'sent' ? (
+              <div className="py-6 text-center animate-in zoom-in-95 duration-300">
+                <div className="inline-flex items-center justify-center w-12 h-12 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-full mb-4">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-medium text-slate-900 dark:text-white mb-2">
+                  ¡Correo Enviado!
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Si el correo existe, recibirás instrucciones en breve.<br/>
+                  <span className="font-bold text-blue-500">Revisa tu terminal/consola de Django.</span>
+                </p>
+                <Button 
+                  className="mt-6 w-full" 
+                  variant="outline" 
+                  onClick={() => setShowRecoverModal(false)}
+                >
+                  Entendido
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleRecoverPassword} className="space-y-4">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Introduce tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
+                </p>
+                
+                <div className="relative">
+                  <Input
+                    label="Correo Electrónico"
+                    type="email"
+                    placeholder="ejemplo@talenttrack.com"
+                    value={emailRecover}
+                    onChange={(e) => setEmailRecover(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                </div>
+
+                {recoverStatus === 'error' && (
+                  <div className="flex items-center gap-2 p-3 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                    <AlertCircle className="w-4 h-4" />
+                    Hubo un problema al enviar el correo. Reintente.
+                  </div>
+                )}
+
+                <div className="flex gap-3 pt-2">
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    className="flex-1"
+                    onClick={() => setShowRecoverModal(false)}
+                    disabled={recoverStatus === 'sending'}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    className="flex-1 gap-2"
+                    disabled={recoverStatus === 'sending' || !emailRecover}
+                  >
+                    {recoverStatus === 'sending' ? (
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        Enviar
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </GlassCard>
+        </div>
+      )}
     </div>
   );
 };

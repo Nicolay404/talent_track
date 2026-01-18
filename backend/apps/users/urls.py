@@ -1,7 +1,12 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
-from .views import UserViewSet, RoleViewSet
+from .views import (
+    UserViewSet, 
+    RoleViewSet, 
+    PasswordResetRequestView,
+    PasswordResetConfirmView
+)
 from .views_extended import PermisoViewSet, RoleExtendedViewSet, ConfiguracionAuthViewSet
 
 
@@ -15,4 +20,6 @@ router.register(r"config-auth", ConfiguracionAuthViewSet, basename="config-auth"
 
 urlpatterns = [
     path("", include(router.urls)),
+    path('auth/password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),
+    path('auth/password-reset-confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
 ]
