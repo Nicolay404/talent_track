@@ -232,29 +232,26 @@ export default function AttendancePage() {
   const activeSession = useMemo(() => {
     if (historyConfig.data.length > 0) {
         const last = historyConfig.data[0];
-        // Asumimos que el backend retorna 'En curso' o similar para indicar sesión abierta
-        if (last.tipo === 'En curso' || last.tipo === 'Entrada sin salida' || !last.hora_salida) {
-            return { startTime: last.hora_entrada };
+        // Revisamos si el ultimo registro es del dia de hoy y no tiene salida
+        // El backend retorna fecha, hora_entrada, hora_salida
+        // Ojo: Si el backend ordena desc, el primero es el más reciente.
+        // Si hora_salida es null, entonces está en curso.
+        if (!last.hora_salida) {
+            return { startTime: last.hora_entrada, id: last.id }; // Añadimos ID si fuese necesario
         }
     }
     return null;
   }, [historyConfig.data]);
 
   const handleRegister = async () => {
-    if (!location) {
-        // Permitir si se excedió el tiempo (requerimiento: "Si la ubicación no se obtiene... Permitir continuar")
-        // Pero arriba bloqueabamos. Cambiamos la lógica.
-        // Si gpsLoading es false y location es null, intentamos enviar datos vacíos/flag
-        if (gpsLoading) {
-             setBanner({ kind: "info", title: "Obteniendo ubicación...", description: "Por favor espera un momento." });
-             return;
-        }
-        // Si falló o timeout, permitimos con advertencia (si el backend lo acepta, o enviamos 0,0)
-        // El requerimiento dice: Enviar ubicación = "NO_DISPONIBLE". 
-        // Nuestro DTO espera numbers. Vamos a enviar 0,0 y el backend debe interpretar.
+    // Permitimos usar ubicación 0,0 si hubo error o timeout (gpsLoading es false y location es null)
+    if (gpsLoading) {
+        setBanner({ kind: "info", title: "Obteniendo ubicación...", description: "Por favor espera a que el GPS responda." });
+        return;
     }
+
     if (!capturedImage) {
-        setBanner({ kind: "warning", title: "Foto requerida", description: "Toma una foto para verificar tu identidad." });
+        setBanner({ kind: "warning", title: "Foto requerida", description: "Es necesario tomar una foto para verificar tu identidad." });
         return;
     }
 
@@ -268,51 +265,70 @@ export default function AttendancePage() {
         // Obtenemos el ID real del empleado desde el contexto de Auth
         const empId = usuario?.empleado_id ? parseInt(usuario.empleado_id) : 0;
         
+        // Coordenadas truncadas a 6 decimales para evitar problemas de precisión flotante o validación estricta
+        const lat = location ? parseFloat(location.coords.latitude.toFixed(6)) : 0;
+        const lng = location ? parseFloat(location.coords.longitude.toFixed(6)) : 0;
+
         // Prepare payload correctly typed
         const payload: AsistenciaRegistro = {
             employee_id: empId, 
             fecha: now.toISOString().split('T')[0],
-            gps_lat: location ? location.coords.latitude : 0,
-            gps_lng: location ? location.coords.longitude : 0,
+            gps_lat: lat,
+            gps_lng: lng,
             imagen: capturedImage,
-            // Enviamos la hora local, aunque el backend debería tener la autoridad final
+            // Enviamos la hora local formateada HH:MM
             [action === 'check_in' ? 'hora_entrada' : 'hora_salida']: now.toTimeString().split(' ')[0].substring(0, 5)
         };
 
+        const timeoutMs = 8000;
+        const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error("Timeout Backend")), timeoutMs)
+        );
+
         if (action === 'check_in') {
-            const promise = AttendanceService.registrarEntrada(payload);
-            // race with 8s timeout
-            const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout Backend")), 8000));
-            await Promise.race([promise, timeout]);
-            
-            setBanner({ kind: "success", title: "¡Entrada registrada con éxito!" });
+            await Promise.race([
+                AttendanceService.registrarEntrada(payload),
+                timeoutPromise
+            ]);
+            setBanner({ kind: "success", title: "¡Entrada registrada!", description: "Que tengas una excelente jornada." });
         } else {
-            const promise = AttendanceService.registrarSalida(payload);
-            const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout Backend")), 8000));
-            await Promise.race([promise, timeout]);
-            
-            setBanner({ kind: "success", title: "¡Salida registrada con éxito!" });
+            await Promise.race([
+                AttendanceService.registrarSalida(payload),
+                timeoutPromise
+            ]);
+            setBanner({ kind: "success", title: "¡Salida registrada!", description: "Hasta mañana." });
         }
 
-        // Limpiar estado
+        // Limpiar estado UI
         setCapturedImage(null);
         setCapturedPreview(null);
         
-        // Recargar historial inmediatamente
+        // Recargar historial para reflejar cambios
         await loadHistory();
 
-    } catch (error: any) {
-        console.error("Error registro:", error);
-        let msg = "Ocurrió un error al procesar tu solicitud.";
-        
-        if (error.message === "Timeout Backend") {
-             msg = "El servidor no respondió en 8 segundos. Intenta nuevamente.";
-        } else if (error.response?.data?.error) {
-            msg = error.response.data.error;
-        } else if (error.message) {
-            msg = error.message;
+    } catch (err: any) {
+        console.error("Attendance API Error:", err);
+        let errorTitle = "Error al registrar asistencia";
+        let errorDesc = "Ocurrió un problema de conexión. Inténtalo nuevamente.";
+
+        if (err.message === "Timeout Backend") {
+            errorDesc = "El servidor tardó demasiado en responder. Revisa tu conexión.";
+        } else if (axios.isAxiosError(err)) {
+            const status = err.response?.status;
+            // Errores 400 (Validación), 401 (Auth), 500 (Server)
+            if (status === 400) {
+                 // Si backend manda detalle
+                 errorDesc = JSON.stringify(err.response?.data) || "Datos inválidos. Revisa ubicación o foto.";
+                 // Intentar mensaje mas amigable si es posible
+                 if (err.response?.data?.detail) errorDesc = err.response.data.detail;
+            } else if (status === 401 || status === 403) {
+                 errorDesc = "No tienes permiso. Puede que tu sesión haya expirado.";
+            } else if (status && status >= 500) {
+                 errorDesc = "Error interno del servidor. Contacta al administrador.";
+            }
         }
-        setBanner({ kind: "error", title: "Error al registrar", description: msg });
+
+        setBanner({ kind: "error", title: errorTitle, description: errorDesc });
     } finally {
         setLoading(false);
     }
