@@ -110,7 +110,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         """Crear usuario con contraseña encriptada."""
-        password = validated_data.pop("password")
+        password = validated_data.pop("password", None)
         user = User.objects.create_user(password=password, **validated_data)
         logger.info(f"Usuario creado: {user.email}")
         return user
