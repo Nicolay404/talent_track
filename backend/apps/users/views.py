@@ -86,7 +86,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         """Crear usuario y asignarle rol si se especifica."""
-        rol_nombre = request.data.pop('rol', None) if isinstance(request.data, dict) else None
+        # [FIX] NO usar pop() en request.data porque puede ser inmutable (QueryDict)
+        rol_nombre = request.data.get('rol')
         
         response = super().create(request, *args, **kwargs)
         
@@ -108,7 +109,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         """Actualizar usuario y cambiar rol si se especifica."""
-        rol_nombre = request.data.pop('rol', None) if isinstance(request.data, dict) else None
+        # [FIX] NO usar pop() en request.data porque puede ser inmutable (QueryDict)
+        rol_nombre = request.data.get('rol')
         
         partial = kwargs.pop('partial', False)
         instance = self.get_object()

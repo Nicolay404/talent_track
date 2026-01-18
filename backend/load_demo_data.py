@@ -119,6 +119,17 @@ def load_demo_data(json_file_path="demo_data.json"):
                         logger.info(f" -> Empleado ya existe: {emp_detalle['email']}")
                         continue
 
+                    # Crear usuario para el empleado si no existe
+                    # Esto permite que el empleado se loguee en la app de asistencia
+                    if not User.objects.filter(email=emp_detalle["email"]).exists():
+                        user_emp = User.objects.create_user(
+                            email=emp_detalle["email"],
+                            password="Password123!", # Contraseña por defecto para empleados
+                            empresa_id=empresa.id
+                        )
+                    else:
+                        user_emp = User.objects.get(email=emp_detalle["email"])
+
                     # Crear Empleado
                     # Generar código simple
                     codigo_emp = f"EMP-{str(uuid.uuid4())[:6].upper()}"
@@ -142,6 +153,7 @@ def load_demo_data(json_file_path="demo_data.json"):
                         empresa_id=empresa.id,
                         empleado=nuevo_empleado,
                         tipo=TipoContrato.INDEFINIDO,
+                        salario_base=2500.00, # Añado salario por default para cumplir constraint
                         fecha_inicio=emp_detalle["fecha_ingreso"],
                         salario=emp_detalle["salario"]
                         # vigente se calcula o es default true

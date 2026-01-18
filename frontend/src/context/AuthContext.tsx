@@ -17,6 +17,14 @@ export type ValorContextoAuth = {
 
 export const AuthContext = createContext<ValorContextoAuth | undefined>(undefined);
 
+export const useAuth = () => {
+    const context = React.useContext(AuthContext);
+    if (context === undefined) {
+      throw new Error('useAuth must be used within an AuthProvider');
+    }
+    return context;
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [usuario, establecerUsuario] = useState<UsuarioAutenticado | null>(null);
   const [tokenAcceso, establecerTokenAcceso] = useState<string | null>(null);
