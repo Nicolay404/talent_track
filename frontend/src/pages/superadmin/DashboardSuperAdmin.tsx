@@ -112,7 +112,10 @@ const DashboardSuperAdmin: React.FC = () => {
                 </li>
               )}
             </ul>
-            <Button size="sm" className="mt-4 bg-white text-indigo-600 hover:bg-indigo-50 border-none">
+            <Button 
+              size="sm" 
+              className="mt-4 !bg-white !text-purple-700 hover:!bg-gray-100 border-none shadow-sm"
+            >
               Ver Análisis Detallado
             </Button>
           </div>

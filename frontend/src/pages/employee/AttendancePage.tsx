@@ -262,13 +262,16 @@ export default function AttendancePage() {
         const now = new Date();
         const action = activeSession ? 'check_out' : 'check_in';
         
+        // Obtenemos el ID real del empleado desde el contexto de Auth
+        const empId = usuario?.empleado_id ? parseInt(usuario.empleado_id) : 0;
+        
         // Coordenadas truncadas a 6 decimales para evitar problemas de precisión flotante o validación estricta
         const lat = location ? parseFloat(location.coords.latitude.toFixed(6)) : 0;
         const lng = location ? parseFloat(location.coords.longitude.toFixed(6)) : 0;
 
         // Prepare payload correctly typed
         const payload: AsistenciaRegistro = {
-            employee_id: 0, // El servicio lo ignora o lo toma del token
+            employee_id: empId, 
             fecha: now.toISOString().split('T')[0],
             gps_lat: lat,
             gps_lng: lng,

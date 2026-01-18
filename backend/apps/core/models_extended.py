@@ -442,6 +442,33 @@ class NotificacionMasiva(models.Model):
         return f"{self.asunto} ({self.estado})"
 
 
+class Notification(models.Model):
+    """Notificación individual para un usuario."""
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    recipient = models.ForeignKey(
+        'users.User',
+        on_delete=models.CASCADE,
+        related_name='notifications',
+        db_column='recipient_id'
+    )
+    title = models.CharField(max_length=255, db_column='title')
+    message = models.TextField(db_column='message')
+    is_read = models.BooleanField(default=False, db_column='is_read')
+    link = models.CharField(max_length=255, blank=True, null=True, db_column='link')
+    data = models.JSONField(blank=True, null=True, db_column='data')
+    created_at = models.DateTimeField(default=timezone.now, editable=False, db_column='created_at')
+
+    class Meta:
+        db_table = 'notification'
+        ordering = ['-created_at']
+        verbose_name = 'Notificación'
+        verbose_name_plural = 'Notificaciones'
+
+    def __str__(self):
+        return f"{self.title} - {self.recipient.email}"
+
+
 class SesionActiva(models.Model):
     """Control de sesiones activas para seguridad."""
     

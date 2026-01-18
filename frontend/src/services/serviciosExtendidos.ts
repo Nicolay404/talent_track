@@ -380,6 +380,17 @@ export const servicioAlertas = {
     const respuesta = await apiClient.get('/api/core/alertas/resumen/');
     return respuesta.data;
   },
+
+  crearAlerta: async (datos: { tipo?: string; titulo: string; descripcion?: string; prioridad?: string }): Promise<any> => {
+    const payload = {
+      tipo: datos.tipo || 'error_sistema',
+      titulo: datos.titulo,
+      descripcion: datos.descripcion || datos.titulo,
+      prioridad: datos.prioridad || 'alta',
+    };
+    const respuesta = await apiClient.post('/api/core/alertas/', payload);
+    return respuesta.data;
+  },
 };
 
 // ==================== SERVICIOS DE BANNERS ====================

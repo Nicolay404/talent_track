@@ -5,3 +5,4 @@ from .base import (
     CatalogoTipoContratoViewSet,
 )
 from .asistencia_movil import AsistenciaMovilViewSet
+from .asistencias import AsistenciasViewSet

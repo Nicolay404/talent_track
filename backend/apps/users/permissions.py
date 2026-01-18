@@ -53,6 +53,33 @@ class IsSuperAdminOrEmpresaAdmin(permissions.BasePermission):
             )
         return False
 
+
+class IsSuperAdminOrEmpresaAdminOrManager(permissions.BasePermission):
+    """SuperAdmin, admin_rrhh o manager de la misma empresa."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+            return True
+        return user.roles.filter(nombre__in=[Role.ROLE_ADMIN_RRHH, Role.ROLE_MANAGER]).exists()
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+            return True
+        if user.roles.filter(nombre__in=[Role.ROLE_ADMIN_RRHH, Role.ROLE_MANAGER]).exists():
+            if not user.empresa_id:
+                return True
+            if hasattr(obj, "empresa") and obj.empresa_id:
+                return obj.empresa_id == user.empresa_id
+            if hasattr(obj, "empresa_id") and obj.empresa_id:
+                return obj.empresa_id == user.empresa_id
+            if hasattr(obj, "empleado") and getattr(obj.empleado, "empresa_id", None):
+                return obj.empleado.empresa_id == user.empresa_id
+        return False
+
 class IsSuperAdminOrAuditor(permissions.BasePermission):
     """Permite acceso a SuperAdmin o Auditor (solo lectura para auditor)."""
 

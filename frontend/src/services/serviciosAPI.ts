@@ -1,5 +1,5 @@
 import apiClient from './apiClient';
-import { User, Company, CompanyDetail, AttendanceRecord, LeaveRequest, Task, Document, DashboardStats, KPI } from '../types';
+import { User, Company, CompanyDetail, AttendanceRecord, LeaveRequest, Task, Document, DashboardStats, KPI, Employee, Sucursal } from '../types';
 
 // ==================== UTILIDADES ====================
 /**
@@ -423,6 +423,33 @@ export const servicioCatalogos = {
   },
 };
 
+// ==================== SERVICIOS DE SUCURSALES ====================
+export const servicioSucursales = {
+  listarSucursales: async (): Promise<Sucursal[]> => {
+    const respuesta = await apiClient.get('/api/companies/sucursales/');
+    return extractArrayFromResponse(respuesta.data);
+  },
+
+  obtenerSucursal: async (id: number): Promise<Sucursal> => {
+    const respuesta = await apiClient.get<Sucursal>(`/api/companies/sucursales/${id}/`);
+    return respuesta.data;
+  },
+
+  crearSucursal: async (datos: Omit<Sucursal, 'id' | 'creada_el'>): Promise<Sucursal> => {
+    const respuesta = await apiClient.post<Sucursal>('/api/companies/sucursales/', datos);
+    return respuesta.data;
+  },
+
+  actualizarSucursal: async (id: number, datos: Partial<Sucursal>): Promise<Sucursal> => {
+    const respuesta = await apiClient.patch<Sucursal>(`/api/companies/sucursales/${id}/`, datos);
+    return respuesta.data;
+  },
+
+  eliminarSucursal: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/companies/sucursales/${id}/`);
+  },
+};
+
 // ==================== EXPORTAR TODO ====================
 export const serviciosAPI = {
   usuarios: servicioUsuarios,
@@ -435,6 +462,7 @@ export const serviciosAPI = {
   dashboard: servicioDashboard,
   auditoria: servicioAuditoria,
   catalogos: servicioCatalogos,
+  sucursales: servicioSucursales,
 };
 
 export default serviciosAPI;

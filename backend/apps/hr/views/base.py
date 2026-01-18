@@ -1,4 +1,5 @@
 from django.utils import timezone
+from django.db.models import Q
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -16,7 +17,7 @@ from apps.hr.serializers import (
     TipoAusenciaSerializer,
     CatalogoTipoContratoSerializer,
 )
-from apps.users.permissions import IsSuperAdminOrEmpresaAdmin
+from apps.users.permissions import IsSuperAdminOrEmpresaAdmin, IsSuperAdminOrEmpresaAdminOrManager
 
 
 class JornadaAsistenciaViewSet(viewsets.ReadOnlyModelViewSet):
@@ -58,15 +59,18 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = SolicitudAusenciaSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdminOrManager]
 
     def get_queryset(self):
         user = self.request.user
-        qs = (
-            SolicitudAusencia.objects.select_related("empleado", "tipo_ausencia")
-            .filter(empresa_id=user.empresa_id)
-            .order_by("-fecha_inicio")
+        qs = SolicitudAusencia.objects.select_related("empleado", "tipo_ausencia").order_by(
+            "-fecha_inicio"
         )
+
+        if user.empresa_id:
+            qs = qs.filter(
+                Q(empleado__empresa_id=user.empresa_id) | Q(empresa_id=user.empresa_id)
+            )
 
         estado = self.request.query_params.get("estado")
         if estado:

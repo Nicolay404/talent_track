@@ -50,6 +50,7 @@ class UserSerializer(serializers.ModelSerializer):
     
     # Campo calculado solo para mostrar (Lectura)
     full_name = serializers.SerializerMethodField()
+    empleado_id = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -72,6 +73,7 @@ class UserSerializer(serializers.ModelSerializer):
             "password",
             "avatar",
             "full_name",    # Calculado
+            "empleado_id",  # Calculado
         ]
         read_only_fields = [
             "id",
@@ -80,7 +82,20 @@ class UserSerializer(serializers.ModelSerializer):
             "is_active",
             "is_staff",
             "full_name", # Solo full_name es read_only
+            "empleado_id",
         ]
+    
+    def get_full_name(self, obj):
+        return f"{obj.first_name or ''} {obj.last_name or ''}".strip() or obj.email
+
+    def get_empleado_id(self, obj):
+        """Retorna el ID del empleado asociado por email si existe."""
+        from apps.hr.models import Empleado
+        try:
+            empleado = Empleado.objects.get(email=obj.email)
+            return empleado.id
+        except (Empleado.DoesNotExist, ImportError):
+            return None
     
     def validate_password(self, value):
         """Validar fortaleza de contraseña."""

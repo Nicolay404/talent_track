@@ -22,6 +22,7 @@ import SesionesPage from './pages/superadmin/SesionesPage';
 // Páginas HR Admin
 import DashboardRRHH from './pages/rrhh/DashboardPage';
 import EmpleadosPage from './pages/rrhh/EmpleadosPage';
+import SucursalesPage from './pages/rrhh/SucursalesPage';
 import AsistenciaPage from './pages/rrhh/AsistenciaPage';
 import SolicitudesPage from './pages/rrhh/SolicitudesPage';
 import OnboardingPage from './pages/rrhh/OnboardingPage';
@@ -44,6 +45,8 @@ import DocumentosManager from './pages/manager/DocumentosPage';
 import KPIsPageManager from './pages/manager/KPIsPage';
 import TeamAvailabilityPage from './pages/manager/TeamAvailabilityPage';
 import EmpleadoDesempenoPage from './pages/manager/EmpleadoDesempenoPage';
+import AlertsPage from './pages/manager/AlertsPage';
+import TicketsPage from './pages/manager/TicketsPage';
 
 // Páginas Employee
 import MiAsistenciaPage from './pages/employee/AttendancePage';
@@ -159,6 +162,7 @@ const DashboardPrincipal: React.FC = () => {
       case UserRole.HR_ADMIN:
         if (pestana === 'dashboard') navegar('/rrhh/dashboard');
         else if (pestana === 'employees') navegar('/rrhh/empleados');
+        else if (pestana === 'sucursales') navegar('/rrhh/sucursales');
         else if (pestana === 'onboarding') navegar('/rrhh/onboarding');
         else if (pestana === 'organization') navegar('/rrhh/organigrama');
         else if (pestana === 'attendance') navegar('/rrhh/asistencia');
@@ -176,11 +180,13 @@ const DashboardPrincipal: React.FC = () => {
       case UserRole.MANAGER:
         if (pestana === 'dashboard') navegar('/manager/dashboard');
         else if (pestana === 'team') navegar('/manager/equipo');
+        else if (pestana === 'tickets') navegar('/manager/tickets');
         else if (pestana === 'tasks') navegar('/manager/tareas');
         else if (pestana === 'approvals') navegar('/manager/aprobaciones');
         else if (pestana === 'kpis') navegar('/manager/kpis');
         else if (pestana === 'performance') navegar('/manager/desempeno');
         else if (pestana === 'documents') navegar('/manager/documentos');
+        else if (pestana === 'alerts') navegar('/manager/alertas');
         else if (pestana === 'profile') navegar('/perfil');
         break;
         
@@ -236,6 +242,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/rrhh/dashboard" element={<DashboardRRHH />} />
             <Route path="/rrhh" element={<Navigate to="/rrhh/dashboard" replace />} />
             <Route path="/rrhh/empleados" element={<EmpleadosPage />} />
+            <Route path="/rrhh/sucursales" element={<SucursalesPage />} />
             <Route path="/rrhh/onboarding" element={<OnboardingPage />} />
             <Route path="/rrhh/organigrama" element={<OrganigramaPage />} />
             <Route path="/rrhh/asistencia" element={<AsistenciaPage />} />
@@ -257,12 +264,14 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/manager" element={<Navigate to="/manager/dashboard" replace />} />
             <Route path="/manager/equipo" element={<EquipoPage />} />
             <Route path="/manager/tareas" element={<TareasPage />} />
+            <Route path="/manager/tickets" element={<TicketsPage />} />
             <Route path="/manager/aprobaciones" element={<AprobacionesPage />} />
             <Route path="/manager/desempeno" element={<DesempenoManager />} />
             <Route path="/manager/availability" element={<TeamAvailabilityPage />} />
             <Route path="/manager/empleado/:id/desempeno" element={<EmpleadoDesempenoPage />} />
             <Route path="/manager/kpis" element={<KPIsPageManager />} />
             <Route path="/manager/documentos" element={<DocumentosManager />} />
+            <Route path="/manager/alertas" element={<AlertsPage />} />
           </>
         )}
 
