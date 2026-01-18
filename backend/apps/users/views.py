@@ -11,11 +11,16 @@ Vistas de la aplicación de usuarios.
 import logging
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
 from django.db.models import Prefetch
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import Role, UserRole, EstadoUsuario
@@ -374,3 +379,101 @@ class CustomTokenObtainPairView(TokenObtainPairView):
             )
 
         return response
+
+
+class PasswordResetRequestView(APIView):
+    """
+    Vista para solicitar la recuperación de contraseña.
+    Genera un token seguro y envía un link por email.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email')
+        if not email:
+            return Response(
+                {"error": "El correo electrónico es requerido."}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            user = User.objects.get(email=email)
+            
+            # Generar token seguro y ID codificado
+            token = default_token_generator.make_token(user)
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            
+            # Construir el link (Frontend URL)
+            reset_url = f"http://localhost:5173/reset-password/{uid}/{token}"
+            
+            # Contenido del correo
+            subject = "Recuperación de Contraseña - TalentTrack"
+            message = (
+                f"Hola {user.first_name or user.email},\n\n"
+                f"Has solicitado restablecer tu contraseña en TalentTrack.\n"
+                f"Haz clic en el enlace a continuación para continuar:\n\n"
+                f"{reset_url}\n\n"
+                f"Si no solicitaste este cambio, puedes ignorar este correo de forma segura.\n"
+                f"El enlace expirará en 24 horas por motivos de seguridad."
+            )
+            
+            # Enviar correo (usará el backend configurado en settings.py)
+            send_mail(
+                subject,
+                message,
+                None,  # Usa EMAIL_HOST_USER por defecto
+                [email],
+                fail_silently=False,
+            )
+            logger.info(f"Email de recuperación enviado a: {email}")
+
+        except User.DoesNotExist:
+            # Por seguridad (prevención de enumeración de usuarios), 
+            # respondemos 200 OK aunque el usuario no exista.
+            logger.warning(f"Solicitud de recuperación para email no registrado: {email}")
+            
+        return Response({
+            "message": "Si el correo electrónico existe en nuestra base de datos, recibirás un enlace de recuperación en unos minutos."
+        }, status=status.HTTP_200_OK)
+
+
+class PasswordResetConfirmView(APIView):
+    """
+    Vista para confirmar el restablecimiento de contraseña.
+    Valida el token y el UID, y actualiza la contraseña del usuario.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        uidb64 = request.data.get('uidb64')
+        token = request.data.get('token')
+        password = request.data.get('password')
+
+        if not all([uidb64, token, password]):
+            return Response(
+                {"error": "Todos los campos son obligatorios (uidb64, token, password)."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            # Decodificar UID y buscar usuario
+            uid = force_str(urlsafe_base64_decode(uidb64))
+            user = User.objects.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            user = None
+
+        if user is not None and default_token_generator.check_token(user, token):
+            # El token es válido, cambiar contraseña
+            user.set_password(password)
+            user.save()
+            logger.info(f"Contraseña restablecida exitosamente para el usuario: {user.email}")
+            return Response(
+                {"message": "Tu contraseña ha sido restablecida con éxito. Ya puedes iniciar sesión."},
+                status=status.HTTP_200_OK
+            )
+        else:
+            logger.warning(f"Intento fallido de restablecimiento de contraseña con token inválido para uid: {uidb64}")
+            return Response(
+                {"error": "El enlace de recuperación es inválido o ha expirado."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
