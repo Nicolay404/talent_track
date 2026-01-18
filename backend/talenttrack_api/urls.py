@@ -66,6 +66,8 @@ urlpatterns = [
     # Módulo RRHH legacy deshabilitado temporalmente mientras se migra a apps.hr
     # path("api/rrhh/", include("apps.rrhh.urls")),
     path("api/hr/", include("apps.hr.urls")),
+    path("api/v1/hr/", include("apps.hr.urls")),
+    path("api/v1/movil/", include("apps.hr.urls_movil")),
     path("api/core/", include("apps.core.urls")),
     path("api/catalogos/", include("apps.core.urls_catalogos")),
     

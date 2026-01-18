@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import (
+from apps.hr.models import (
     SolicitudAusencia,
     EstadoSolicitud,
     JornadaCalculada,

@@ -3,14 +3,14 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from .models import (
+from apps.hr.models import (
     JornadaCalculada,
     SolicitudAusencia,
     EstadoSolicitud,
     TipoAusencia,
     CatalogoTipoContrato,
 )
-from .serializers import (
+from apps.hr.serializers import (
     JornadaAsistenciaSerializer,
     SolicitudAusenciaSerializer,
     TipoAusenciaSerializer,

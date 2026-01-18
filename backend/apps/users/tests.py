@@ -259,7 +259,7 @@ class PermisosPorRolTest(APITestCase):
         # Crear empresa
         self.empresa = Empresa.objects.create(
             razon_social='Empresa Test S.A.',
-            ruc='1234567890'
+            ruc_nit='1234567890'
         )
         
         # Crear roles
@@ -270,7 +270,7 @@ class PermisosPorRolTest(APITestCase):
         self.admin_rrhh = User.objects.create_user(
             email='rrhh@empresa.com',
             password='RRHH123!',
-            empresa=self.empresa
+            empresa_id=self.empresa.id
         )
         UserRole.objects.create(usuario=self.admin_rrhh, rol=self.rol_admin_rrhh)
         
@@ -278,28 +278,46 @@ class PermisosPorRolTest(APITestCase):
         self.empleado_misma_empresa = User.objects.create_user(
             email='empleado@empresa.com',
             password='Emp123!',
-            empresa=self.empresa
+            empresa_id=self.empresa.id
         )
         UserRole.objects.create(usuario=self.empleado_misma_empresa, rol=self.rol_empleado)
         
         # Usuario de otra empresa
         self.otra_empresa = Empresa.objects.create(
             razon_social='Otra Empresa S.A.',
-            ruc='0987654321'
+            ruc_nit='0987654321'
         )
         self.empleado_otra_empresa = User.objects.create_user(
             email='otro@otraempresa.com',
             password='Otro123!',
-            empresa=self.otra_empresa
+            empresa_id=self.otra_empresa.id
         )
     
     def test_admin_rrhh_ve_solo_su_empresa(self):
-        """Test: Admin RRHH solo ve usuarios de su empresa."""
+        """Test: Admin RRHH solo ve empleados de su empresa."""
         self.client.force_authenticate(user=self.admin_rrhh)
         response = self.client.get(reverse('user-list'))
         
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # Debería contener al menos un empleado (el de su propia empresa)
+        self.assertGreater(len(response.data['results']), 0)
         
-        # Verificar que todos los usuarios son de la misma empresa
-        for user in response.data['results']:
-            self.assertEqual(user['empresa'], str(self.empresa.id))
+        # Verificar que el empleado pertenece a la misma empresa que el admin RRHH
+        for usuario in response.data['results']:
+            self.assertEqual(usuario['empresa_id'], str(self.empresa.id))
+    
+    def test_empleado_no_puede_ver_otros_empleados(self):
+        """Test: Empleado no puede ver a otros empleados."""
+        self.client.force_authenticate(user=self.empleado)
+        response = self.client.get(reverse('user-list'))
+        
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    
+    def test_admin_otra_empresa_no_ve_empleados_de_la_mia(self):
+        """Test: Admin de otra empresa no ve empleados de mi empresa."""
+        self.client.force_authenticate(user=self.empleado_otra_empresa)
+        response = self.client.get(reverse('user-list'))
+        
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # No debería encontrar empleados, ya que son de otra empresa
+        self.assertEqual(len(response.data['results']), 0)
