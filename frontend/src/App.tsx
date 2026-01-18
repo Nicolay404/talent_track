@@ -58,8 +58,6 @@ import LogsPage from './pages/auditor/LogsPage';
 import ReportesSistemaPage from './pages/auditor/ReportesSistemaPage';
 import DocumentosAuditor from './pages/auditor/DocumentosPage';
 import KPIsInstitucionalesPage from './pages/auditor/KPIsInstitucionalesPage';
-import MetricasProcesosPage from './pages/auditor/MetricasProcesosPage';
-import AlertasAuditoriaPage from './pages/auditor/AlertasAuditoriaPage';
 import InformesAuditoriaPage from './pages/auditor/InformesAuditoriaPage';
 
 // Páginas compartidas
@@ -144,7 +142,7 @@ const DashboardPrincipal: React.FC = () => {
     // Navegar a la ruta correspondiente según el rol
     switch (rolUsuario) {
       case UserRole.SUPER_ADMIN:
-        if (pestana === 'dashboard') navegar('/superadmin');
+        if (pestana === 'dashboard') navegar('/superadmin/dashboard');
         else if (pestana === 'companies') navegar('/superadmin/empresas');
         else if (pestana === 'system-config') navegar('/superadmin/configuracion');
         else if (pestana === 'audit') navegar('/superadmin/auditoria');
@@ -158,7 +156,7 @@ const DashboardPrincipal: React.FC = () => {
         break;
         
       case UserRole.HR_ADMIN:
-        if (pestana === 'dashboard') navegar('/rrhh');
+        if (pestana === 'dashboard') navegar('/rrhh/dashboard');
         else if (pestana === 'employees') navegar('/rrhh/empleados');
         else if (pestana === 'onboarding') navegar('/rrhh/onboarding');
         else if (pestana === 'organization') navegar('/rrhh/organigrama');
@@ -175,7 +173,7 @@ const DashboardPrincipal: React.FC = () => {
         break;
         
       case UserRole.MANAGER:
-        if (pestana === 'dashboard') navegar('/manager');
+        if (pestana === 'dashboard') navegar('/manager/dashboard');
         else if (pestana === 'team') navegar('/manager/equipo');
         else if (pestana === 'tasks') navegar('/manager/tareas');
         else if (pestana === 'approvals') navegar('/manager/aprobaciones');
@@ -186,7 +184,7 @@ const DashboardPrincipal: React.FC = () => {
         break;
         
       case UserRole.EMPLOYEE:
-        if (pestana === 'dashboard') navegar('/empleado');
+        if (pestana === 'dashboard') navegar('/empleado/dashboard');
         else if (pestana === 'attendance') navegar('/empleado/asistencia');
         else if (pestana === 'requests') navegar('/empleado/solicitudes');
         else if (pestana === 'tasks') navegar('/empleado/tareas');
@@ -196,13 +194,11 @@ const DashboardPrincipal: React.FC = () => {
         break;
         
       case UserRole.AUDITOR:
-        if (pestana === 'dashboard') navegar('/auditor');
+        if (pestana === 'dashboard') navegar('/auditor/dashboard');
         else if (pestana === 'logs') navegar('/auditor/logs');
         else if (pestana === 'reports') navegar('/auditor/reportes');
         else if (pestana === 'documents') navegar('/auditor/documentos');
         else if (pestana === 'kpis') navegar('/auditor/kpis');
-        else if (pestana === 'metrics') navegar('/auditor/metricas');
-        else if (pestana === 'alerts') navegar('/auditor/alertas');
         else if (pestana === 'audit-reports') navegar('/auditor/informes');
         else if (pestana === 'profile') navegar('/perfil');
         break;
@@ -218,7 +214,8 @@ const DashboardPrincipal: React.FC = () => {
         {/* Rutas SuperAdmin */}
         {rolUsuario === UserRole.SUPER_ADMIN && (
           <>
-            <Route path="/superadmin" element={<DashboardSuperAdmin />} />
+            <Route path="/superadmin/dashboard" element={<DashboardSuperAdmin />} />
+            <Route path="/superadmin" element={<Navigate to="/superadmin/dashboard" replace />} />
             <Route path="/superadmin/empresas" element={<EmpresasPage />} />
             <Route path="/superadmin/empresas/:id" element={<EmpresaDetallePage />} />
             <Route path="/superadmin/configuracion" element={<ConfiguracionPage />} />
@@ -235,7 +232,8 @@ const DashboardPrincipal: React.FC = () => {
         {/* Rutas HR Admin */}
         {rolUsuario === UserRole.HR_ADMIN && (
           <>
-            <Route path="/rrhh" element={<DashboardRRHH />} />
+            <Route path="/rrhh/dashboard" element={<DashboardRRHH />} />
+            <Route path="/rrhh" element={<Navigate to="/rrhh/dashboard" replace />} />
             <Route path="/rrhh/empleados" element={<EmpleadosPage />} />
             <Route path="/rrhh/onboarding" element={<OnboardingPage />} />
             <Route path="/rrhh/organigrama" element={<OrganigramaPage />} />
@@ -254,7 +252,8 @@ const DashboardPrincipal: React.FC = () => {
         {/* Rutas Manager */}
         {rolUsuario === UserRole.MANAGER && (
           <>
-            <Route path="/manager" element={<DashboardManager />} />
+            <Route path="/manager/dashboard" element={<DashboardManager />} />
+            <Route path="/manager" element={<Navigate to="/manager/dashboard" replace />} />
             <Route path="/manager/equipo" element={<EquipoPage />} />
             <Route path="/manager/tareas" element={<TareasPage />} />
             <Route path="/manager/aprobaciones" element={<AprobacionesPage />} />
@@ -269,7 +268,8 @@ const DashboardPrincipal: React.FC = () => {
         {/* Rutas Employee */}
         {rolUsuario === UserRole.EMPLOYEE && (
           <>
-            <Route path="/empleado" element={<DashboardEmployee />} />
+            <Route path="/empleado/dashboard" element={<DashboardEmployee />} />
+            <Route path="/empleado" element={<Navigate to="/empleado/dashboard" replace />} />
             <Route path="/empleado/asistencia" element={<MiAsistenciaPage />} />
             <Route path="/empleado/solicitudes" element={<MisSolicitudesPage />} />
             <Route path="/empleado/tareas" element={<MisTareasPage />} />
@@ -282,13 +282,12 @@ const DashboardPrincipal: React.FC = () => {
         {/* Rutas Auditor */}
         {rolUsuario === UserRole.AUDITOR && (
           <>
-            <Route path="/auditor" element={<DashboardAuditor />} />
+            <Route path="/auditor/dashboard" element={<DashboardAuditor />} />
+            <Route path="/auditor" element={<Navigate to="/auditor/dashboard" replace />} />
             <Route path="/auditor/logs" element={<LogsPage />} />
             <Route path="/auditor/reportes" element={<ReportesSistemaPage />} />
             <Route path="/auditor/documentos" element={<DocumentosAuditor />} />
             <Route path="/auditor/kpis" element={<KPIsInstitucionalesPage />} />
-            <Route path="/auditor/metricas" element={<MetricasProcesosPage />} />
-            <Route path="/auditor/alertas" element={<AlertasAuditoriaPage />} />
             <Route path="/auditor/informes" element={<InformesAuditoriaPage />} />
           </>
         )}

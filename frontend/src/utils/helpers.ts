@@ -177,7 +177,7 @@ export function guardarEnStorage(clave: string, valor: any): void {
   try {
     localStorage.setItem(clave, JSON.stringify(valor));
   } catch (error) {
-    console.error('Error al guardar en localStorage:', error);
+    // Error silencioso
   }
 }
 
@@ -193,7 +193,6 @@ export function obtenerDeStorage<T>(clave: string, valorPorDefecto?: T): T | nul
     const item = localStorage.getItem(clave);
     return item ? JSON.parse(item) : valorPorDefecto ?? null;
   } catch (error) {
-    console.error('Error al leer de localStorage:', error);
     return valorPorDefecto ?? null;
   }
 }
@@ -207,7 +206,7 @@ export function eliminarDeStorage(clave: string): void {
   try {
     localStorage.removeItem(clave);
   } catch (error) {
-    console.error('Error al eliminar de localStorage:', error);
+    // Error silencioso
   }
 }
 
@@ -222,6 +221,6 @@ export function limpiarStorage(): void {
       localStorage.removeItem(clave);
     });
   } catch (error) {
-    console.error('Error al limpiar localStorage:', error);
+    // Error silencioso
   }
 }

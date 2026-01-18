@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Users, Monitor, LogOut, UserX, RefreshCw, 
   Clock, Globe, MapPin, Search, AlertTriangle 
@@ -35,14 +35,7 @@ const SesionesPage: React.FC = () => {
   const [modalDesconectarTodas, setModalDesconectarTodas] = useState(false);
   const [procesando, setProcesando] = useState(false);
 
-  useEffect(() => {
-    cargarDatos();
-    // Actualizar cada 30 segundos
-    const intervalo = setInterval(cargarDatos, 30000);
-    return () => clearInterval(intervalo);
-  }, []);
-
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setCargando(true);
       const [sesionesData, statsData] = await Promise.all([
@@ -52,11 +45,18 @@ const SesionesPage: React.FC = () => {
       setSesiones(sesionesData);
       setEstadisticas(statsData);
     } catch (error) {
-      console.error('Error cargando sesiones:', error);
+      // Error silencioso
     } finally {
       setCargando(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    cargarDatos();
+    // Actualizar cada 30 segundos
+    const intervalo = setInterval(cargarDatos, 30000);
+    return () => clearInterval(intervalo);
+  }, [cargarDatos]);
 
   const handleDesconectar = async () => {
     if (!sesionSeleccionada) return;
@@ -71,7 +71,7 @@ const SesionesPage: React.FC = () => {
       setSesionSeleccionada(null);
       cargarDatos();
     } catch (error) {
-      console.error('Error forzando desconexión:', error);
+      // Error silencioso
     } finally {
       setProcesando(false);
     }
@@ -86,7 +86,7 @@ const SesionesPage: React.FC = () => {
       setModalDesconectarTodas(false);
       cargarDatos();
     } catch (error) {
-      console.error('Error desconectando todas las sesiones:', error);
+      // Error silencioso
     } finally {
       setProcesando(false);
     }

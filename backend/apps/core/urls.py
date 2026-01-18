@@ -46,7 +46,8 @@ router.register(r'sesiones', SesionActivaViewSet, basename='sesion')
 router.register(r'sessions', SesionActivaViewSet, basename='session')
 router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
 router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
-router.register(r'auditoria', AuditoriaViewSet, basename='auditoria')
+
+router.register(r'auditoria', LogAuditoriaViewSet, basename='auditoria') 
 router.register(r'logs', LogAuditoriaViewSet, basename='log')
 
 # Auditoría de procesos y KPIs

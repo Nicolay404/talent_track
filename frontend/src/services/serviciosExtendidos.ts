@@ -482,6 +482,11 @@ export const servicioMetricas = {
 
 // ==================== SERVICIOS DE REPORTES ====================
 export const servicioReportes = {
+  obtenerGlobales: async (): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/reportes/globales/');
+    return respuesta.data;
+  },
+
   reporteUsoSistema: async (dias?: number): Promise<any> => {
     const params = dias ? { dias } : {};
     const respuesta = await apiClient.get('/api/core/reportes/uso_sistema/', { params });
@@ -520,9 +525,14 @@ export const servicioAuditoria = {
     return respuesta.data.results || respuesta.data;
   },
 
-  obtenerResumen: async (dias?: number): Promise<any> => {
-    const params = dias ? { dias } : {};
-    const respuesta = await apiClient.get('/api/core/auditoria/resumen/', { params });
+  obtenerResumen: async (filtros?: {
+    dias?: number;
+    search?: string;
+    entidad?: string;
+    fecha_inicio?: string;
+    fecha_fin?: string;
+  }): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/auditoria/resumen/', { params: filtros });
     return respuesta.data;
   },
 
@@ -905,12 +915,12 @@ export const servicioInformesAuditoria = {
   generar: async (datos: {
     tipo: string;
     titulo: string;
-    periodo_inicio: string;
-    periodo_fin: string;
+    fecha_inicio: string;
+    fecha_fin: string;
     resumen_ejecutivo?: string;
     conclusiones?: string;
-    incluir_kpis?: number[];
-    incluir_procesos?: string[];
+    kpis_incluidos?: string[];
+    procesos_incluidos?: string[];
   }): Promise<any> => {
     const respuesta = await apiClient.post('/api/core/informes-auditoria/generar/', datos);
     return respuesta.data;

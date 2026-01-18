@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { User, Mail, Phone, MapPin, Save, Camera, Loader2 } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -26,15 +26,10 @@ const PerfilPage: React.FC = () => {
     avatar: '' as string | null // Url de la imagen
   });
 
-  useEffect(() => {
-    cargarPerfil();
-  }, []);
-
-  const cargarPerfil = async () => {
+  const cargarPerfil = useCallback(async () => {
     try {
       establecerCargando(true);
       const datos = await serviciosAPI.usuarios.obtenerUsuarioActual();
-      console.log('👤 Perfil cargado:', datos);
 
       setForm({
         id: datos.id,
@@ -49,11 +44,15 @@ const PerfilPage: React.FC = () => {
       });
 
     } catch (error) {
-      console.error('Error cargando perfil:', error);
+      // Error silencioso para confiabilidad
     } finally {
       establecerCargando(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    cargarPerfil();
+  }, [cargarPerfil]);
 
   // --- LÓGICA DE FOTO DE PERFIL ---
   const alHacerClicEnFoto = () => {
@@ -66,7 +65,6 @@ const PerfilPage: React.FC = () => {
 
     try {
       establecerSubiendoFoto(true);
-      console.log('📸 Subiendo foto...', archivo.name);
       
       // Llamamos al servicio de subir avatar
       const usuarioActualizado = await serviciosAPI.usuarios.subirAvatar(archivo);
@@ -76,7 +74,6 @@ const PerfilPage: React.FC = () => {
       alert('¡Foto de perfil actualizada!');
 
     } catch (error) {
-      console.error('Error subiendo foto:', error);
       alert('Error al subir la imagen. Intenta con una más pequeña (Max 2MB).');
     } finally {
       establecerSubiendoFoto(false);
@@ -100,7 +97,6 @@ const PerfilPage: React.FC = () => {
       alert('¡Información actualizada correctamente!');
 
     } catch (error: any) {
-      console.error('Error guardando:', error);
       alert('Error al guardar los cambios.');
     } finally {
       establecerGuardando(false);

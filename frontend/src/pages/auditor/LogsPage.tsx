@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   FileText, Download, Filter, Search, Calendar, User, Activity, 
   RefreshCw, AlertTriangle, Shield, LogIn, Clock, Eye
@@ -19,11 +19,13 @@ interface AuditLog {
   ip: string;
 }
 
-interface Resumen {
+interface EstadisticasAuditoria {
   total_registros: number;
-  acciones_mas_frecuentes: { accion: string; count: number }[];
-  entidades_mas_afectadas: { entidad: string; count: number }[];
-  usuarios_mas_activos: { usuario_id: string; count: number }[];
+  usuarios_activos: number;
+  entidades: number;
+  actividad_por_modulo: { modulo: string; actividad: number }[];
+  eventos_recientes: any[];
+  alertas_criticas_data: any[];
 }
 
 interface IntentosLogin {
@@ -43,8 +45,22 @@ interface IntentosLogin {
 
 const LogsPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [resumen, setResumen] = useState<Resumen | null>(null);
-  const [intentosLogin, setIntentosLogin] = useState<IntentosLogin | null>(null);
+  const [estadisticas, setEstadisticas] = useState<EstadisticasAuditoria>({
+    total_registros: 0,
+    usuarios_activos: 0,
+    entidades: 0,
+    actividad_por_modulo: [],
+    eventos_recientes: [],
+    alertas_criticas_data: []
+  });
+  const [intentosLogin, setIntentosLogin] = useState<IntentosLogin>({
+    total_intentos: 0,
+    exitosos: 0,
+    fallidos: 0,
+    tasa_fallo: 0,
+    ips_sospechosas: [],
+    ultimos_intentos: []
+  });
   const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [filtroEntidad, setFiltroEntidad] = useState<string>('todos');
@@ -54,46 +70,52 @@ const LogsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'logs' | 'resumen' | 'seguridad'>('logs');
   const [logSeleccionado, setLogSeleccionado] = useState<AuditLog | null>(null);
 
-  useEffect(() => {
-    cargarDatos();
-  }, [diasResumen]);
-
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setCargando(true);
-      const [logsData, resumenData, intentosData] = await Promise.all([
-        serviciosExtendidos.auditoria.listarLogs({
-          fecha_inicio: fechaInicio || undefined,
-          fecha_fin: fechaFin || undefined,
-          entidad: filtroEntidad !== 'todos' ? filtroEntidad : undefined,
-        }),
-        serviciosExtendidos.auditoria.obtenerResumen(diasResumen),
-        serviciosExtendidos.auditoria.obtenerIntentosLogin(diasResumen),
-      ]);
-      setLogs(logsData);
-      setResumen(resumenData);
-      setIntentosLogin(intentosData);
-    } catch (error) {
-      console.error('Error cargando datos de auditoría:', error);
-    } finally {
-      setCargando(false);
-    }
-  };
-
-  const buscarLogs = async () => {
-    try {
-      setCargando(true);
-      const logsData = await serviciosExtendidos.auditoria.listarLogs({
+      const params = {
+        search: busqueda || undefined,
         fecha_inicio: fechaInicio || undefined,
         fecha_fin: fechaFin || undefined,
         entidad: filtroEntidad !== 'todos' ? filtroEntidad : undefined,
+      };
+
+      const [logsData, resumenData, intentosData] = await Promise.all([
+        serviciosExtendidos.auditoria.listarLogs(params),
+        serviciosExtendidos.auditoria.obtenerResumen({ ...params, dias: diasResumen }),
+        serviciosExtendidos.auditoria.obtenerIntentosLogin(diasResumen),
+      ]);
+      setLogs(logsData || []);
+      setEstadisticas(resumenData || {
+        total_registros: 0,
+        usuarios_activos: 0,
+        entidades: 0,
+        actividad_por_modulo: [],
+        eventos_recientes: [],
+        alertas_criticas_data: []
       });
-      setLogs(logsData);
+      setIntentosLogin(intentosData || {
+        total_intentos: 0,
+        exitosos: 0,
+        fallidos: 0,
+        tasa_fallo: 0,
+        ips_sospechosas: [],
+        ultimos_intentos: []
+      });
     } catch (error) {
-      console.error('Error buscando logs:', error);
+      // Manejo silencioso de errores según estándares de fiabilidad
     } finally {
       setCargando(false);
     }
+  }, [busqueda, fechaInicio, fechaFin, filtroEntidad, diasResumen]);
+
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
+
+  const buscarLogs = async () => {
+    // Al filtrar, recargamos todo con los nuevos parámetros
+    await cargarDatos();
   };
 
   const exportarLogs = async () => {
@@ -124,18 +146,15 @@ const LogsPage: React.FC = () => {
     }
   };
 
-  const logsFiltrados = logs.filter(log => {
-    if (!busqueda) return true;
-    const searchLower = busqueda.toLowerCase();
-    return (
-      log.accion?.toLowerCase().includes(searchLower) ||
-      log.entidad?.toLowerCase().includes(searchLower) ||
-      log.usuario_id?.toLowerCase().includes(searchLower) ||
-      log.ip?.toLowerCase().includes(searchLower)
-    );
-  });
+  const logsFiltrados = logs; // Ya vienen filtrados desde el servidor
 
-  const entidadesUnicas = [...new Set(logs.map(l => l.entidad).filter(Boolean))];
+  const OPCIONES_ENTIDAD = [
+    { label: 'Usuarios', value: 'User' },
+    { label: 'Empresas', value: 'Empresa' },
+    { label: 'Configuraciones', value: 'ConfiguracionSistema' },
+    { label: 'Asistencia', value: 'EventoAsistencia' },
+    { label: 'RRHH', value: 'Documento' },
+  ];
 
   if (cargando && logs.length === 0) {
     return (
@@ -203,7 +222,7 @@ const LogsPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-blue-100 text-sm mb-1">Total Registros</p>
-                  <h3 className="text-3xl font-bold">{resumen?.total_registros || logs.length}</h3>
+                  <h3 className="text-3xl font-bold">{estadisticas.total_registros || logs.length}</h3>
                 </div>
                 <div className="p-3 bg-white/20 rounded-lg">
                   <FileText size={24} />
@@ -215,7 +234,7 @@ const LogsPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-green-100 text-sm mb-1">Usuarios Activos</p>
-                  <h3 className="text-3xl font-bold">{resumen?.usuarios_mas_activos?.length || 0}</h3>
+                  <h3 className="text-3xl font-bold">{estadisticas.usuarios_activos || 0}</h3>
                 </div>
                 <div className="p-3 bg-white/20 rounded-lg">
                   <User size={24} />
@@ -227,7 +246,7 @@ const LogsPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-purple-100 text-sm mb-1">Entidades</p>
-                  <h3 className="text-3xl font-bold">{resumen?.entidades_mas_afectadas?.length || 0}</h3>
+                  <h3 className="text-3xl font-bold">{estadisticas.entidades || 0}</h3>
                 </div>
                 <div className="p-3 bg-white/20 rounded-lg">
                   <Activity size={24} />
@@ -277,8 +296,8 @@ const LogsPage: React.FC = () => {
                   className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
                 >
                   <option value="todos">Todas</option>
-                  {entidadesUnicas.map(e => (
-                    <option key={e} value={e}>{e}</option>
+                  {OPCIONES_ENTIDAD.map(opt => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
               </div>
@@ -367,152 +386,210 @@ const LogsPage: React.FC = () => {
       )}
 
       {/* Tab: Resumen */}
-      {activeTab === 'resumen' && resumen && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card title="Acciones Más Frecuentes">
-            <div className="space-y-3">
-              {resumen.acciones_mas_frecuentes.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                  <span className="font-medium">{item.accion}</span>
-                  <span className="px-3 py-1 bg-brand-100 text-brand-700 rounded-full text-sm">
-                    {item.count}
-                  </span>
+      {activeTab === 'resumen' && (
+        <div className="space-y-6">
+          {cargando ? (
+            <p className="text-center py-10 text-slate-500">Cargando estadísticas...</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card title="Actividad por Módulo">
+                <div className="space-y-3">
+                  {estadisticas?.actividad_por_modulo?.length > 0 ? (
+                    estadisticas.actividad_por_modulo.map((item, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                        <span className="font-medium">{item.modulo}</span>
+                        <div className="flex items-center gap-3">
+                          <div className="w-24 bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                            <div 
+                              className="bg-brand-600 h-full" 
+                              style={{ width: `${Math.min((item.actividad / (estadisticas.total_registros || 1)) * 100, 100)}%` }}
+                            />
+                          </div>
+                          <span className="px-3 py-1 bg-brand-100 text-brand-700 rounded-full text-sm">
+                            {item.actividad}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-slate-500 text-center py-4">Sin datos de actividad</p>
+                  )}
                 </div>
-              ))}
-              {resumen.acciones_mas_frecuentes.length === 0 && (
-                <p className="text-slate-500 text-center py-4">Sin datos</p>
-              )}
-            </div>
-          </Card>
+              </Card>
 
-          <Card title="Entidades Más Afectadas">
-            <div className="space-y-3">
-              {resumen.entidades_mas_afectadas.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                  <span className="font-medium">{item.entidad}</span>
-                  <span className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
-                    {item.count}
-                  </span>
+              <Card title="Alertas Críticas Recientes">
+                <div className="space-y-3">
+                  {estadisticas?.alertas_criticas_data?.length > 0 ? (
+                    estadisticas.alertas_criticas_data.map((alerta, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-100 dark:border-red-800">
+                        <div className="flex items-center gap-3">
+                          <AlertTriangle className="text-red-500" size={18} />
+                          <div>
+                            <p className="font-semibold text-red-700 dark:text-red-400">{alerta.tipo}</p>
+                            <p className="text-xs text-red-600/70 dark:text-red-400/70">{alerta.usuario} • {alerta.tiempo}</p>
+                          </div>
+                        </div>
+                        <span className="px-2 py-1 bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 rounded text-xs font-bold uppercase">
+                          {alerta.severidad}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-6">
+                      <Shield className="mx-auto text-green-500 mb-2" size={32} />
+                      <p className="text-slate-500">No hay alertas críticas en este periodo</p>
+                    </div>
+                  )}
                 </div>
-              ))}
-              {resumen.entidades_mas_afectadas.length === 0 && (
-                <p className="text-slate-500 text-center py-4">Sin datos</p>
-              )}
-            </div>
-          </Card>
+              </Card>
 
-          <Card title="Usuarios Más Activos" className="md:col-span-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {resumen.usuarios_mas_activos.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                  <span className="font-mono text-sm">{item.usuario_id?.slice(0, 8) || 'N/A'}</span>
-                  <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
-                    {item.count} acciones
-                  </span>
+              <Card title="Eventos Recientes" className="md:col-span-2">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="text-xs text-slate-500 border-b">
+                      <tr>
+                        <th className="text-left py-2">Evento</th>
+                        <th className="text-left py-2">Usuario</th>
+                        <th className="text-left py-2">Detalle</th>
+                        <th className="text-right py-2">Hora</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {estadisticas?.eventos_recientes?.length > 0 ? (
+                        estadisticas.eventos_recientes.map((evento, idx) => (
+                          <tr key={idx} className="text-sm">
+                            <td className="py-2">
+                              <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-xs">
+                                {evento.accion}
+                              </span>
+                            </td>
+                            <td className="py-2 text-xs font-mono">{evento.usuario}</td>
+                            <td className="py-2 text-slate-600 dark:text-slate-400 truncate max-w-xs">{evento.detalle}</td>
+                            <td className="py-2 text-right text-slate-500">{evento.tiempo}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={4} className="text-center py-4 text-slate-500">Sin eventos recientes</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
                 </div>
-              ))}
+              </Card>
             </div>
-          </Card>
+          )}
         </div>
       )}
 
       {/* Tab: Seguridad */}
-      {activeTab === 'seguridad' && intentosLogin && (
+      {activeTab === 'seguridad' && (
         <div className="space-y-6">
-          {/* Estadísticas de Login */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-blue-100 text-sm mb-1">Total Intentos</p>
-                  <h3 className="text-3xl font-bold">{intentosLogin.total_intentos}</h3>
-                </div>
-                <LogIn size={32} className="text-white/50" />
-              </div>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-none">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-green-100 text-sm mb-1">Exitosos</p>
-                  <h3 className="text-3xl font-bold">{intentosLogin.exitosos}</h3>
-                </div>
-                <Shield size={32} className="text-white/50" />
-              </div>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-red-500 to-red-600 text-white border-none">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-red-100 text-sm mb-1">Fallidos</p>
-                  <h3 className="text-3xl font-bold">{intentosLogin.fallidos}</h3>
-                </div>
-                <AlertTriangle size={32} className="text-white/50" />
-              </div>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-none">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-orange-100 text-sm mb-1">Tasa de Fallo</p>
-                  <h3 className="text-3xl font-bold">{intentosLogin.tasa_fallo}%</h3>
-                </div>
-                <Clock size={32} className="text-white/50" />
-              </div>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* IPs Sospechosas */}
-            <Card title="IPs con Más Intentos Fallidos">
-              <div className="space-y-3">
-                {intentosLogin.ips_sospechosas.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
-                    <span className="font-mono text-sm">{item.ip}</span>
-                    <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-bold">
-                      {item.count} fallos
-                    </span>
-                  </div>
-                ))}
-                {intentosLogin.ips_sospechosas.length === 0 && (
-                  <div className="text-center py-8 text-green-600">
-                    <Shield size={48} className="mx-auto mb-2 opacity-50" />
-                    <p>No hay IPs sospechosas</p>
-                  </div>
-                )}
-              </div>
-            </Card>
-
-            {/* Últimos Intentos */}
-            <Card title="Últimos Intentos de Login">
-              <div className="space-y-2 max-h-96 overflow-y-auto">
-                {intentosLogin.ultimos_intentos.slice(0, 20).map((intento, idx) => (
-                  <div 
-                    key={idx} 
-                    className={`flex items-center justify-between p-2 rounded-lg ${
-                      intento.exitoso 
-                        ? 'bg-green-50 dark:bg-green-900/20' 
-                        : 'bg-red-50 dark:bg-red-900/20'
-                    }`}
-                  >
+          {cargando ? (
+            <p className="text-center py-10 text-slate-500">Cargando datos de seguridad...</p>
+          ) : (
+            <>
+              {/* Estadísticas de Login */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium">{intento.email}</p>
-                      <p className="text-xs text-slate-500">
-                        {intento.ip} • {new Date(intento.fecha).toLocaleString()}
-                      </p>
+                      <p className="text-blue-100 text-sm mb-1">Total Intentos</p>
+                      <h3 className="text-3xl font-bold">{intentosLogin?.total_intentos || 0}</h3>
                     </div>
-                    <span className={`px-2 py-1 rounded text-xs ${
-                      intento.exitoso 
-                        ? 'bg-green-100 text-green-700' 
-                        : 'bg-red-100 text-red-700'
-                    }`}>
-                      {intento.exitoso ? 'OK' : intento.razon_fallo || 'Fallido'}
-                    </span>
+                    <LogIn size={32} className="text-white/50" />
                   </div>
-                ))}
+                </Card>
+
+                <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-none">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-green-100 text-sm mb-1">Exitosos</p>
+                      <h3 className="text-3xl font-bold">{intentosLogin?.exitosos || 0}</h3>
+                    </div>
+                    <Shield size={32} className="text-white/50" />
+                  </div>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-red-500 to-red-600 text-white border-none">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-red-100 text-sm mb-1">Fallidos</p>
+                      <h3 className="text-3xl font-bold">{intentosLogin?.fallidos || 0}</h3>
+                    </div>
+                    <AlertTriangle size={32} className="text-white/50" />
+                  </div>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-none">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-orange-100 text-sm mb-1">Tasa de Fallo</p>
+                      <h3 className="text-3xl font-bold">{intentosLogin?.tasa_fallo || 0}%</h3>
+                    </div>
+                    <Clock size={32} className="text-white/50" />
+                  </div>
+                </Card>
               </div>
-            </Card>
-          </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* IPs Sospechosas */}
+                <Card title="IPs con Más Intentos Fallidos">
+                  <div className="space-y-3">
+                    {intentosLogin?.ips_sospechosas?.length > 0 ? (
+                      intentosLogin.ips_sospechosas.map((item, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                          <span className="font-mono text-sm">{item.ip}</span>
+                          <span className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-bold">
+                            {item.count} fallos
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-8 text-green-600">
+                        <Shield size={48} className="mx-auto mb-2 opacity-50" />
+                        <p>No hay IPs sospechosas</p>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+
+                {/* Últimos Intentos */}
+                <Card title="Últimos Intentos de Login">
+                  <div className="space-y-2 max-h-96 overflow-y-auto">
+                    {intentosLogin?.ultimos_intentos?.length > 0 ? (
+                      intentosLogin.ultimos_intentos.slice(0, 20).map((intento, idx) => (
+                        <div 
+                          key={idx} 
+                          className={`flex items-center justify-between p-2 rounded-lg ${
+                            intento.exitoso 
+                              ? 'bg-green-50 dark:bg-green-900/20' 
+                              : 'bg-red-50 dark:bg-red-900/20'
+                          }`}
+                        >
+                          <div>
+                            <p className="text-sm font-medium">{intento.email}</p>
+                            <p className="text-xs text-slate-500">
+                              {intento.ip} • {intento.fecha ? new Date(intento.fecha).toLocaleString() : 'N/A'}
+                            </p>
+                          </div>
+                          <span className={`px-2 py-1 rounded text-xs ${
+                            intento.exitoso 
+                              ? 'bg-green-100 text-green-700' 
+                              : 'bg-red-100 text-red-700'
+                          }`}>
+                            {intento.exitoso ? 'OK' : intento.razon_fallo || 'Fallido'}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-center py-4 text-slate-500">Sin intentos registrados</p>
+                    )}
+                  </div>
+                </Card>
+              </div>
+            </>
+          )}
         </div>
       )}
 

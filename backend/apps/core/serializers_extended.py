@@ -424,10 +424,10 @@ class GenerarInformeSerializer(serializers.Serializer):
     """Serializer para generar un informe de auditoría."""
     tipo = serializers.ChoiceField(choices=InformeAuditoria.TIPO_CHOICES)
     titulo = serializers.CharField(max_length=200)
-    periodo_inicio = serializers.DateField()
-    periodo_fin = serializers.DateField()
-    incluir_kpis = serializers.ListField(child=serializers.UUIDField(), required=False)
-    incluir_procesos = serializers.ListField(child=serializers.CharField(), required=False)
+    fecha_inicio = serializers.DateField()
+    fecha_fin = serializers.DateField()
+    kpis_incluidos = serializers.ListField(child=serializers.UUIDField(), required=False)
+    procesos_incluidos = serializers.ListField(child=serializers.CharField(), required=False)
     resumen_ejecutivo = serializers.CharField(required=False)
     conclusiones = serializers.CharField(required=False)
 

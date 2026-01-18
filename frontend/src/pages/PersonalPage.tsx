@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Users, Shield, Edit2, Trash2 } from 'lucide-react';
 
 // ----------------------------------------------------------------------
@@ -41,56 +41,51 @@ const PersonalPage: React.FC = () => {
   const [usuarioSeleccionado, establecerUsuarioSeleccionado] = useState<User | null>(null);
   const [modoEdicion, establecerModoEdicion] = useState(false);
 
-  useEffect(() => {
-    cargarDatos();
-  }, []);
-
-  const cargarDatos = async () => {
-    await Promise.all([cargarUsuarios(), cargarEmpresas(), cargarRoles()]);
-  };
-
-  // ✅ FUNCIÓN DE CARGA ROBUSTA (Debug incluido)
-  const cargarUsuarios = async () => {
+  const cargarUsuarios = useCallback(async () => {
     try {
       establecerCargando(true);
       establecerError('');
       
-      console.log('🔄 Iniciando carga de usuarios...');
       const datos = await serviciosAPI.usuarios.listarUsuarios();
-      console.log('📦 Datos recibidos del servicio:', datos);
       
       // Aseguramos que sea un array
       const listaLimpia = Array.isArray(datos) ? datos : [];
       
       establecerUsuarios(listaLimpia);
-      console.log('✅ Usuarios establecidos en estado:', listaLimpia.length);
 
     } catch (error: any) {
-      console.error('❌ Error cargando usuarios:', error);
       establecerError('No se pudieron cargar los usuarios.');
       establecerUsuarios([]);
     } finally {
       establecerCargando(false);
     }
-  };
+  }, []);
 
-  const cargarEmpresas = async () => {
+  const cargarEmpresas = useCallback(async () => {
     try {
       const datos = await serviciosAPI.empresas.listarEmpresas();
       establecerEmpresas(Array.isArray(datos) ? datos : []);
     } catch (error) {
-      console.error(error);
+      // Error silencioso
     }
-  };
+  }, []);
 
-  const cargarRoles = async () => {
+  const cargarRoles = useCallback(async () => {
     try {
       const datos = await serviciosAPI.usuarios.listarRoles();
       setListaRoles(Array.isArray(datos) ? datos : []);
     } catch (error) {
-      console.error(error);
+      // Error silencioso
     }
-  };
+  }, []);
+
+  const cargarDatos = useCallback(async () => {
+    await Promise.all([cargarUsuarios(), cargarEmpresas(), cargarRoles()]);
+  }, [cargarUsuarios, cargarEmpresas, cargarRoles]);
+
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
 
   // --- LÓGICA DE FORMULARIO ---
   const abrirFormularioCrear = () => {

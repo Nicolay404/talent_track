@@ -15,7 +15,6 @@ const extractArrayFromResponse = <T,>(data: any): T[] => {
   if (data?.results && Array.isArray(data.results)) {
     return data.results;
   }
-  console.warn('[WARNING] extractArrayFromResponse: Estructura inesperada', data);
   return [];
 };
 
@@ -30,13 +29,6 @@ export const servicioUsuarios = {
     const params = empresaId ? { empresa_id: empresaId } : {};
     const respuesta = await apiClient.get('/api/users/users/', { params });
     
-    console.log('[DEBUG - listarUsuarios] Respuesta obtenida:', {
-      tieneResults: respuesta.data?.results !== undefined,
-      totalResults: respuesta.data?.results?.length,
-      countField: respuesta.data?.count,
-      esArray: Array.isArray(respuesta.data),
-    });
-
     return extractArrayFromResponse<User>(respuesta.data);
   },
 
@@ -312,13 +304,19 @@ export const servicioDashboard = {
 // ==================== SERVICIOS DE AUDITORÍA ====================
 export const servicioAuditoria = {
   obtenerLogs: async (filtros?: {
-    usuarioId?: string;
+    usuario_id?: string;
     accion?: string;
+    entidad?: string;
     fechaInicio?: string;
     fechaFin?: string;
   }): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/auditoria/', { params: filtros });
+    const respuesta = await apiClient.get('/api/core/auditoria/', { params: filtros });
     return extractArrayFromResponse(respuesta.data);
+  },
+
+  obtenerResumen: async (filtros?: any): Promise<any> => {
+    const respuesta = await apiClient.get('/api/core/auditoria/resumen/', { params: filtros });
+    return respuesta.data;
   },
 };
 

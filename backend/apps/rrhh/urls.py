@@ -21,24 +21,24 @@ from .views_extended import (
 )
 
 router = DefaultRouter()
-router.register('empleados', EmpleadoViewSet, basename='empleado')
+# router.register('empleados', EmpleadoViewSet, basename='empleado')
 router.register('asistencia', RegistroAsistenciaViewSet, basename='asistencia')
 router.register('solicitudes', SolicitudPermisoViewSet, basename='solicitud')
 router.register('tareas', TareaViewSet, basename='tarea')
-router.register('documentos', DocumentoViewSet, basename='documento')
+# router.register('documentos', DocumentoViewSet, basename='documento')
 
 # Catálogos y parametrización
-router.register('tipos-ausencia', TipoAusenciaViewSet, basename='tipo-ausencia')
-router.register('calendarios', CalendarioLaboralViewSet, basename='calendario')
-router.register('feriados', FeriadoInstitucionalViewSet, basename='feriado')
+# router.register('tipos-ausencia', TipoAusenciaViewSet, basename='tipo-ausencia')
+# router.register('calendarios', CalendarioLaboralViewSet, basename='calendario')
+# router.register('feriados', FeriadoInstitucionalViewSet, basename='feriado')
 
 # KPIs
 router.register('definiciones-kpi', DefinicionKPIViewSet, basename='definicion-kpi')
 router.register('kpis-empleado', KPIEmpleadoViewSet, basename='kpi-empleado')
 
 # Contratos
-router.register('plantillas-contrato', PlantillaContratoViewSet, basename='plantilla-contrato')
-router.register('contratos', ContratoViewSet, basename='contrato')
+# router.register('plantillas-contrato', PlantillaContratoViewSet, basename='plantilla-contrato')
+# router.register('contratos', ContratoViewSet, basename='contrato')
 
 # Configuración de fichaje
 router.register('config-fichaje', ValidacionFichajeViewSet, basename='config-fichaje')
