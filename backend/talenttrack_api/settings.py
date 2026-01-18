@@ -12,9 +12,11 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+
 import logging
 from pathlib import Path
 from dotenv import load_dotenv, dotenv_values
+from django.core.management.utils import get_random_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -49,17 +51,18 @@ def env_get(key: str, default: str | None = None) -> str | None:
     return default
 
 
-# [SEGURIDAD - Semana 7] Secret key desde variable de entorno
-# En desarrollo usa una por defecto, en producción DEBE estar en .env
-# Intenta obtener la clave del entorno
+# [SEGURIDAD] Secret key gestionada dinámicamente
+# Intenta obtener la clave del entorno (Producción)
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 
-# Si no existe (ej: en producción se olvidó configurar), DETIENE el servidor para evitar riesgos.
+# Si no existe en el entorno...
 if not SECRET_KEY:
-    if os.environ.get('DEBUG') == 'True':
-         # Solo si es DEBUG explícito, podemos usar una clave temporal (pero mejor ni ponerla aquí)
-         SECRET_KEY = 'clave-temporal-insegura-solo-para-tests-locales'
+    if str(os.environ.get('DEBUG')) == 'True':
+        # EN DESARROLLO: Generamos una aleatoria en memoria cada vez que inicia.
+        # Esto satisface a SonarQube porque NO hay un string hardcoded en el archivo.
+        SECRET_KEY = get_random_secret_key()
     else:
+        # EN PRODUCCIÓN: Es obligatorio tenerla configurada.
         raise ValueError("FATAL: La variable DJANGO_SECRET_KEY no está configurada.")
 
 # [SEGURIDAD - Semana 7] Debug controlado por entorno
