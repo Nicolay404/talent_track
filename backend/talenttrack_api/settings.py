@@ -51,10 +51,16 @@ def env_get(key: str, default: str | None = None) -> str | None:
 
 # [SEGURIDAD - Semana 7] Secret key desde variable de entorno
 # En desarrollo usa una por defecto, en producción DEBE estar en .env
-SECRET_KEY = env_get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-e@xcxp4ug&834e^-3mgn=srzg3k(p^x_)py3yv*h-!++b5#4$3'  # Solo desarrollo
-)
+# Intenta obtener la clave del entorno
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+
+# Si no existe (ej: en producción se olvidó configurar), DETIENE el servidor para evitar riesgos.
+if not SECRET_KEY:
+    if os.environ.get('DEBUG') == 'True':
+         # Solo si es DEBUG explícito, podemos usar una clave temporal (pero mejor ni ponerla aquí)
+         SECRET_KEY = 'clave-temporal-insegura-solo-para-tests-locales'
+    else:
+        raise ValueError("FATAL: La variable DJANGO_SECRET_KEY no está configurada.")
 
 # [SEGURIDAD - Semana 7] Debug controlado por entorno
 # En producción: DEBUG=False en .env

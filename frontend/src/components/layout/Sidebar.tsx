@@ -19,10 +19,8 @@ import {
   BookOpen,
   AlertTriangle,
   Monitor,
-  Zap,
   Target,
   FileSignature,
-  Menu,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';

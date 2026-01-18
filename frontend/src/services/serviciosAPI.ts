@@ -15,7 +15,6 @@ const extractArrayFromResponse = <T,>(data: any): T[] => {
   if (data?.results && Array.isArray(data.results)) {
     return data.results;
   }
-  console.warn('[WARNING] extractArrayFromResponse: Estructura inesperada', data);
   return [];
 };
 
@@ -30,13 +29,6 @@ export const servicioUsuarios = {
     const params = empresaId ? { empresa_id: empresaId } : {};
     const respuesta = await apiClient.get('/api/users/users/', { params });
     
-    console.log('[DEBUG - listarUsuarios] Respuesta obtenida:', {
-      tieneResults: respuesta.data?.results !== undefined,
-      totalResults: respuesta.data?.results?.length,
-      countField: respuesta.data?.count,
-      esArray: Array.isArray(respuesta.data),
-    });
-
     return extractArrayFromResponse<User>(respuesta.data);
   },
 

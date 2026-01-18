@@ -27,7 +27,6 @@ const AjustesPage: React.FC = () => {
 
   const handleGuardarAjustes = () => {
     alert('Ajustes guardados exitosamente');
-    console.log('Nuevos ajustes:', ajustes);
   };
 
   const handleCambiarPassword = () => {
@@ -73,7 +72,6 @@ const AjustesPage: React.FC = () => {
       actualizarUsuario(usuarioActualizado);
       alert('Foto de perfil actualizada exitosamente');
     } catch (error) {
-      console.error('Error al subir avatar:', error);
       alert('Error al subir la foto de perfil');
       setPrevisualizacionAvatar(null);
     } finally {
@@ -94,7 +92,6 @@ const AjustesPage: React.FC = () => {
       setPrevisualizacionAvatar(null);
       alert('Foto de perfil eliminada exitosamente');
     } catch (error) {
-      console.error('Error al eliminar avatar:', error);
       alert('Error al eliminar la foto de perfil');
     } finally {
       setCargandoAvatar(false);

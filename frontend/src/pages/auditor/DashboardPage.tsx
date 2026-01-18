@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { FileText, AlertTriangle, Shield, Activity, Eye, CheckCircle } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { useAuth } from '../../hooks/useAuth';
@@ -27,11 +27,7 @@ const DashboardAuditor: React.FC = () => {
   });
   const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    cargarDatos();
-  }, []);
-
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       const resumen = await serviciosAPI.auditoria.obtenerResumen().catch(err => {
         if (err.response?.status === 403) return { error: '403' };
@@ -67,7 +63,7 @@ const DashboardAuditor: React.FC = () => {
         });
       }
     } catch (error) {
-      console.error('Error al cargar datos del dashboard:', error);
+      // Usar un log silencioso o reportar a un servicio de monitoreo en prod
       setEstadisticas(prev => ({
         ...prev,
         total_logs: 'Error',
@@ -76,7 +72,11 @@ const DashboardAuditor: React.FC = () => {
     } finally {
       setCargando(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
 
   if (cargando) {
     return (

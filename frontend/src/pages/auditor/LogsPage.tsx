@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   FileText, Download, Filter, Search, Calendar, User, Activity, 
   RefreshCw, AlertTriangle, Shield, LogIn, Clock, Eye
@@ -70,11 +70,7 @@ const LogsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'logs' | 'resumen' | 'seguridad'>('logs');
   const [logSeleccionado, setLogSeleccionado] = useState<AuditLog | null>(null);
 
-  useEffect(() => {
-    cargarDatos();
-  }, [diasResumen]);
-
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     try {
       setCargando(true);
       const params = {
@@ -107,11 +103,15 @@ const LogsPage: React.FC = () => {
         ultimos_intentos: []
       });
     } catch (error) {
-      console.error('Error cargando datos de auditoría:', error);
+      // Manejo silencioso de errores según estándares de fiabilidad
     } finally {
       setCargando(false);
     }
-  };
+  }, [busqueda, fechaInicio, fechaFin, filtroEntidad, diasResumen]);
+
+  useEffect(() => {
+    cargarDatos();
+  }, [cargarDatos]);
 
   const buscarLogs = async () => {
     // Al filtrar, recargamos todo con los nuevos parámetros

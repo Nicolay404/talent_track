@@ -134,15 +134,13 @@ export default function InformesAuditoriaPage() {
         conclusiones: formInforme.conclusiones.trim() || 'Sin conclusiones específicas registradas.',
       };
 
-      console.log('Enviando datos de informe:', datosParaEnviar);
       await servicioInformesAuditoria.generar(datosParaEnviar);
       
       setMostrarModalGenerar(false);
       cargarDatos();
     } catch (error: any) {
-      console.error('Error generando informe:', error);
       if (error.response?.data) {
-        console.log('Detalles del error (Backend):', error.response.data);
+        // Enviar a sistema de telemetría si es necesario
       }
     } finally {
       setProcesando(false);
