@@ -276,14 +276,22 @@ export interface ChartData {
 // Empleado
 export interface Employee {
   id: number;
-  user: string;
-  puesto: string;
-  sucursal: number;
+  nombres: string;
+  apellidos: string;
+  email: string;
+  telefono?: string;
+  direccion?: string;
+  fecha_nacimiento?: string;
   fecha_contratacion: string;
-  salario: number;
-  estado: 'ACTIVO' | 'INACTIVO' | 'BAJA';
-  creada_el: string;
-  actualizada_el: string;
+  salario?: number;
+  departamento_id: number;
+  puesto?: number;
+  puesto_data?: any;
+  estado: 'ACTIVO' | 'INACTIVO' | 'BAJA' | 'activo' | 'suspendido' | 'baja';
+  documento?: string;
+  codigo_empleado?: string;
+  empresa_id?: string;
+  creada_el?: string;
 }
 
 // Sucursal

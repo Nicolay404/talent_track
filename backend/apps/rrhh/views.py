@@ -39,11 +39,10 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
     para evitar el problema N+1.
     """
     # [PERFORMANCE] Optimización: traer usuario, empresa y puesto en la misma query
-    queryset = [] # Empleado.objects.select_related(
-    #    'usuario',
-    #    'empresa', 
-    #    'puesto'
-    # )
+    queryset = Empleado.objects.all().select_related(
+        'sucursal',
+        'puesto'
+    )
     serializer_class = EmpleadoSerializer
     permission_classes = [IsEmpresaOperativa]
     

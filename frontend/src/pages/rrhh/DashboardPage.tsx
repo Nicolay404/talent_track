@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Users, UserCheck, UserX, TrendingUp, Clock, Calendar, AlertCircle } from 'lucide-react';
 import Card from '../../components/ui/Card';
-import { serviciosAPI } from '../../services/serviciosAPI';
+import dashboardService, { RRHHDashboardStats } from '../../services/dashboard.service';
 
 const DashboardRRHH: React.FC = () => {
-  const [estadisticas, setEstadisticas] = useState<any>(null);
+  const [estadisticas, setEstadisticas] = useState<RRHHDashboardStats | null>(null);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
@@ -13,7 +13,7 @@ const DashboardRRHH: React.FC = () => {
 
   const cargarEstadisticas = async () => {
     try {
-      const datos = await serviciosAPI.dashboard.obtenerEstadisticas();
+      const datos = await dashboardService.getStats();
       setEstadisticas(datos);
     } catch (error) {
       console.error('Error al cargar estadísticas:', error);
@@ -42,8 +42,8 @@ const DashboardRRHH: React.FC = () => {
       cambio: '+12%',
     },
     {
-      titulo: 'Empleados Activos',
-      valor: estadisticas?.empleados_activos || 0,
+      titulo: 'Onboarding Activos',
+      valor: estadisticas?.onboarding_activos || 0,
       icono: UserCheck,
       color: 'from-green-500 to-green-600',
       cambio: '+5%',
@@ -56,11 +56,11 @@ const DashboardRRHH: React.FC = () => {
       cambio: '-3%',
     },
     {
-      titulo: 'Solicitudes Pendientes',
-      valor: estadisticas?.solicitudes_pendientes || 0,
+      titulo: 'Promedio Asistencia',
+      valor: `${estadisticas?.promedio_asistencia || 0}%`,
       icono: Clock,
       color: 'from-purple-500 to-purple-600',
-      cambio: '+8%',
+      cambio: '+2%',
     },
   ];
 

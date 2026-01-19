@@ -43,8 +43,7 @@ class Empleado(models.Model):
     creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
 
     class Meta:
-        abstract = True  # Usar hr.Empleado en su lugar
-        # db_table = 'empleado'
+        db_table = 'empleado_legacy'
         # indexes = [
         #     models.Index(fields=['empresa'], name='idx_empleado_empresa'),
         # ]

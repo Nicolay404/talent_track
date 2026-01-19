@@ -14,7 +14,7 @@ import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
-import { serviciosAPI } from '../../services/serviciosAPI';
+import solicitudesService from '../../services/solicitudes.service';
 import { LeaveRequest } from '../../types';
 
 const SolicitudesPage: React.FC = () => {
@@ -39,7 +39,7 @@ const SolicitudesPage: React.FC = () => {
   const cargarSolicitudes = async () => {
     try {
       establecerCargando(true);
-      const datos = await serviciosAPI.solicitudes.listarSolicitudes();
+      const datos = await solicitudesService.getAll();
       establecerSolicitudes(datos);
     } catch (error) {
       console.error('Error al cargar solicitudes:', error);
@@ -76,7 +76,7 @@ const SolicitudesPage: React.FC = () => {
 
   const aprobarSolicitud = async (id: string) => {
     try {
-      await serviciosAPI.solicitudes.aprobarSolicitud(id);
+      await solicitudesService.approve(id);
       establecerModalDetalle(false);
       cargarSolicitudes();
     } catch (error) {
@@ -87,7 +87,7 @@ const SolicitudesPage: React.FC = () => {
 
   const rechazarSolicitud = async (id: string, razon: string = 'Sin especificar') => {
     try {
-      await serviciosAPI.solicitudes.rechazarSolicitud(id, razon);
+      await solicitudesService.reject(id, razon);
       establecerModalDetalle(false);
       cargarSolicitudes();
     } catch (error) {

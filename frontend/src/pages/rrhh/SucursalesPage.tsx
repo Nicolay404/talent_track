@@ -4,7 +4,7 @@ import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
-import { serviciosAPI } from '../../services/serviciosAPI';
+import { branchService } from '../../services/branch.service';
 import { Sucursal } from '../../types';
 
 const SucursalesPage: React.FC = () => {
@@ -38,7 +38,7 @@ const SucursalesPage: React.FC = () => {
   const cargarSucursales = async () => {
     try {
       establecerCargando(true);
-      const datos = await serviciosAPI.sucursales.listarSucursales();
+      const datos = await branchService.getAll();
       establecerSucursales(datos);
     } catch (error) {
       console.error('Error al cargar sucursales:', error);
@@ -109,13 +109,13 @@ const SucursalesPage: React.FC = () => {
     try {
       const datosSucursal: any = {
         ...formulario,
-        sucursal_padre: formulario.sucursal_padre ? parseInt(formulario.sucursal_padre) : undefined,
+        sucursal_padre: formulario.sucursal_padre ? parseInt(formulario.sucursal_padre) : null,
       };
 
       if (modoEdicion && sucursalSeleccionada) {
-        await serviciosAPI.sucursales.actualizarSucursal(sucursalSeleccionada.id, datosSucursal);
+        await branchService.update(sucursalSeleccionada.id, datosSucursal);
       } else {
-        await serviciosAPI.sucursales.crearSucursal(datosSucursal);
+        await branchService.create(datosSucursal);
       }
 
       establecerModalAbierto(false);
@@ -130,7 +130,7 @@ const SucursalesPage: React.FC = () => {
     if (!sucursalSeleccionada) return;
 
     try {
-      await serviciosAPI.sucursales.eliminarSucursal(sucursalSeleccionada.id);
+      await branchService.delete(sucursalSeleccionada.id);
       establecerModalEliminar(false);
       cargarSucursales();
     } catch (error) {

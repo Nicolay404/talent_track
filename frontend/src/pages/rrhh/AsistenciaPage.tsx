@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, Users, TrendingUp, Download, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, Clock, Users, TrendingUp, Download, Filter, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { serviciosAPI } from '../../services/serviciosAPI';
+import attendanceService, { AttendanceStats } from '../../services/attendance.service';
 import { AttendanceRecord } from '../../types';
 
 const AsistenciaPage: React.FC = () => {
   const [registrosAsistencia, establecerRegistrosAsistencia] = useState<AttendanceRecord[]>([]);
+  const [stats, setStats] = useState<AttendanceStats | null>(null);
   const [cargando, establecerCargando] = useState(true);
   const [fechaSeleccionada, establecerFechaSeleccionada] = useState(new Date());
   const [vistaCalendario, establecerVistaCalendario] = useState<'dia' | 'semana' | 'mes'>('mes');
@@ -18,8 +19,12 @@ const AsistenciaPage: React.FC = () => {
   const cargarRegistrosAsistencia = async () => {
     try {
       establecerCargando(true);
-      const datos = await serviciosAPI.asistencia.listarRegistros();
+      const [datos, statsData] = await Promise.all([
+        attendanceService.getAll(),
+        attendanceService.getAdminStats()
+      ]);
       establecerRegistrosAsistencia(datos);
+      setStats(statsData);
     } catch (error) {
       console.error('Error al cargar registros de asistencia:', error);
     } finally {
@@ -146,8 +151,8 @@ const AsistenciaPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-blue-100 text-sm mb-1">Días Trabajados</p>
-              <h3 className="text-3xl font-bold">{estadisticas.totalDiasTrabajo}</h3>
+              <p className="text-blue-100 text-sm mb-1">Días Trabajados (Eventos)</p>
+              <h3 className="text-3xl font-bold">{stats?.total_eventos_mes || 0}</h3>
               <p className="text-blue-100 text-xs mt-1">Este mes</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -160,7 +165,7 @@ const AsistenciaPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-green-100 text-sm mb-1">Tiempo Promedio</p>
-              <h3 className="text-3xl font-bold">{estadisticas.tiempoPromedio}h</h3>
+              <h3 className="text-3xl font-bold">{stats?.promedio_horas || 0}h</h3>
               <p className="text-green-100 text-xs mt-1">Por día</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -173,7 +178,7 @@ const AsistenciaPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-purple-100 text-sm mb-1">Puntualidad</p>
-              <h3 className="text-3xl font-bold">{estadisticas.puntualidad}%</h3>
+              <h3 className="text-3xl font-bold">{stats?.puntualidad_pct || 0}%</h3>
               <p className="text-purple-100 text-xs mt-1">Este mes</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -186,7 +191,7 @@ const AsistenciaPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-orange-100 text-sm mb-1">Tardanzas</p>
-              <h3 className="text-3xl font-bold">{estadisticas.tardanzas}</h3>
+              <h3 className="text-3xl font-bold">{stats?.tardanzas?.length || 0}</h3>
               <p className="text-orange-100 text-xs mt-1">Este mes</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">

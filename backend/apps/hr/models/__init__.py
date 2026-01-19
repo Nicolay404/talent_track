@@ -1,4 +1,6 @@
 from .empleado import Empleado, EstadoEmpleado
+from .onboarding import OnboardingProceso, EstadoOnboarding
+from .desempeno import Evaluacion, EstadoEvaluacion
 from .contrato import Contrato, TipoContrato
 from .catalogo_contrato import CatalogoTipoContrato
 from .puesto import Puesto

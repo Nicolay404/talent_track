@@ -1,48 +1,43 @@
 import React, { useState, useEffect } from 'react';
-import { UserPlus, CheckCircle, Clock, FileText, Calendar, Users } from 'lucide-react';
+import { UserPlus, CheckCircle, Clock, FileText, Calendar, Users, Loader2 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { serviciosAPI } from '../../services/serviciosAPI';
+import onboardingService, { OnboardingProceso, OnboardingStats } from '../../services/onboarding.service';
 
 const OnboardingPage: React.FC = () => {
-  const [procesos, setProcesos] = useState<any[]>([]);
+  const [procesos, setProcesos] = useState<OnboardingProceso[]>([]);
+  const [stats, setStats] = useState<OnboardingStats | null>(null);
+  const [cargando, setCargando] = useState(true);
   const [mostrarModalNuevo, setMostrarModalNuevo] = useState(false);
 
   useEffect(() => {
-    // Simular procesos de onboarding
-    setProcesos([
-      {
-        id: 1,
-        empleado: 'Juan Pérez',
-        puesto: 'Desarrollador Frontend',
-        fecha_ingreso: '2025-01-20',
-        estado: 'en_progreso',
-        progreso: 60,
-        tareas_completadas: 6,
-        tareas_totales: 10,
-      },
-      {
-        id: 2,
-        empleado: 'María González',
-        puesto: 'Analista de Datos',
-        fecha_ingreso: '2025-01-15',
-        estado: 'en_progreso',
-        progreso: 85,
-        tareas_completadas: 17,
-        tareas_totales: 20,
-      },
-      {
-        id: 3,
-        empleado: 'Pedro Martínez',
-        puesto: 'Diseñador UX',
-        fecha_ingreso: '2025-01-10',
-        estado: 'completado',
-        progreso: 100,
-        tareas_completadas: 20,
-        tareas_totales: 20,
-      },
-    ]);
+    cargarDatos();
   }, []);
+
+  const cargarDatos = async () => {
+    try {
+      setCargando(true);
+      const [procesosData, statsData] = await Promise.all([
+        onboardingService.getAll(),
+        onboardingService.getStats()
+      ]);
+      setProcesos(procesosData);
+      setStats(statsData);
+    } catch (error) {
+      console.error('Error al cargar datos de onboarding:', error);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  if (cargando && procesos.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64">
+        <Loader2 className="animate-spin text-brand-600 mb-4" size={48} />
+        <p className="text-slate-500">Cargando procesos de onboarding...</p>
+      </div>
+    );
+  }
 
   const tareasOnboarding = [
     'Firma de contrato',
@@ -73,10 +68,10 @@ const OnboardingPage: React.FC = () => {
       {/* Estadísticas */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { titulo: 'En Progreso', valor: 2, icono: Clock, color: 'from-orange-500 to-orange-600' },
-          { titulo: 'Completados', valor: 1, icono: CheckCircle, color: 'from-green-500 to-green-600' },
-          { titulo: 'Este Mes', valor: 3, icono: Calendar, color: 'from-blue-500 to-blue-600' },
-          { titulo: 'Total Activos', valor: 3, icono: Users, color: 'from-purple-500 to-purple-600' },
+          { titulo: 'En Progreso', valor: stats?.en_progreso || 0, icono: Clock, color: 'from-orange-500 to-orange-600' },
+          { titulo: 'Completados', valor: stats?.completados || 0, icono: CheckCircle, color: 'from-green-500 to-green-600' },
+          { titulo: 'Pendientes', valor: stats?.pendiente || 0, icono: Calendar, color: 'from-blue-500 to-blue-600' },
+          { titulo: 'Total Activos', valor: stats?.total || 0, icono: Users, color: 'from-purple-500 to-purple-600' },
         ].map((stat, index) => {
           const Icono = stat.icono;
           return (
@@ -98,16 +93,27 @@ const OnboardingPage: React.FC = () => {
             <div key={proceso.id} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800 border-l-4 border-brand-500">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
-                  <h4 className="font-semibold text-slate-900 dark:text-white">{proceso.empleado}</h4>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">{proceso.puesto}</p>
+                  <div className="flex items-center gap-3 mb-1">
+                    {proceso.avatar_url ? (
+                        <img src={proceso.avatar_url} alt={proceso.nombre_empleado} className="w-10 h-10 rounded-full object-cover border-2 border-brand-200" />
+                    ) : (
+                        <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold">
+                            {proceso.nombre_empleado?.charAt(0)}
+                        </div>
+                    )}
+                    <div>
+                        <h4 className="font-semibold text-slate-900 dark:text-white">{proceso.nombre_empleado}</h4>
+                        <p className="text-sm text-slate-600 dark:text-slate-400">{proceso.puesto_empleado}</p>
+                    </div>
+                  </div>
                   <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 dark:text-slate-400">
                     <span className="flex items-center gap-1">
                       <Calendar size={12} />
-                      Ingreso: {new Date(proceso.fecha_ingreso).toLocaleDateString()}
+                      Ingreso: {new Date(proceso.fecha_inicio).toLocaleDateString()}
                     </span>
                     <span className="flex items-center gap-1">
                       <FileText size={12} />
-                      {proceso.tareas_completadas}/{proceso.tareas_totales} tareas
+                      {proceso.tareas_completadas}/{proceso.total_tareas} tareas
                     </span>
                   </div>
                 </div>

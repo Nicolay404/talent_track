@@ -4,46 +4,59 @@ import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
-import { serviciosAPI } from '../../services/serviciosAPI';
-import { User } from '../../types';
+import { employeeService } from '../../services/employee.service';
+import { branchService } from '../../services/branch.service';
+import { Employee, Sucursal } from '../../types';
 
 const EmpleadosPage: React.FC = () => {
-  const [empleados, establecerEmpleados] = useState<User[]>([]);
-  const [empleadosFiltrados, establecerEmpleadosFiltrados] = useState<User[]>([]);
+  const [empleados, establecerEmpleados] = useState<Employee[]>([]);
+  const [sucursales, establecerSucursales] = useState<Sucursal[]>([]);
+  const [empleadosFiltrados, establecerEmpleadosFiltrados] = useState<Employee[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
   const [filtroActivo, establecerFiltroActivo] = useState<'todos' | 'activos' | 'inactivos'>('activos');
   const [cargando, establecerCargando] = useState(true);
   const [modalAbierto, establecerModalAbierto] = useState(false);
   const [modalEliminar, establecerModalEliminar] = useState(false);
-  const [empleadoSeleccionado, establecerEmpleadoSeleccionado] = useState<User | null>(null);
+  const [empleadoSeleccionado, establecerEmpleadoSeleccionado] = useState<Employee | null>(null);
   const [modoEdicion, establecerModoEdicion] = useState(false);
 
   // Estados del formulario
   const [formulario, establecerFormulario] = useState({
-    username: '',
+    codigo_empleado: '',
+    documento: '',
     email: '',
-    first_name: '',
-    last_name: '',
+    nombres: '',
+    apellidos: '',
     telefono: '',
     direccion: '',
     fecha_nacimiento: '',
     fecha_contratacion: '',
     salario: '',
-    is_active: true,
+    departamento_id: '',
+    estado: 'ACTIVO' as 'ACTIVO' | 'INACTIVO' | 'BAJA',
   });
 
   useEffect(() => {
-    cargarEmpleados();
+    Promise.all([cargarEmpleados(), cargarSucursales()]);
   }, []);
 
   useEffect(() => {
     filtrarEmpleados();
   }, [empleados, busqueda, filtroActivo]);
 
+  const cargarSucursales = async () => {
+    try {
+      const datos = await branchService.getAll();
+      establecerSucursales(datos);
+    } catch (error) {
+      console.error('Error al cargar sucursales:', error);
+    }
+  };
+
   const cargarEmpleados = async () => {
     try {
       establecerCargando(true);
-      const datos = await serviciosAPI.usuarios.listarUsuarios();
+      const datos = await employeeService.getAll();
       establecerEmpleados(datos);
     } catch (error) {
       console.error('Error al cargar empleados:', error);
@@ -60,18 +73,18 @@ const EmpleadosPage: React.FC = () => {
       const terminoBusqueda = busqueda.toLowerCase();
       resultado = resultado.filter(
         (emp) =>
-          emp.username?.toLowerCase().includes(terminoBusqueda) ||
+          emp.codigo_empleado?.toLowerCase().includes(terminoBusqueda) ||
           emp.email?.toLowerCase().includes(terminoBusqueda) ||
-          emp.first_name?.toLowerCase().includes(terminoBusqueda) ||
-          emp.last_name?.toLowerCase().includes(terminoBusqueda)
+          emp.nombres?.toLowerCase().includes(terminoBusqueda) ||
+          emp.apellidos?.toLowerCase().includes(terminoBusqueda)
       );
     }
 
     // Filtrar por estado
     if (filtroActivo === 'activos') {
-      resultado = resultado.filter((emp) => emp.is_active);
+      resultado = resultado.filter((emp) => emp.estado === 'ACTIVO' || emp.estado === 'activo');
     } else if (filtroActivo === 'inactivos') {
-      resultado = resultado.filter((emp) => !emp.is_active);
+      resultado = resultado.filter((emp) => emp.estado !== 'ACTIVO' && emp.estado !== 'activo');
     }
 
     establecerEmpleadosFiltrados(resultado);
@@ -81,39 +94,43 @@ const EmpleadosPage: React.FC = () => {
     establecerModoEdicion(false);
     establecerEmpleadoSeleccionado(null);
     establecerFormulario({
-      username: '',
+      codigo_empleado: '',
+      documento: '',
       email: '',
-      first_name: '',
-      last_name: '',
+      nombres: '',
+      apellidos: '',
       telefono: '',
       direccion: '',
       fecha_nacimiento: '',
       fecha_contratacion: '',
       salario: '',
-      is_active: true,
+      departamento_id: '',
+      estado: 'ACTIVO',
     });
     establecerModalAbierto(true);
   };
 
-  const abrirModalEditar = (empleado: User) => {
+  const abrirModalEditar = (empleado: Employee) => {
     establecerModoEdicion(true);
     establecerEmpleadoSeleccionado(empleado);
     establecerFormulario({
-      username: empleado.username || '',
+      codigo_empleado: empleado.codigo_empleado || '',
+      documento: empleado.documento || '',
       email: empleado.email || '',
-      first_name: empleado.first_name || '',
-      last_name: empleado.last_name || '',
+      nombres: empleado.nombres || '',
+      apellidos: empleado.apellidos || '',
       telefono: empleado.telefono || '',
       direccion: empleado.direccion || '',
       fecha_nacimiento: empleado.fecha_nacimiento || '',
       fecha_contratacion: empleado.fecha_contratacion || '',
       salario: empleado.salario?.toString() || '',
-      is_active: empleado.is_active ?? true,
+      departamento_id: empleado.departamento_id?.toString() || '',
+      estado: (empleado.estado?.toUpperCase() || 'ACTIVO') as 'ACTIVO' | 'INACTIVO' | 'BAJA',
     });
     establecerModalAbierto(true);
   };
 
-  const abrirModalEliminar = (empleado: User) => {
+  const abrirModalEliminar = (empleado: Employee) => {
     establecerEmpleadoSeleccionado(empleado);
     establecerModalEliminar(true);
   };
@@ -126,20 +143,21 @@ const EmpleadosPage: React.FC = () => {
     try {
       const datosEmpleado: any = {
         ...formulario,
+        departamento_id: parseInt(formulario.departamento_id),
         salario: formulario.salario ? parseFloat(formulario.salario) : null,
       };
 
       if (modoEdicion && empleadoSeleccionado) {
-        await serviciosAPI.usuarios.actualizarUsuario(empleadoSeleccionado.id, datosEmpleado);
+        await employeeService.update(empleadoSeleccionado.id, datosEmpleado);
       } else {
-        await serviciosAPI.usuarios.crearUsuario(datosEmpleado);
+        await employeeService.create(datosEmpleado);
       }
 
       establecerModalAbierto(false);
       cargarEmpleados();
     } catch (error) {
       console.error('Error al guardar empleado:', error);
-      alert('Error al guardar el empleado. Por favor, intente nuevamente.');
+      alert('Error al guardar el empleado. Por favor, asegúrese de completar todos los campos obligatorios (Nombres, Apellidos, Email, Departamento).');
     }
   };
 
@@ -147,7 +165,7 @@ const EmpleadosPage: React.FC = () => {
     if (!empleadoSeleccionado) return;
 
     try {
-      await serviciosAPI.usuarios.eliminarUsuario(empleadoSeleccionado.id);
+      await employeeService.delete(empleadoSeleccionado.id);
       establecerModalEliminar(false);
       cargarEmpleados();
     } catch (error) {
@@ -157,15 +175,14 @@ const EmpleadosPage: React.FC = () => {
   };
 
   const exportarEmpleados = () => {
-    // Crear CSV con los datos de empleados
-    const encabezados = ['Usuario', 'Email', 'Nombre', 'Apellido', 'Teléfono', 'Estado'];
+    const encabezados = ['Código', 'Email', 'Nombre', 'Apellido', 'Teléfono', 'Estado'];
     const filas = empleadosFiltrados.map((emp) => [
-      emp.username,
+      emp.codigo_empleado,
       emp.email,
-      emp.first_name,
-      emp.last_name,
+      emp.nombres,
+      emp.apellidos,
       emp.telefono || '',
-      emp.is_active ? 'Activo' : 'Inactivo',
+      emp.estado,
     ]);
 
     const csv = [encabezados, ...filas].map((fila) => fila.join(',')).join('\n');
@@ -226,7 +243,7 @@ const EmpleadosPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-green-100 text-sm mb-1">Activos</p>
-              <h3 className="text-3xl font-bold">{empleados.filter((e) => e.is_active).length}</h3>
+              <h3 className="text-3xl font-bold">{empleados.filter((e) => e.estado === 'ACTIVO' || e.estado === 'activo').length}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
               <UserPlus size={24} />
@@ -238,7 +255,7 @@ const EmpleadosPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-orange-100 text-sm mb-1">Inactivos</p>
-              <h3 className="text-3xl font-bold">{empleados.filter((e) => !e.is_active).length}</h3>
+              <h3 className="text-3xl font-bold">{empleados.filter((e) => e.estado !== 'ACTIVO' && e.estado !== 'activo').length}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
               <UserPlus size={24} />
@@ -254,7 +271,7 @@ const EmpleadosPage: React.FC = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
             <input
               type="text"
-              placeholder="Buscar por nombre, email o usuario..."
+              placeholder="Buscar por nombre, email o código..."
               className="w-full pl-10 pr-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
               value={busqueda}
               onChange={(e) => establecerBusqueda(e.target.value)}
@@ -320,15 +337,15 @@ const EmpleadosPage: React.FC = () => {
                       <div className="h-10 w-10 flex-shrink-0">
                         <div className="h-10 w-10 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
                           <span className="text-brand-600 dark:text-brand-400 font-medium text-sm">
-                            {empleado.first_name?.charAt(0) || empleado.username?.charAt(0) || 'U'}
+                            {empleado.nombres?.charAt(0) || 'E'}
                           </span>
                         </div>
                       </div>
                       <div className="ml-4">
                         <div className="text-sm font-medium text-slate-900 dark:text-white">
-                          {empleado.first_name} {empleado.last_name}
+                          {empleado.nombres} {empleado.apellidos}
                         </div>
-                        <div className="text-sm text-slate-500 dark:text-slate-400">@{empleado.username}</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">ID: {empleado.codigo_empleado}</div>
                       </div>
                     </div>
                   </td>
@@ -347,30 +364,17 @@ const EmpleadosPage: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                    {empleado.roles && empleado.roles.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        {empleado.roles.map((rol) => (
-                          <span
-                            key={rol.id}
-                            className="px-2 py-1 text-xs rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400"
-                          >
-                            {rol.nombre}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-slate-400">Sin rol asignado</span>
-                    )}
+                    {empleado.puesto_data?.nombre || <span className="text-slate-400">Sin puesto</span>}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
                       className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        empleado.is_active
+                        empleado.estado === 'ACTIVO' || empleado.estado === 'activo'
                           ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
                           : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
                       }`}
                     >
-                      {empleado.is_active ? 'Activo' : 'Inactivo'}
+                      {empleado.estado}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -412,47 +416,75 @@ const EmpleadosPage: React.FC = () => {
         onClose={() => establecerModalAbierto(false)}
         title={modoEdicion ? 'Editar Empleado' : 'Nuevo Empleado'}
       >
-        <div className="space-y-4">
+        <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
-              label="Nombre de usuario"
-              value={formulario.username}
-              onChange={(e) => manejarCambioFormulario('username', e.target.value)}
-              placeholder="usuario123"
+              label="Código Empleado"
+              value={formulario.codigo_empleado}
+              onChange={(e) => manejarCambioFormulario('codigo_empleado', e.target.value)}
+              placeholder="EMP-001"
               required
             />
             <Input
-              label="Email"
+              label="Documento Identidad"
+              value={formulario.documento}
+              onChange={(e) => manejarCambioFormulario('documento', e.target.value)}
+              placeholder="1712345678"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Nombres"
+              value={formulario.nombres}
+              onChange={(e) => manejarCambioFormulario('nombres', e.target.value)}
+              placeholder="Juan"
+              required
+            />
+            <Input
+              label="Apellidos"
+              value={formulario.apellidos}
+              onChange={(e) => manejarCambioFormulario('apellidos', e.target.value)}
+              placeholder="Pérez"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Email Corporativo"
               type="email"
               value={formulario.email}
               onChange={(e) => manejarCambioFormulario('email', e.target.value)}
               placeholder="email@empresa.com"
               required
             />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
-              label="Nombre"
-              value={formulario.first_name}
-              onChange={(e) => manejarCambioFormulario('first_name', e.target.value)}
-              placeholder="Juan"
-            />
-            <Input
-              label="Apellido"
-              value={formulario.last_name}
-              onChange={(e) => manejarCambioFormulario('last_name', e.target.value)}
-              placeholder="Pérez"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
               label="Teléfono"
               value={formulario.telefono}
               onChange={(e) => manejarCambioFormulario('telefono', e.target.value)}
               placeholder="+593 999 999 999"
             />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Departamento</span>
+              <select
+                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                value={formulario.departamento_id}
+                onChange={(e) => manejarCambioFormulario('departamento_id', e.target.value)}
+                required
+              >
+                <option value="">Seleccione Departamento</option>
+                {sucursales.map((suc) => (
+                  <option key={suc.id} value={suc.id}>
+                    {suc.nombre} ({suc.tipo})
+                  </option>
+                ))}
+              </select>
+            </label>
             <Input
               label="Fecha de Nacimiento"
               type="date"
@@ -474,9 +506,10 @@ const EmpleadosPage: React.FC = () => {
               type="date"
               value={formulario.fecha_contratacion}
               onChange={(e) => manejarCambioFormulario('fecha_contratacion', e.target.value)}
+              required
             />
             <Input
-              label="Salario"
+              label="Salario (Estimado)"
               type="number"
               value={formulario.salario}
               onChange={(e) => manejarCambioFormulario('salario', e.target.value)}
@@ -484,17 +517,17 @@ const EmpleadosPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="is_active"
-              checked={formulario.is_active}
-              onChange={(e) => manejarCambioFormulario('is_active', e.target.checked)}
-              className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-            />
-            <label htmlFor="is_active" className="text-sm text-slate-700 dark:text-slate-300">
-              Empleado activo
-            </label>
+          <div className="flex flex-col gap-1.5 text-sm">
+            <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Estado</span>
+            <select
+              className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              value={formulario.estado}
+              onChange={(e) => manejarCambioFormulario('estado', e.target.value)}
+            >
+              <option value="ACTIVO">Activo</option>
+              <option value="INACTIVO">Inactivo</option>
+              <option value="BAJA">Baja</option>
+            </select>
           </div>
 
           <div className="flex justify-end gap-2 pt-4">
@@ -514,7 +547,7 @@ const EmpleadosPage: React.FC = () => {
       >
         <div className="space-y-4">
           <p className="text-slate-600 dark:text-slate-400">
-            ¿Está seguro que desea eliminar al empleado <strong>{empleadoSeleccionado?.username}</strong>? Esta
+            ¿Está seguro que desea eliminar al empleado <strong>{empleadoSeleccionado?.nombres} {empleadoSeleccionado?.apellidos}</strong>? Esta
             acción no se puede deshacer.
           </p>
           <div className="flex justify-end gap-2">

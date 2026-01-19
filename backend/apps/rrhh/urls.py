@@ -21,7 +21,7 @@ from .views_extended import (
 )
 
 router = DefaultRouter()
-# router.register('empleados', EmpleadoViewSet, basename='empleado')
+router.register('empleados', EmpleadoViewSet, basename='empleado')
 router.register('asistencia', RegistroAsistenciaViewSet, basename='asistencia')
 router.register('solicitudes', SolicitudPermisoViewSet, basename='solicitud')
 router.register('tareas', TareaViewSet, basename='tarea')

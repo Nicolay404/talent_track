@@ -1,8 +1,10 @@
 from rest_framework import serializers
-from .models import Empleado, RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from apps.hr.models import Empleado
 from apps.users.serializers import UserSerializer
 from apps.users.models import User
 from apps.companies.serializers import EmpresaSerializer
+from apps.companies.models import UnidadOrganizacional
 from apps.hr.models import Puesto
 
 
@@ -27,18 +29,29 @@ class PuestoSerializer(serializers.ModelSerializer):
 
 
 class EmpleadoSerializer(serializers.ModelSerializer):
-    usuario_data = UserSerializer(source='usuario', read_only=True)
     puesto_data = PuestoSerializer(source='puesto', read_only=True)
-    
+    # Mapeo de campos solicitado por el frontend
+    fecha_contratacion = serializers.DateField(source='fecha_ingreso')
+    salario = serializers.SerializerMethodField()
+    departamento_id = serializers.PrimaryKeyRelatedField(
+        source='sucursal', 
+        queryset=UnidadOrganizacional.objects.all()
+    )
+
     class Meta:
         model = Empleado
         fields = [
-            'id', 'usuario', 'usuario_data', 'empresa', 'empresa_data',
-            'nombres', 'apellidos', 'telefono', 'direccion', 
+            'id', 'nombres', 'apellidos', 'email', 'telefono', 'direccion', 
             'fecha_nacimiento', 'fecha_contratacion', 'salario',
-            'puesto', 'puesto_data', 'estado', 'creado_el'
+            'departamento_id', 'puesto', 'puesto_data', 'estado',
+            'documento', 'codigo_empleado', 'empresa_id', 'manager'
         ]
-        read_only_fields = ['id', 'creado_el']
+        read_only_fields = ['id']
+
+    def get_salario(self, obj):
+        """Retorna el salario del contrato vigente si existe."""
+        contrato = obj.contratos.filter(vigente=True).first()
+        return contrato.salario if contrato else None
 
 
 class RegistroAsistenciaSerializer(serializers.ModelSerializer):

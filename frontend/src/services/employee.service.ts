@@ -1,0 +1,29 @@
+import apiClient from './apiClient';
+import { Employee } from '../types';
+
+export const employeeService = {
+  getAll: async (): Promise<Employee[]> => {
+    const response = await apiClient.get('/api/rrhh/empleados/');
+    // Handle both paginated and direct array responses
+    return Array.isArray(response.data) ? response.data : response.data.results || [];
+  },
+
+  getById: async (id: number): Promise<Employee> => {
+    const response = await apiClient.get(`/api/rrhh/empleados/${id}/`);
+    return response.data;
+  },
+
+  create: async (data: Partial<Employee>): Promise<Employee> => {
+    const response = await apiClient.post('/api/rrhh/empleados/', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: Partial<Employee>): Promise<Employee> => {
+    const response = await apiClient.patch(`/api/rrhh/empleados/${id}/`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/rrhh/empleados/${id}/`);
+  }
+};
