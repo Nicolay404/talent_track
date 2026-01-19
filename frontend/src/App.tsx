@@ -55,6 +55,7 @@ import MisTareasPage from './pages/employee/TasksPage';
 import DocumentosEmpleado from './pages/employee/DocumentsPage';
 import PerfilEmpleado from './pages/employee/ProfilePage';
 import DashboardEmployee from './pages/employee/DashboardPage';
+import EmployeePerformancePage from './employee/EmployeePerformancePage';
 
 // Páginas Auditor
 import DashboardAuditor from './pages/auditor/DashboardPage';
@@ -90,25 +91,6 @@ const RutaProtegida: React.FC<{ children: React.ReactElement }> = ({ children })
   }
   
   return children;
-};
-
-// Componente para páginas en desarrollo
-const PaginaEnDesarrollo: React.FC<{ nombre: string }> = ({ nombre }) => {
-  return (
-    <div className="animate-fade-in flex items-center justify-center h-96">
-      <div className="text-center max-w-md">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 mb-4">
-          <span className="text-3xl">🚧</span>
-        </div>
-        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">
-          {nombre}
-        </h3>
-        <p className="text-slate-500 dark:text-slate-400">
-          Esta funcionalidad estará disponible próximamente
-        </p>
-      </div>
-    </div>
-  );
 };
 
 // Componente Principal de Dashboard
@@ -283,7 +265,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/empleado/asistencia" element={<MiAsistenciaPage />} />
             <Route path="/empleado/solicitudes" element={<MisSolicitudesPage />} />
             <Route path="/empleado/tareas" element={<MisTareasPage />} />
-            <Route path="/empleado/desempeno" element={<PaginaEnDesarrollo nombre="Desempeño (Employee)" />} />
+            <Route path="/empleado/desempeno" element={<EmployeePerformancePage />} />
             <Route path="/empleado/documentos" element={<DocumentosEmpleado />} />
             <Route path="/empleado/perfil" element={<PerfilEmpleado />} />
           </>

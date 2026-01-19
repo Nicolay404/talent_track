@@ -10,3 +10,6 @@ from .asistencia_movil import (
     AsistenciaSalidaSerializer,
     HistorialRecienteSerializer,
 )
+
+# Nuevos serializers de KPIs
+from .kpi_resultados import ResultadoKPISerializer

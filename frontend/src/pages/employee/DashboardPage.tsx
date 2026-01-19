@@ -232,35 +232,6 @@ const DashboardEmployee: React.FC = () => {
     return tMin > targetMinutes ? 'tarde' : 'puntual';
   };
 
-  const handleDownloadMyAttendancePdf = async () => {
-    try {
-      const base = '/api/rrhh';
-      // Intento 1: DRF renderer/format pdf (si está configurado)
-      // Intento 2: endpoint custom de exportación (si existiera)
-      const candidates = [
-        `${base}/asistencia/?format=pdf`,
-        `${base}/asistencia/exportar_pdf/`,
-        `${base}/asistencia/descargar_pdf/`,
-      ];
-
-      let lastErr: unknown = null;
-      for (const url of candidates) {
-        try {
-          const blob = await safeFetchBlob(url);
-          // Nombre del archivo
-          const name = `mi_asistencia_${new Date().toISOString().slice(0, 10)}.pdf`;
-          downloadBlob(blob, name);
-          return;
-        } catch (e) {
-          lastErr = e;
-        }
-      }
-      throw lastErr;
-    } catch {
-      // Silencioso: no romper UI
-    }
-  };
-
   // Carga de datos (charts) desde backend. No se toca el layout.
   useEffect(() => {
     let cancelado = false;
@@ -581,8 +552,8 @@ const DashboardEmployee: React.FC = () => {
           {/* Gráfica 1: Asistencia Mensual */}
           <Card>
             <h3 className="text-sm font-semibold text-slate-700 mb-4">{chartTitleAttendance}</h3>
-            <div className="h-40 w-full relative min-w-0" style={{ minHeight: 160 }}>
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="w-full relative min-w-0" style={{ height: 160, minHeight: 160, minWidth: 0 }}>
+              <ResponsiveContainer width="100%" height={160}>
                 <PieChart>
                   <Pie
                     data={dataAsistencia}
@@ -621,7 +592,7 @@ const DashboardEmployee: React.FC = () => {
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                 <span className="text-xl font-bold text-slate-800">{attendancePercentage}%</span>
+                <span className="text-xl font-bold text-slate-800">{attendancePercentage}%</span>
               </div>
             </div>
 
@@ -669,8 +640,8 @@ const DashboardEmployee: React.FC = () => {
           {/* Gráfica 2: Puntualidad */}
           <Card>
             <h3 className="text-sm font-semibold text-slate-700 mb-4">{chartTitlePunctuality}</h3>
-            <div className="h-40 w-full relative min-w-0" style={{ minHeight: 160 }}>
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="w-full relative min-w-0" style={{ height: 160, minHeight: 160, minWidth: 0 }}>
+              <ResponsiveContainer width="100%" height={160}>
                 <PieChart>
                   <Pie
                     data={dataPuntualidad}
@@ -711,12 +682,12 @@ const DashboardEmployee: React.FC = () => {
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none mt-8">
-                 <span className="text-xl font-bold text-slate-800">{punctualityPercentage}%</span>
+                <span className="text-xl font-bold text-slate-800">{punctualityPercentage}%</span>
               </div>
             </div>
 
             {/* KPI personal simple */}
-            <p className="mt-2 text-xs text-slate-600 text-center">{t('employeeDashboard.kpis.punctuality', { percent: punctualityPercentage })}</p>
+            <p className="mt-2 text-xs text-slate-600 text-center">{t('employeeDashboard.kpis.punctuality', { percent: punctualityPercentage, defaultValue: 'Nivel de puntualidad: {{percent}}%' })}</p>
 
             <div className="mt-2 flex justify-center gap-4 text-xs text-slate-500 mb-4">
               <div className="flex items-center gap-1">
@@ -770,7 +741,7 @@ const DashboardEmployee: React.FC = () => {
             ) : null}
 
             {/* KPI personal */}
-            <p className="mt-2 text-xs text-slate-600 text-center">{t('employeeDashboard.kpis.taskCompletion', { percent: taskCompletionPercentage })}</p>
+            <p className="mt-2 text-xs text-slate-600 text-center">{t('employeeDashboard.kpis.taskCompletion', { percent: taskCompletionPercentage, defaultValue: 'Progreso de tareas: {{percent}}% completado' })}</p>
 
             <button 
               onClick={() => navigate('/empleado/tareas')}
@@ -784,8 +755,8 @@ const DashboardEmployee: React.FC = () => {
           {/* Gráfica 4: Solicitudes */}
           <Card>
             <h3 className="text-sm font-semibold text-slate-700 mb-4">{chartTitleRequests}</h3>
-            <div className="h-40 w-full min-w-0" style={{ minHeight: 160 }}>
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="w-full min-w-0" style={{ height: 160, minHeight: 160, minWidth: 0 }}>
+              <ResponsiveContainer width="100%" height={160}>
                 <BarChart data={dataSolicitudes}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" hide />
@@ -826,7 +797,7 @@ const DashboardEmployee: React.FC = () => {
               <p className="mt-2 text-xs text-slate-500 text-center">{t('employeeDashboard.charts.requests.empty')}</p>
             ) : null}
             {vacationDaysAvailable !== null ? (
-              <p className="mt-2 text-xs text-slate-600 text-center">{t('employeeDashboard.kpis.vacationDaysAvailable', { days: vacationDaysAvailable })}</p>
+              <p className="mt-2 text-xs text-slate-600 text-center">{t('employeeDashboard.kpis.vacationDaysAvailable', { days: vacationDaysAvailable, defaultValue: 'Días de vacaciones disponibles: {{days}}' })}</p>
             ) : null}
 
             <div className="mt-2 flex justify-center gap-2 text-[10px] text-slate-500 overflow-hidden mb-4">
@@ -875,7 +846,6 @@ const DashboardEmployee: React.FC = () => {
               </h2>
               <div className="flex gap-2">
                 <button 
-                  onClick={handleDownloadMyAttendancePdf}
                   className="text-sm bg-white border border-slate-200 text-slate-600 px-3 py-1 rounded-md font-medium hover:bg-slate-50 hover:text-slate-900 transition-colors"
                   title={t('employeeDashboard.charts.actions.downloadReport', { defaultValue: 'Descargar mi asistencia' })}
                 >

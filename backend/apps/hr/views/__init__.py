@@ -6,3 +6,4 @@ from .base import (
 )
 from .asistencia_movil import AsistenciaMovilViewSet
 from .asistencias import AsistenciasViewSet
+from .kpi_resultados import ResultadoKPIViewSet

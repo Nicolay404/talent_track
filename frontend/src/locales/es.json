@@ -624,6 +624,32 @@
       "timeAgo5h": "Hace 5h",
       "dateJan15": "15 Ene",
       "dateJan07": "07 Ene"
+    },
+    "performance": {
+      "title": "Mis KPIs",
+      "subtitle": "Página de KPIs del empleado",
+      "loading": "Cargando desempeño...",
+      "error": "No se pudo cargar el desempeño. Inténtalo nuevamente.",
+      "fetchWarning": "⚠️ No se pudieron cargar los datos desde el servidor.",
+      "noAuth": "No hay sesión activa.",
+      "noData": "Sin datos registrados aún",
+      "empty": "Aún no hay información suficiente para este periodo.",
+      "noChartData": "No hay datos suficientes para mostrar el gráfico",
+      "backDashboard": "Volver al panel",
+      "actions": {
+        "viewAttendance": "Ver asistencia",
+        "viewRequests": "Ver solicitudes",
+        "details": "Ver detalle",
+        "openTasks": "Ir a mis tareas",
+        "requestLeave": "Solicitar permiso"
+      },
+      "kpis": {
+        "attendance": { "title": "Asistencias del Mes" },
+        "punctuality": { "title": "Nivel de Puntualidad" },
+        "hours": { "title": "Horas Trabajadas" },
+        "tasks": { "title": "Estado de Tareas" },
+        "requests": { "title": "Solicitudes" }
+      }
     }
   },
   "meetingType": {
