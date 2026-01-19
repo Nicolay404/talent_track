@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, Target, Award, Users, BarChart2, DownloadCloud } from 'lucide-react';
+import { TrendingUp, Target, Award, Users, BarChart2 } from 'lucide-react';
 import {
   ResponsiveContainer,
   LineChart,
@@ -9,10 +9,6 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  BarChart,
-  Bar,
-  AreaChart,
-  Area,
 } from 'recharts';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -21,8 +17,11 @@ import { serviciosAPI } from '../../services/serviciosAPI';
 const DesempenoPage: React.FC = () => {
   const [miembrosEquipo, setMiembrosEquipo] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
-  const [asistenciaHoy, setAsistenciaHoy] = useState<any[]>([]);
-  const [tareasVencidas, setTareasVencidas] = useState<any[]>([]);
+  const [tareas, setTareas] = useState<any[]>([]);
+  const [solicitudes, setSolicitudes] = useState<any[]>([]);
+  const [tendencias, setTendencias] = useState<any[]>([]);
+  const [miembrosStats, setMiembrosStats] = useState<any[]>([]);
+  const [objetivosMes, setObjetivosMes] = useState<any[]>([]);
 
   useEffect(() => {
     cargarDatos();
@@ -30,27 +29,122 @@ const DesempenoPage: React.FC = () => {
 
   const cargarDatos = async () => {
     try {
+      const hoy = new Date();
       const usuarios = await serviciosAPI.usuarios.listarUsuarios();
-      // Simular equipo del manager (filtrar por rol empleado)
       const equipo = usuarios.filter((u: any) => u.roles?.some((r: any) => r.nombre === 'empleado'));
-      setMiembrosEquipo(equipo.slice(0, 5));
-      // Cargar asistencia del día
+      setMiembrosEquipo(equipo);
+
       try {
-        const hoy = new Date().toISOString().split('T')[0];
-        const registros = await serviciosAPI.asistencia.listarRegistros({ fechaInicio: hoy, fechaFin: hoy });
-        setAsistenciaHoy(registros);
-      } catch (e) {
-        console.warn('No se pudo cargar asistencia:', e);
-      }
-      // Cargar tareas y filtrar vencidas
-      try {
-        const tareas = await serviciosAPI.tareas.listarTareas();
-        const hoyDate = new Date();
-        const vencidas = tareas.filter((t: any) => t.dueDate && new Date(t.dueDate) < hoyDate && t.status !== 'Completed');
-        setTareasVencidas(vencidas);
+        const tareasRes = await serviciosAPI.tareas.listarTareas();
+        setTareas(tareasRes);
       } catch (e) {
         console.warn('No se pudieron cargar tareas:', e);
       }
+
+      try {
+        const solicitudesRes = await serviciosAPI.solicitudes.listarSolicitudes();
+        setSolicitudes(solicitudesRes || []);
+      } catch (e) {
+        console.warn('No se pudieron cargar solicitudes:', e);
+      }
+
+      const inicioRango = new Date(hoy.getFullYear(), hoy.getMonth() - 5, 1);
+      const finRango = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0, 23, 59, 59, 999);
+      let asistenciaRango: any[] = [];
+      try {
+        const formatoFecha = (d: Date) => d.toISOString().slice(0, 10);
+        asistenciaRango = await serviciosAPI.asistencia.listarRegistros({
+          fechaInicio: formatoFecha(inicioRango),
+          fechaFin: formatoFecha(finRango),
+        });
+      } catch (e) {
+        asistenciaRango = [];
+      }
+
+      const labels = Array.from({ length: 6 }).map((_, idx) => {
+        const d = new Date(hoy.getFullYear(), hoy.getMonth() - (5 - idx), 1);
+        const label = d.toLocaleString('es-ES', { month: 'short' });
+        return { year: d.getFullYear(), month: d.getMonth(), label: label.charAt(0).toUpperCase() + label.slice(1) };
+      });
+
+      const tendenciasCalc = labels.map((m) => {
+        const inicio = new Date(m.year, m.month, 1);
+        const fin = new Date(m.year, m.month + 1, 0, 23, 59, 59, 999);
+        const tareasMes = tareas.filter((t: any) => {
+          const fecha = t.createdAt || t.updatedAt;
+          if (!fecha) return false;
+          const f = new Date(fecha);
+          return f >= inicio && f <= fin;
+        });
+        const completadas = tareasMes.filter((t: any) => t.status === 'Completed');
+        const productividad = tareasMes.length > 0
+          ? Math.round((completadas.length / tareasMes.length) * 100)
+          : 0;
+
+        const asistenciasMes = asistenciaRango.filter((a: any) => {
+          if (!a.fecha) return false;
+          const f = new Date(a.fecha);
+          return f >= inicio && f <= fin;
+        });
+        const asistencia = equipo.length > 0 && asistenciasMes.length > 0
+          ? Math.min(100, Math.round((asistenciasMes.length / equipo.length) * 100))
+          : 0;
+
+        const solicitudesMes = solicitudes.filter((s: any) => {
+          const fecha = s.fecha_solicitud || s.creado_el;
+          if (!fecha) return false;
+          const f = new Date(fecha);
+          return f >= inicio && f <= fin;
+        });
+        const aprobadas = solicitudesMes.filter((s: any) => s.estado === 'aprobado');
+        const satisfaccion = solicitudesMes.length > 0
+          ? Math.round((aprobadas.length / solicitudesMes.length) * 100)
+          : 0;
+
+        return {
+          month: m.label,
+          productividad,
+          asistencia,
+          satisfaccion,
+          productividadEquipo: productividad,
+        };
+      });
+      setTendencias(tendenciasCalc);
+
+      const tareasPorMiembro = equipo.map((m: any) => {
+        const tareasMiembro = tareas.filter((t: any) => t.assignedTo === m.id);
+        const completadas = tareasMiembro.filter((t: any) => t.status === 'Completed');
+        const vencidas = tareasMiembro.filter((t: any) => t.dueDate && new Date(t.dueDate) < hoy && t.status !== 'Completed');
+        const productividad = tareasMiembro.length > 0 ? Math.round((completadas.length / tareasMiembro.length) * 100) : 0;
+        const cumplimiento = tareasMiembro.length > 0 ? Math.round(((tareasMiembro.length - vencidas.length) / tareasMiembro.length) * 100) : 0;
+        return {
+          ...m,
+          productividad,
+          cumplimiento,
+          tareasCount: tareasMiembro.length,
+        };
+      });
+      const maxTareas = Math.max(1, ...tareasPorMiembro.map((m: any) => m.tareasCount || 0));
+      const stats = tareasPorMiembro.map((m: any) => ({
+        ...m,
+        colaboracion: Math.round((m.tareasCount / maxTareas) * 100),
+      }));
+      setMiembrosStats(stats);
+
+      const objetivos = tareas
+        .filter((t: any) => t.status !== 'Completed')
+        .sort((a: any, b: any) => {
+          const fa = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+          const fb = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+          return fa - fb;
+        })
+        .slice(0, 4)
+        .map((t: any) => ({
+          objetivo: t.title,
+          responsable: t.assignedToName || t.assignedTo_data?.email || 'Sin asignar',
+          progreso: t.status === 'Completed' ? 100 : t.status === 'In Progress' ? 60 : 20,
+        }));
+      setObjetivosMes(objetivos);
     } catch (error) {
       console.error('Error al cargar datos:', error);
     } finally {
@@ -58,39 +152,12 @@ const DesempenoPage: React.FC = () => {
     }
   };
 
-  const exportReport = () => {
-    const rows: string[] = [];
-    rows.push(['Empleado', 'Email', 'AsistenciaHoy', 'TareasVencidas'].join(','));
-    miembrosEquipo.forEach((m, idx) => {
-      const asist = asistenciaHoy.find(a => a.userId === m.id) ? 'Presente' : 'Ausente';
-      const tareas = tareasVencidas.filter((t: any) => t.assignedTo === m.id).length;
-      rows.push([`${m.first_name || m.username || m.email}`, m.email || '', asist, String(tareas)].join(','));
-    });
-    const csv = rows.join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `reporte_desempeno_${new Date().toISOString().slice(0,10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  // Datos de ejemplo para los últimos 6 meses
-  const sampleTrends = (() => {
-    const months = [] as string[];
-    const labels = ['Ago', 'Sep', 'Oct', 'Nov', 'Dic', 'Ene'];
-    for (let i = 0; i < 6; i++) months.push(labels[i]);
-    return months.map((m, idx) => ({
-      month: m,
-      productividad: 70 + idx * 3 + (idx % 2 === 0 ? 5 : 0),
-      asistencia: 85 + idx * 1,
-      satisfaccion: 65 + idx * 4,
-      productividadEquipo: 60 + idx * 6,
-    }));
-  })();
+  const totalTareas = tareas.length;
+  const completadas = tareas.filter((t: any) => t.status === 'Completed').length;
+  const promedioEquipo = miembrosStats.length > 0
+    ? Math.round(miembrosStats.reduce((acc: number, m: any) => acc + (m.productividad || 0), 0) / miembrosStats.length)
+    : 0;
+  const topPerformers = miembrosStats.filter((m: any) => (m.productividad || 0) >= 80).length;
 
   if (cargando) {
     return (
@@ -107,12 +174,11 @@ const DesempenoPage: React.FC = () => {
         <p className="text-slate-500 dark:text-slate-400">Monitorea el rendimiento de tus colaboradores</p>
       </div>
 
-      {/* Estadísticas del equipo */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { titulo: 'Promedio Equipo', valor: '87%', icono: TrendingUp, color: 'from-green-500 to-green-600' },
-          { titulo: 'Objetivos Cumplidos', valor: '12/15', icono: Target, color: 'from-blue-500 to-blue-600' },
-          { titulo: 'Top Performers', valor: '3', icono: Award, color: 'from-purple-500 to-purple-600' },
+          { titulo: 'Promedio Equipo', valor: `${promedioEquipo}%`, icono: TrendingUp, color: 'from-green-500 to-green-600' },
+          { titulo: 'Objetivos Cumplidos', valor: `${completadas}/${totalTareas}`, icono: Target, color: 'from-blue-500 to-blue-600' },
+          { titulo: 'Top Performers', valor: `${topPerformers}`, icono: Award, color: 'from-purple-500 to-purple-600' },
           { titulo: 'Miembros', valor: miembrosEquipo.length, icono: Users, color: 'from-orange-500 to-orange-600' },
         ].map((stat, index) => {
           const Icono = stat.icono;
@@ -129,31 +195,34 @@ const DesempenoPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Miembros del equipo */}
         <Card title="Desempeño Individual">
           <div className="space-y-4">
-            {miembrosEquipo.map((miembro, index) => (
+            {miembrosStats.map((miembro) => (
               <div key={miembro.id} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
                 <div className="flex items-center justify-between mb-3">
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">{miembro.username}</p>
+                    <p className="font-semibold text-slate-900 dark:text-white">{miembro.username || miembro.email}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{miembro.email}</p>
                   </div>
                   <span className="text-lg font-bold text-brand-600">
-                    {90 - index * 5}%
+                    {miembro.productividad ?? 0}%
                   </span>
                 </div>
                 <div className="space-y-2">
-                  {['Productividad', 'Calidad', 'Colaboración'].map((metrica) => (
-                    <div key={metrica}>
+                  {[
+                    { label: 'Productividad', value: miembro.productividad ?? 0 },
+                    { label: 'Calidad', value: miembro.cumplimiento ?? 0 },
+                    { label: 'Colaboración', value: miembro.colaboracion ?? 0 },
+                  ].map((metrica) => (
+                    <div key={metrica.label}>
                       <div className="flex justify-between text-xs mb-1">
-                        <span className="text-slate-600 dark:text-slate-400">{metrica}</span>
-                        <span className="text-slate-900 dark:text-white">{90 - index * 3}%</span>
+                        <span className="text-slate-600 dark:text-slate-400">{metrica.label}</span>
+                        <span className="text-slate-900 dark:text-white">{metrica.value}%</span>
                       </div>
                       <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5">
-                        <div 
+                        <div
                           className="bg-gradient-to-r from-brand-500 to-brand-600 h-1.5 rounded-full"
-                          style={{ width: `${90 - index * 3}%` }}
+                          style={{ width: `${metrica.value}%` }}
                         ></div>
                       </div>
                     </div>
@@ -164,15 +233,12 @@ const DesempenoPage: React.FC = () => {
           </div>
         </Card>
 
-        {/* Objetivos del equipo */}
         <Card title="Objetivos del Mes">
           <div className="space-y-4">
-            {[
-              { objetivo: 'Completar proyecto Alpha', responsable: 'Carlos Ruiz', progreso: 85 },
-              { objetivo: 'Capacitación en ventas', responsable: 'Elena Rodríguez', progreso: 60 },
-              { objetivo: 'Optimizar procesos', responsable: 'Miguel López', progreso: 100 },
-              { objetivo: 'Implementar nuevo CRM', responsable: 'Equipo completo', progreso: 45 },
-            ].map((obj, index) => (
+            {objetivosMes.length === 0 && (
+              <div className="text-sm text-slate-500 dark:text-slate-400">Sin objetivos del mes</div>
+            )}
+            {objetivosMes.map((obj: any, index: number) => (
               <div key={index} className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
                 <div className="flex items-center justify-between mb-2">
                   <div>
@@ -182,7 +248,7 @@ const DesempenoPage: React.FC = () => {
                   <span className="text-sm font-bold text-brand-600">{obj.progreso}%</span>
                 </div>
                 <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
-                  <div 
+                  <div
                     className={`h-2 rounded-full transition-all duration-300 ${
                       obj.progreso === 100 ? 'bg-gradient-to-r from-green-500 to-green-600' :
                       obj.progreso >= 60 ? 'bg-gradient-to-r from-blue-500 to-blue-600' :
@@ -197,11 +263,10 @@ const DesempenoPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Tendencias */}
       <Card title="Tendencias de Desempeño - Últimos 6 Meses">
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={sampleTrends} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+            <LineChart data={tendencias} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="month" />
               <YAxis />
@@ -215,7 +280,6 @@ const DesempenoPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Acciones rápidas */}
       <Card title="Acciones Rápidas">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Button className="w-full justify-start">
