@@ -17,15 +17,15 @@ export interface NotificationResponse {
 
 export const notificationService = {
   getNotifications: async (): Promise<NotificationResponse> => {
-    const response = await apiClient.get<NotificationResponse>('/core/notifications/me/');
+    const response = await apiClient.get<NotificationResponse>('/api/core/notifications/me/');
     return response.data;
   },
 
   markAsRead: async (id: string): Promise<void> => {
-    await apiClient.post(`/core/notifications/${id}/read/`);
+    await apiClient.post(`/api/core/notifications/${id}/read/`);
   },
 
   markAllAsRead: async (): Promise<void> => {
-    await apiClient.post('/core/notifications/mark_all_read/');
+    await apiClient.post('/api/core/notifications/mark_all_read/');
   }
 };

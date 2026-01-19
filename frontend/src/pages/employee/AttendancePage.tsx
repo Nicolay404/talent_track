@@ -56,6 +56,10 @@ export default function AttendancePage() {
   });
   const [banner, setBanner] = useState<BannerState | null>(null);
 
+  // Estado de sesión activa hoy
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [sessionStartTime, setSessionStartTime] = useState<string | null>(null);
+
   // Estado GPS
   const [gpsLoading, setGpsLoading] = useState(true);
   const [location, setLocation] = useState<GeolocationPosition | null>(null);
@@ -126,6 +130,26 @@ export default function AttendancePage() {
       // Pasamos 0 para que el backend use request.user
       const data = await AttendanceService.getHistorialReciente(0);
       setHistoryConfig({ loading: false, data });
+
+      // Lógica de detección de sesión activa hoy
+      if (data && data.length > 0) {
+          const hoy = new Date().toISOString().split('T')[0];
+          const masReciente = data[0]; // El backend ya ordena por fecha DESC
+          
+          // Condición: Fecha es hoy Y (hora_salida es null/undefined o es el string "Activo")
+          const hasActiveSession = masReciente.fecha === hoy && 
+                                  (!masReciente.hora_salida || masReciente.hora_salida === "Activo");
+          
+          setIsCheckingOut(hasActiveSession);
+          if (hasActiveSession) {
+              setSessionStartTime(masReciente.hora_entrada);
+          } else {
+              setSessionStartTime(null);
+          }
+      } else {
+          setIsCheckingOut(false);
+          setSessionStartTime(null);
+      }
     } catch (err) {
       console.error("Failed to load history", err);
       setHistoryConfig((prev: { loading: boolean; data: HistorialItem[] }) => ({ ...prev, loading: false }));
@@ -134,42 +158,59 @@ export default function AttendancePage() {
 
   // --- Lógica de Cámara ---
 
-  const startCamera = async () => {
+  const startCamera = async (retryCount = 0) => {
     try {
-      setCameraLoading(true);
-      setCapturedImage(null);
-      setCapturedPreview(null);
-      setBanner(null);
+      // Solo mostramos el loader principal al inicio
+      if (retryCount === 0) {
+        setCameraLoading(true);
+        setCapturedImage(null);
+        setCapturedPreview(null);
+        setBanner(null);
+      }
 
-      // Timeout de seguridad de 5s
+      // 2. GESTIÓN DE STREAM: Asegurar limpieza rigurosa antes de pedir nuevo acceso
+      stopCameraInternal();
+
+      // Timeout de seguridad de 6s
       const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error("Timeout de cámara")), 5000)
+        setTimeout(() => reject(new Error("CAMERA_TIMEOUT")), 6000)
       );
 
-      // Solicitar video con timeout
-      const streamPromise = navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      // Solicitar video con configuración básica para mayor compatibilidad
+      const streamPromise = navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: "user" } 
+      });
+
       const stream = await Promise.race([streamPromise, timeoutPromise]) as MediaStream;
       
       setCameraStream(stream);
-      setIsCapturing(true); // Activa la vista de camara, pero el onLoadedMetadata lo muestra
+      setIsCapturing(true);
       
-      // Asignar al video element cuando esté listo
+      // Esperar un ciclo para asegurar que el elemento vídeo está en el DOM
       setTimeout(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.play().catch((e: any) => console.error("Error playing video:", e));
+          videoRef.current.play().catch((e: any) => console.error("Video play failed:", e));
         }
       }, 100);
       
     } catch (err: any) {
-      console.error("Camera error:", err);
-      let title = "Error de cámara";
-      let desc = "No pudimos acceder a la cámara.";
+      console.error(`Error de cámara (Intento ${retryCount + 1}):`, err);
+
+      // 1. REINTENTOS: Reintentar si es timeout o hardware ocupado (NotReadableError)
+      if (retryCount < 2 && (err.message === "CAMERA_TIMEOUT" || err.name === "NotReadableError")) {
+          await new Promise(r => setTimeout(r, 1000));
+          return startCamera(retryCount + 1);
+      }
+
+      // 3. FEEDBACK VISUAL AMIGABLE
+      let title = "No pudimos iniciar la cámara";
+      let desc = "Por favor, refresca la página (F5) y asegúrate de que ninguna otra aplicación esté usando la cámara. También verifica que los permisos estén habilitados en el navegador.";
 
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          desc = "No se pudo acceder a la cámara. Verifica los permisos del navegador.";
-      } else if (err.message === "Timeout de cámara") {
-          desc = "La cámara no respondió a tiempo. Intenta nuevamente.";
+          desc = "El acceso a la cámara fue denegado. Habilita los permisos en la barra de direcciones para registrar tu asistencia.";
+      } else if (err.message === "CAMERA_TIMEOUT") {
+          desc = "La cámara tardó demasiado en responder. Intenta cerrar otras aplicaciones abiertas o reinicia el navegador.";
       }
 
       setBanner({ 
@@ -178,6 +219,7 @@ export default function AttendancePage() {
         description: desc
       });
       setIsCapturing(false);
+      stopCameraInternal();
     } finally {
       setCameraLoading(false);
     }
@@ -185,7 +227,14 @@ export default function AttendancePage() {
 
   const stopCameraInternal = (streamToStop = cameraStream) => {
     if (streamToStop) {
-      streamToStop.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+      streamToStop.getTracks().forEach((track: MediaStreamTrack) => {
+        track.stop();
+        console.log("Track detenido:", track.label);
+      });
+    }
+    // Si estamos deteniendo el stream guardado en el estado, lo limpiamos
+    if (streamToStop === cameraStream) {
+      setCameraStream(null);
     }
   };
 
@@ -229,20 +278,6 @@ export default function AttendancePage() {
 
   // --- Lógica de Registro ---
 
-  const activeSession = useMemo(() => {
-    if (historyConfig.data.length > 0) {
-        const last = historyConfig.data[0];
-        // Revisamos si el ultimo registro es del dia de hoy y no tiene salida
-        // El backend retorna fecha, hora_entrada, hora_salida
-        // Ojo: Si el backend ordena desc, el primero es el más reciente.
-        // Si hora_salida es null, entonces está en curso.
-        if (!last.hora_salida) {
-            return { startTime: last.hora_entrada, id: last.id }; // Añadimos ID si fuese necesario
-        }
-    }
-    return null;
-  }, [historyConfig.data]);
-
   const handleRegister = async () => {
     // Permitimos usar ubicación 0,0 si hubo error o timeout (gpsLoading es false y location es null)
     if (gpsLoading) {
@@ -260,7 +295,7 @@ export default function AttendancePage() {
 
     try {
         const now = new Date();
-        const action = activeSession ? 'check_out' : 'check_in';
+        const action = isCheckingOut ? 'check_out' : 'check_in';
         
         // Obtenemos el ID real del empleado desde el contexto de Auth
         const empId = usuario?.empleado_id ? parseInt(usuario.empleado_id) : 0;
@@ -303,7 +338,7 @@ export default function AttendancePage() {
         setCapturedImage(null);
         setCapturedPreview(null);
         
-        // Recargar historial para reflejar cambios
+        // Recargar historial para reflejar cambios (esto actualiza isCheckingOut)
         await loadHistory();
 
     } catch (err: any) {
@@ -360,11 +395,11 @@ export default function AttendancePage() {
             <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-semibold text-slate-900">
-                        {activeSession ? "Registrar Salida" : "Registrar Entrada"}
+                        {isCheckingOut ? "Registrar Salida" : "Registrar Entrada"}
                     </h2>
-                    {activeSession && (
+                    {isCheckingOut && (
                         <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10">
-                            Sesión en curso: {activeSession.startTime?.substring(0,5)}
+                            Sesión en curso: {sessionStartTime?.substring(0,5)}
                         </span>
                     )}
                 </div>
@@ -427,11 +462,21 @@ export default function AttendancePage() {
                                 </button>
                                 <button
                                     onClick={handleRegister}
-                                    disabled={!location}
-                                    className="rounded-lg bg-green-600 px-6 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    disabled={!location || loading}
+                                    className={`rounded-lg px-6 py-2 text-sm font-medium text-white shadow-sm transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                        isCheckingOut 
+                                            ? 'bg-orange-600 hover:bg-orange-700' 
+                                            : 'bg-green-600 hover:bg-green-700'
+                                    }`}
                                 >
-                                    <CheckCircle className="w-4 h-4" />
-                                    Confirmar {activeSession ? "Salida" : "Entrada"}
+                                    {loading ? (
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        <CheckCircle className="w-4 h-4" />
+                                    )}
+                                    {loading 
+                                        ? "Registrando..." 
+                                        : `Confirmar ${isCheckingOut ? "Salida" : "Entrada"}`}
                                 </button>
                             </div>
                         </div>
@@ -446,7 +491,7 @@ export default function AttendancePage() {
                             <div className="max-w-xs">
                                 <p className="text-sm font-medium text-slate-900">Verificación Biométrica</p>
                                 <p className="mt-1 text-xs text-slate-500">
-                                    Necesitamos una foto selfie actual para validar tu identidad en el {activeSession ? "cierre" : "inicio"} de jornada.
+                                    Necesitamos una foto selfie actual para validar tu identidad en el {isCheckingOut ? "cierre" : "inicio"} de jornada.
                                 </p>
                             </div>
                             <button 
