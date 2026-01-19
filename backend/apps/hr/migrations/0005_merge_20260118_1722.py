@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('hr', '0003_alter_eventoasistencia_empresa_id_and_more'),
-        ('hr', '0004_merge_20260118_1500'),
+        ('hr', '0004_merge_20260118_1456'),
     ]
 
     operations = [

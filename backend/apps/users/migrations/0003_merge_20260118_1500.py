@@ -5,9 +5,11 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
+    # NOTA: Este archivo era un duplicado de 0003_merge_20260118_1456.
+    # Se mantiene pero sin dependencias para evitar múltiples leaf nodes.
+    # Si prefieres, puedes borrarlo del repositorio.
     dependencies = [
-        ('users', '0002_add_missing_user_columns'),
-        ('users', '0002_alter_user_empresa_id'),
+        ('users', '0003_merge_20260118_1456'),
     ]
 
     operations = [

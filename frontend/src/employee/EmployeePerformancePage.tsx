@@ -15,7 +15,7 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
-import { Calendar, Clock, ChevronRight, CheckCircle2, FileText } from 'lucide-react';
+import { Calendar, Clock, ChevronRight } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { useAuth } from '../hooks/useAuth';
 
@@ -72,6 +72,25 @@ const toNumber = (v: unknown, fallback = 0): number => {
   return fallback;
 };
 
+type HttpError = Error & { status?: number };
+
+const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <div className={`animate-pulse rounded-md bg-slate-200/70 dark:bg-slate-700/40 ${className}`} />
+);
+
+const kpiColorBy = (clasificacion: unknown, cumplimientoPct: unknown) => {
+  const c = String(clasificacion || '').toUpperCase();
+  if (c === 'ROJO') return { text: 'text-red-600', stroke: '#ef4444', fill: '#ef4444' };
+  if (c === 'AMARILLO') return { text: 'text-amber-600', stroke: '#f59e0b', fill: '#f59e0b' };
+  if (c === 'VERDE') return { text: 'text-emerald-600', stroke: '#10b981', fill: '#10b981' };
+
+  const pct = toNumber(cumplimientoPct, NaN);
+  if (!Number.isFinite(pct)) return { text: 'text-slate-700', stroke: '#64748b', fill: '#64748b' };
+  if (pct < 50) return { text: 'text-red-600', stroke: '#ef4444', fill: '#ef4444' };
+  if (pct < 80) return { text: 'text-amber-600', stroke: '#f59e0b', fill: '#f59e0b' };
+  return { text: 'text-emerald-600', stroke: '#10b981', fill: '#10b981' };
+};
+
 const EmployeePerformancePage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -79,6 +98,7 @@ const EmployeePerformancePage: React.FC = () => {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [httpStatus, setHttpStatus] = useState<number | null>(null);
 
   // Periodo seleccionado (YYYY-MM)
   const [periodo, setPeriodo] = useState<string>(() => {
@@ -92,9 +112,6 @@ const EmployeePerformancePage: React.FC = () => {
     let cancelled = false;
 
     const getJson = async (url: string) => {
-      console.log('URL llamada:', url);
-      console.log('Token enviado:', tokenAcceso);
-
       const headers: Record<string, string> = { Accept: 'application/json' };
       if (tokenAcceso) headers.Authorization = `Bearer ${tokenAcceso}`;
 
@@ -106,10 +123,11 @@ const EmployeePerformancePage: React.FC = () => {
 
       if (!response.ok) {
         const bodyText = await response.text().catch(() => '');
-        console.error('Error desempeño:', new Error(`HTTP ${response.status}`));
-        console.error('Response status:', response.status);
-        console.error('Response body:', bodyText);
-        throw new Error(`HTTP ${response.status}`);
+        const err: HttpError = new Error(`HTTP ${response.status}`);
+        err.status = response.status;
+        // Mantener bodyText solo para depuración en consola.
+        console.error('Error desempeño:', { status: response.status, bodyText });
+        throw err;
       }
 
       return response.json();
@@ -118,6 +136,7 @@ const EmployeePerformancePage: React.FC = () => {
     async function load() {
       setLoading(true);
       setError(null);
+      setHttpStatus(null);
 
       try {
         const url = `/api/hr/resultados-kpi/?periodo=${encodeURIComponent(periodo)}`;
@@ -125,13 +144,25 @@ const EmployeePerformancePage: React.FC = () => {
         if (cancelled) return;
         setResultados(Array.isArray(data) ? (data as ResultadoKPI[]) : []);
       } catch (e) {
-        console.error('Error desempeño:', e);
+        const err = e as HttpError;
+        const status = typeof err?.status === 'number' ? err.status : null;
+        setHttpStatus(status);
         if (!cancelled) {
-          setError(
-            t('employeeDashboard.performance.fetchWarning', {
-              defaultValue: '⚠️ No se pudieron cargar los datos desde el servidor.',
-            })
-          );
+          // Mostrar banner discreto SOLO si el backend realmente falló
+          // (404/500 u otros no-OK). No mostrar si solo está vacío.
+          if (status === 404 || (status !== null && status >= 500)) {
+            setError(
+              t('employeeDashboard.performance.fetchWarning', {
+                defaultValue: 'No se pudieron cargar tus KPIs desde el servidor.',
+              })
+            );
+          } else if (status !== null) {
+            setError(
+              t('employeeDashboard.performance.error', {
+                defaultValue: 'Ocurrió un error al cargar tus KPIs.',
+              })
+            );
+          }
           setResultados([]);
         }
       } finally {
@@ -157,18 +188,17 @@ const EmployeePerformancePage: React.FC = () => {
   const noDataAvailable = resultados.length === 0;
 
   const semaforo = (r: ResultadoKPI) => {
-    // Usar prioritaria y explícitamente el enumerado del backend.
     const c = (r.clasificacion || '').toUpperCase();
-    if (c === 'VERDE') return { label: t('employeeDashboard.performance.semaforo.green', { defaultValue: 'Verde' }), cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-    if (c === 'AMARILLO') return { label: t('employeeDashboard.performance.semaforo.yellow', { defaultValue: 'Amarillo' }), cls: 'bg-amber-50 text-amber-700 border-amber-200' };
-    if (c === 'ROJO') return { label: t('employeeDashboard.performance.semaforo.red', { defaultValue: 'Rojo' }), cls: 'bg-red-50 text-red-700 border-red-200' };
-    // fallback por porcentaje
+    // Reglas proyecto (clasificación manda; si no hay, por %)
     const pct = toNumber(r.cumplimiento_pct, NaN);
-    if (Number.isFinite(pct)) {
-      if (pct >= 80) return { label: t('employeeDashboard.performance.semaforo.green', { defaultValue: 'Verde' }), cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-      if (pct >= 50) return { label: t('employeeDashboard.performance.semaforo.yellow', { defaultValue: 'Amarillo' }), cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+    const color = kpiColorBy(c, pct);
+
+    if (color.text.includes('emerald'))
+      return { label: t('employeeDashboard.performance.semaforo.green', { defaultValue: 'Verde' }), cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    if (color.text.includes('amber'))
+      return { label: t('employeeDashboard.performance.semaforo.yellow', { defaultValue: 'Amarillo' }), cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+    if (color.text.includes('red'))
       return { label: t('employeeDashboard.performance.semaforo.red', { defaultValue: 'Rojo' }), cls: 'bg-red-50 text-red-700 border-red-200' };
-    }
     return { label: t('employeeDashboard.performance.semaforo.unknown', { defaultValue: 'Sin clasificación' }), cls: 'bg-slate-50 text-slate-700 border-slate-200' };
   };
 
@@ -178,6 +208,10 @@ const EmployeePerformancePage: React.FC = () => {
     const total = resultados.reduce((acc, r) => acc + toNumber(r.cumplimiento_pct, 0), 0);
     return Math.round(total / resultados.length);
   }, [resultados]);
+
+  const overallColor = useMemo(() => {
+    return kpiColorBy(undefined, avgCumplimiento);
+  }, [avgCumplimiento]);
 
   const serieCumplimiento = useMemo(() => {
     // Serie simple por KPI (para charts: nombre vs %)
@@ -213,20 +247,62 @@ const EmployeePerformancePage: React.FC = () => {
     };
   }, [resultados]);
 
-  const fallbackNoChartText = (
-    <p className="text-sm text-slate-400 text-center mt-6">
-      {t('employeeDashboard.performance.noChartData', { defaultValue: 'No hay datos suficientes para mostrar el gráfico' })}
-    </p>
-  );
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900 mx-auto mb-4"></div>
-          <p className="text-slate-500">
-            {t('employeeDashboard.performance.loading', { defaultValue: 'Cargando desempeño...' })}
-          </p>
+      <div className="animate-fade-in space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <Skeleton className="h-7 w-56" />
+            <Skeleton className="h-4 w-72 mt-2" />
+          </div>
+          <div className="flex gap-2 items-center">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-10 w-36" />
+            <Skeleton className="h-10 w-40" />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 min-h-[300px]">
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="min-h-[200px]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="w-full">
+                  <Skeleton className="h-3 w-32" />
+                  <Skeleton className="h-9 w-24 mt-2" />
+                </div>
+                <Skeleton className="h-6 w-6 rounded" />
+              </div>
+              <Skeleton className="h-[224px] w-full mt-4" />
+            </Card>
+
+            <Card className="min-h-[200px]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="w-full">
+                  <Skeleton className="h-3 w-32" />
+                  <Skeleton className="h-9 w-24 mt-2" />
+                </div>
+                <Skeleton className="h-6 w-6 rounded" />
+              </div>
+              <Skeleton className="h-[224px] w-full mt-4" />
+            </Card>
+          </div>
+
+          <div className="space-y-6">
+            <Card className="min-h-[200px]">
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-9 w-24 mt-2" />
+              <Skeleton className="h-[96px] w-full mt-4" />
+            </Card>
+            <Card className="min-h-[200px]">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-[176px] w-full mt-4" />
+              <div className="mt-4 space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-11/12" />
+                <Skeleton className="h-4 w-10/12" />
+              </div>
+            </Card>
+          </div>
         </div>
       </div>
     );
@@ -234,13 +310,8 @@ const EmployeePerformancePage: React.FC = () => {
 
   return (
     <div className="animate-fade-in space-y-6">
-      {/* MARCADOR FORZADO (diagnóstico de render) */}
-      <div style={{ border: '2px solid red', padding: '16px' }}>
-        <h2 style={{ fontSize: '18px', fontWeight: 'bold' }}>EmployeePerformancePage MONTADO</h2>
-      </div>
-
       {error ? (
-        <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-lg">
+        <div className="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-4 py-3 rounded-lg">
           {error}
         </div>
       ) : null}
@@ -268,11 +339,6 @@ const EmployeePerformancePage: React.FC = () => {
           <p className="text-slate-500 mt-1">
             {t('employeeDashboard.performance.subtitle', { defaultValue: 'Página de KPIs del empleado' })}
           </p>
-          {noDataAvailable ? (
-            <p className="text-amber-700 text-sm mt-2">
-              {t('employeeDashboard.performance.noData', { defaultValue: 'Sin datos registrados aún' })}
-            </p>
-          ) : null}
         </div>
 
         <div className="flex gap-2 items-center">
@@ -305,14 +371,18 @@ const EmployeePerformancePage: React.FC = () => {
                 </p>
                 <p className="text-3xl font-bold text-slate-900 mt-1">{resultados.length}</p>
               </div>
-              <div className="text-slate-400">
-                <Calendar size={20} />
+              <div className="text-slate-500">
+                <Calendar size={20} strokeWidth={2} />
               </div>
             </div>
 
             <div className="w-full mt-4 min-w-0" style={{ height: 224, minHeight: 224, minWidth: 0 }}>
               {serieValores.length === 0 ? (
-                fallbackNoChartText
+                <div className="h-full flex items-center justify-center">
+                  <p className="text-sm text-slate-400">
+                    {t('employeeDashboard.performance.empty', { defaultValue: 'No hay KPIs registrados para este periodo.' })}
+                  </p>
+                </div>
               ) : (
                 <ResponsiveContainer width="100%" height={224}>
                   <AreaChart data={serieValores} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
@@ -333,16 +403,20 @@ const EmployeePerformancePage: React.FC = () => {
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                   {t('employeeDashboard.performance.kpis.hours.title', { defaultValue: 'Horas Trabajadas' })}
                 </p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">{avgCumplimiento}%</p>
+                <p className={`text-3xl font-bold mt-1 ${overallColor.text}`}>{avgCumplimiento}%</p>
               </div>
-              <div className="text-slate-400">
-                <Clock size={20} />
+              <div className="text-slate-500">
+                <Clock size={20} strokeWidth={2} />
               </div>
             </div>
 
             <div className="w-full mt-4 min-w-0" style={{ height: 224, minHeight: 224, minWidth: 0 }}>
               {serieCumplimiento.length === 0 ? (
-                fallbackNoChartText
+                <div className="h-full flex items-center justify-center">
+                  <p className="text-sm text-slate-400">
+                    {t('employeeDashboard.performance.empty', { defaultValue: 'No hay KPIs registrados para este periodo.' })}
+                  </p>
+                </div>
               ) : (
                 <ResponsiveContainer width="100%" height={224}>
                   <AreaChart data={serieCumplimiento} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
@@ -350,7 +424,7 @@ const EmployeePerformancePage: React.FC = () => {
                     <XAxis dataKey="name" hide />
                     <YAxis hide />
                     <RechartsTooltip />
-                    <Area type="monotone" dataKey="value" stroke="#10b981" fill="#10b981" fillOpacity={0.12} strokeWidth={2} />
+                    <Area type="monotone" dataKey="value" stroke={overallColor.stroke} fill={overallColor.fill} fillOpacity={0.12} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               )}
@@ -363,17 +437,21 @@ const EmployeePerformancePage: React.FC = () => {
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
               {t('employeeDashboard.performance.kpis.punctuality.title', { defaultValue: 'Nivel de Puntualidad' })}
             </p>
-            <p className="text-3xl font-bold text-slate-900 mt-1">{avgCumplimiento}%</p>
+            <p className={`text-3xl font-bold mt-1 ${overallColor.text}`}>{avgCumplimiento}%</p>
 
             <div className="w-full mt-3 min-w-0" style={{ height: 96, minHeight: 96, minWidth: 0 }}>
               {serieCumplimiento.length === 0 ? (
-                fallbackNoChartText
+                <div className="h-full flex items-center justify-center">
+                  <p className="text-xs text-slate-400">
+                    {t('employeeDashboard.performance.empty', { defaultValue: 'No hay KPIs registrados para este periodo.' })}
+                  </p>
+                </div>
               ) : (
                 <ResponsiveContainer width="100%" height={96}>
                   <AreaChart data={serieCumplimiento} margin={{ left: 0, right: 0, top: 8, bottom: 0 }}>
                     <XAxis dataKey="name" hide />
                     <YAxis hide />
-                    <Area type="monotone" dataKey="value" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.12} strokeWidth={2} />
+                    <Area type="monotone" dataKey="value" stroke={overallColor.stroke} fill={overallColor.fill} fillOpacity={0.12} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               )}
@@ -387,7 +465,11 @@ const EmployeePerformancePage: React.FC = () => {
 
             <div className="w-full mt-3 min-w-0" style={{ height: 176, minHeight: 176, minWidth: 0 }}>
               {requestsData.total === 0 ? (
-                fallbackNoChartText
+                <div className="h-full flex items-center justify-center">
+                  <p className="text-xs text-slate-400">
+                    {t('employeeDashboard.performance.empty', { defaultValue: 'No hay KPIs registrados para este periodo.' })}
+                  </p>
+                </div>
               ) : (
                 <ResponsiveContainer width="100%" height={176}>
                   <PieChart>

@@ -5,9 +5,11 @@ from django.db import migrations
 
 class Migration(migrations.Migration):
 
+    # NOTA: Este archivo era un duplicado de 0004_merge_20260118_1456.
+    # Se mantiene como alias lineal para evitar múltiples leaf nodes.
+    # Si prefieres, puedes borrarlo del repositorio.
     dependencies = [
-        ('hr', '0003_add_tipo_ausencia_activo'),
-        ('hr', '0003_alter_contrato_empresa_id_alter_empleado_empresa_id_and_more'),
+        ('hr', '0004_merge_20260118_1456'),
     ]
 
     operations = [
