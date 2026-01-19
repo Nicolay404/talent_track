@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from apps.users.permissions import IsSuperAdmin
 from apps.users.permissions import IsSuperAdminOrAuditor
 
-from .models import LogAuditoria, Notification
-from .serializers import LogAuditoriaSerializer, NotificationSerializer
+from ..models import LogAuditoria, Notification
+from ..serializers import LogAuditoriaSerializer, NotificationSerializer
 from django.utils import timezone
 from datetime import timedelta
 from django.utils.dateparse import parse_date # <--- Nuevo, para leer fechas del calendario

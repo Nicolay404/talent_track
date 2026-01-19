@@ -9,6 +9,7 @@ import { Button } from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import { serviciosExtendidos } from '../../../services/serviciosExtendidos';
 import apiClient from '../../../services/apiClient';
+import contractService from '../../../services/contract.service';
 
 interface PlantillaContrato {
   id: string;
@@ -61,10 +62,10 @@ const ContratosPage: React.FC = () => {
     try {
       setCargando(true);
       const [plantillasData, contratosData] = await Promise.all([
-        serviciosExtendidos.contratos.listarPlantillasContrato(),
+        contractService.getPlantillas(),
         serviciosExtendidos.contratos.listarContratos(),
       ]);
-      setPlantillas(plantillasData);
+      setPlantillas(plantillasData as any);
       setContratos(contratosData);
     } catch (error) {
       console.error('Error cargando datos:', error);
@@ -130,11 +131,13 @@ EL EMPLEADOR                                EL TRABAJADOR
   const handleGuardarPlantilla = async () => {
     try {
       setGuardando(true);
-      if (editando && plantillaActual.id) {
-        await serviciosExtendidos.contratos.actualizarPlantillaContrato(plantillaActual.id, plantillaActual);
-      } else {
-        await serviciosExtendidos.contratos.crearPlantillaContrato(plantillaActual);
-      }
+      const payload: any = {
+        ...plantillaActual,
+        empresa: (window as any).empresaId || "1",
+        variables_detectadas: extractionVariables(plantillaActual.contenido || ""),
+      };
+      
+      await contractService.savePlantilla(payload);
       setModalPlantilla(false);
       cargarDatos();
     } catch (error) {
@@ -142,6 +145,16 @@ EL EMPLEADOR                                EL TRABAJADOR
     } finally {
       setGuardando(false);
     }
+  };
+
+  const extractionVariables = (contenido: string) => {
+    const regex = /\{\{(\w+)\}\}/g;
+    const variables: any = {};
+    let match;
+    while ((match = regex.exec(contenido)) !== null) {
+      variables[match[1]] = "";
+    }
+    return variables;
   };
 
   const handleEliminarPlantilla = async (id: string) => {

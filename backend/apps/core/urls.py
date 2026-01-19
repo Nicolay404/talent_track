@@ -31,6 +31,7 @@ from .views_extended import (
     ClearLogsView,
     ResetSystemView,
 )
+from .views.institucional import DocumentoInstitucionalViewSet
 
 router = DefaultRouter()
 router.register(r'configuracion', ConfiguracionSistemaViewSet, basename='configuracion')
@@ -47,7 +48,8 @@ router.register(r'sessions', SesionActivaViewSet, basename='session')
 router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
 router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
 
-router.register(r'auditoria', LogAuditoriaViewSet, basename='auditoria') 
+router.register(r'auditoria', LogAuditoriaViewSet, basename='auditoria')
+router.register(r'documentos-institucionales', DocumentoInstitucionalViewSet, basename='documento-institucional')
 router.register(r'notifications', NotificationViewSet, basename='notification')
 router.register(r'logs', LogAuditoriaViewSet, basename='log')
 

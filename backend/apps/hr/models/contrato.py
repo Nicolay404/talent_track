@@ -74,3 +74,21 @@ class Contrato(models.Model):
 
     def __str__(self) -> str:  # pragma: no cover
         return f"Contrato {self.id} - {self.empleado}"
+
+
+class PlantillaContrato(models.Model):
+    empresa = models.ForeignKey(
+        "companies.Empresa",
+        on_delete=models.CASCADE,
+        related_name="plantillas_contrato_hr"
+    )
+    nombre = models.CharField(max_length=150)
+    contenido = models.TextField()  # HTML/Markdown
+    variables_detectadas = models.JSONField(default=dict)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "hr_plantilla_contrato"
+
+    def __str__(self):
+        return self.nombre

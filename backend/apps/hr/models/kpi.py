@@ -1,6 +1,8 @@
 from django.db import models
 
 
+# --- CHOICES ---
+
 class UnidadKPI(models.TextChoices):
     PORCENTAJE = "PORCENTAJE", "Porcentaje"
     PUNTOS = "PUNTOS", "Puntos"
@@ -15,22 +17,65 @@ class ClasificacionKPI(models.TextChoices):
     ROJO = "ROJO", "Rojo"
 
 
-class KPI(models.Model):
-    """Indicador de desempeño.
+class FrecuenciaKPI(models.TextChoices):
+    MENSUAL = "MENSUAL", "Mensual"
+    TRIMESTRAL = "TRIMESTRAL", "Trimestral"
 
-    Dominio:
-    - id: Long, PK
-    - codigo: string, único
-    - nombre: string
-    - descripcion: texto
-    - unidad: UnidadKPI
-    - origen_datos: string
-    - meta: número
-    - formula: string (descriptiva, no evaluada aquí)
-    """
+
+# --- MODERN MODELS ---
+
+class DefinicionKPI(models.Model):
+    empresa = models.ForeignKey(
+        "companies.Empresa",
+        on_delete=models.CASCADE,
+        related_name="definiciones_kpi_hr",
+    )
+    nombre = models.CharField(max_length=150)
+    descripcion = models.TextField(null=True, blank=True)
+    unidad_medida = models.CharField(max_length=50)  # %, número, moneda
+    frecuencia = models.CharField(
+        max_length=20,
+        choices=FrecuenciaKPI.choices,
+        default=FrecuenciaKPI.MENSUAL
+    )
+    meta_por_defecto = models.FloatField()
+
+    class Meta:
+        db_table = "hr_kpi_definicion"
+
+    def __str__(self):
+        return self.nombre
+
+
+class ResultadoKPI(models.Model):
+    definicion = models.ForeignKey(
+        "DefinicionKPI",
+        on_delete=models.CASCADE,
+        related_name="resultados"
+    )
+    empleado = models.ForeignKey(
+        "hr.Empleado",
+        on_delete=models.CASCADE,
+        related_name="resultados_kpis"
+    )
+    periodo = models.CharField(max_length=7)  # ej: '2026-01'
+    valor_actual = models.DecimalField(max_digits=10, decimal_places=2)
+    fecha_actualizacion = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "hr_kpi_resultado"
+        unique_together = ("definicion", "empleado", "periodo")
+
+    def __str__(self):
+        return f"{self.definicion.nombre} - {self.empleado} - {self.periodo}"
+
+
+# --- LEGACY MODELS ---
+
+class KPI(models.Model):
+    """Indicador de desempeño (Legacy)."""
 
     id = models.BigAutoField(primary_key=True)
-
     empresa_id = models.BigIntegerField()
     codigo = models.CharField(max_length=50, unique=True)
     nombre = models.CharField(max_length=150)
@@ -51,7 +96,7 @@ class KPI(models.Model):
 
 
 class PlantillaKPI(models.Model):
-    """Plantilla de KPIs aplicable a puesto, unidad o empleado."""
+    """Plantilla de KPIs aplicable a puesto, unidad o empleado (Legacy)."""
 
     id = models.BigAutoField(primary_key=True)
     empresa_id = models.BigIntegerField()
@@ -67,7 +112,7 @@ class PlantillaKPI(models.Model):
 
 
 class AsignacionKPI(models.Model):
-    """Asignación de una plantilla de KPIs a un empleado."""
+    """Asignación de una plantilla de KPIs a un empleado (Legacy)."""
 
     id = models.BigAutoField(primary_key=True)
     empresa_id = models.BigIntegerField()
@@ -93,48 +138,8 @@ class AsignacionKPI(models.Model):
         return f"Asignación KPI {self.empleado} - {self.desde}"
 
 
-class ResultadoKPI(models.Model):
-    """Resultado calculado de un KPI para un empleado y periodo."""
-
-    id = models.BigAutoField(primary_key=True)
-
-    empresa_id = models.BigIntegerField()
-
-    kpi = models.ForeignKey(
-        "hr.KPI",
-        on_delete=models.PROTECT,
-        related_name="resultados",
-    )
-    empleado = models.ForeignKey(
-        "hr.Empleado",
-        on_delete=models.PROTECT,
-        related_name="resultados_kpi",
-    )
-
-    periodo = models.CharField(max_length=20)
-    valor = models.FloatField()
-    cumplimiento_pct = models.FloatField(default=0)
-    clasificacion = models.CharField(
-        max_length=20,
-        choices=ClasificacionKPI.choices,
-        null=True,
-        blank=True,
-    )
-    calculado_el = models.DateTimeField(null=True, blank=True)
-    fuente = models.CharField(max_length=50, null=True, blank=True)
-
-    class Meta:
-        db_table = "resultado_kpi"
-        indexes = [
-            models.Index(fields=["empresa_id", "empleado_id"], name="idx_resultadokpi_emp_empleado"),
-        ]
-
-    def __str__(self) -> str:  # pragma: no cover
-        return f"{self.kpi} - {self.empleado} - {self.periodo}"
-
-
 class EvaluacionDesempeno(models.Model):
-    """Evaluación de desempeño basada en un instrumento (p.ej. 360)."""
+    """Evaluación de desempeño basada en un instrumento (Legacy)."""
 
     id = models.BigAutoField(primary_key=True)
     empresa_id = models.BigIntegerField()

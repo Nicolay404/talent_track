@@ -820,5 +820,90 @@
       "insufficientVacation": "Saldo insuficiente: tienes {{count}} día(s) disponible(s).",
       "insufficientPermission": "Saldo insuficiente: tienes {{count}} hora(s) disponible(s)."
     }
+  },
+  "employeeDashboard": {
+    "welcome": "Hola {{name}}",
+    "welcomeSubtitle": "Este es el resumen de tu actividad y desempeño.",
+    "quickActions": "Acciones Rápidas",
+    "markAttendance": "Registrar Asistencia",
+    "requestLeave": "Solicitar Permiso",
+    "viewTasks": "Ver Mis Tareas",
+    "charts": {
+      "attendance": {
+        "title": "Registro de Asistencia",
+        "label": "Asistencia",
+        "description": "Tu asistencia histórica este mes",
+        "empty": "No hay datos de asistencia este periodo",
+        "present": "Días Presente",
+        "absent": "Inasistencias"
+      },
+      "punctuality": {
+        "title": "Puntualidad",
+        "label": "Puntualidad",
+        "description": "Basado en tu horario de entrada",
+        "empty": "Sin registros de puntualidad",
+        "onTime": "A tiempo",
+        "late": "Con retraso"
+      },
+      "tasks": {
+        "title": "Progreso de Tareas",
+        "label": "Tareas",
+        "description": "Tareas asignadas vs completadas",
+        "empty": "Sin tareas asignadas",
+        "completed": "Completadas",
+        "pending": "Pendientes"
+      },
+      "requests": {
+        "title": "Estado de Solicitudes",
+        "label": "Solicitudes",
+        "description": "Vacaciones, permisos y trámites",
+        "empty": "No has realizado solicitudes",
+        "approved": "Aprobadas",
+        "pending": "En revisión",
+        "rejected": "Rechazadas"
+      }
+    },
+    "insights": {
+      "avgArrival": "Puntualidad Media",
+      "avgArrivalEarly": "Llegas {{minutes}} min antes en promedio",
+      "avgArrivalLate": "Llegas {{minutes}} min tarde en promedio",
+      "avgArrivalOnTime": "Llegas a tiempo en promedio",
+      "attendanceTrend": "Tendencia de Asistencia",
+      "attendanceUp": "Mejoró un {{value}}% respecto al mes anterior",
+      "attendanceDown": "Bajó un {{value}}% respecto al mes anterior",
+      "streak": "Racha Impecable",
+      "streakValue": "{{days}} días sin faltas",
+      "vacations": "Vacaciones Disponibles",
+      "vacationsValue": "{{days}} días por disfrutar",
+      "overdueTasks": "Tareas Vencidas",
+      "overdueTasksValue": "{{count}} tareas requieren atención"
+    },
+    "tasks": {
+      "title": "Tareas Próximas",
+      "noTasks": "¡Estás al día! No tienes tareas pendientes.",
+      "viewAll": "Ver todas las tareas",
+      "dueDate": "Vence: {{date}}"
+    },
+    "requests": {
+      "title": "Mis Solicitudes Recientes",
+      "noRequests": "No hay solicitudes recientes.",
+      "viewHistory": "Ver historial"
+    },
+    "attendance": {
+      "title": "Últimos Marcajes",
+      "date": "Fecha",
+      "checkIn": "Entrada",
+      "checkOut": "Salida",
+      "hours": "Horas",
+      "status": "Estado",
+      "viewMore": "Ver detalle",
+      "empty": "No hay marcajes registrados"
+    },
+    "mockData": {
+      "taskUpdateInfo": "Actualizar información de contacto",
+      "taskPerformance": "Revisar evaluación de desempeño",
+      "taskSecurity": "Completar curso de seguridad",
+      "dateJan15Short": "15 Ene"
+    }
   }
 }

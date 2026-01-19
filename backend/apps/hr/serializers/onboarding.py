@@ -4,9 +4,9 @@ from ..models.empleado import Empleado
 
 
 class OnboardingProcesoSerializer(serializers.ModelSerializer):
-    nombre_empleado = serializers.CharField(source='empleado.get_nombre_completo', read_only=True)
-    puesto_empleado = serializers.CharField(source='empleado.puesto.nombre', read_only=True)
-    avatar_url = serializers.CharField(source='empleado.foto_url', read_only=True)
+    nombre_empleado = serializers.CharField(source='empleado.get_nombre_completo', read_only=True, default="")
+    puesto_empleado = serializers.SerializerMethodField()
+    avatar_url = serializers.CharField(source='empleado.foto_url', read_only=True, allow_null=True)
 
     class Meta:
         model = OnboardingProceso
@@ -17,9 +17,21 @@ class OnboardingProcesoSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'empresa_id', 'progreso']
 
+    def get_puesto_empleado(self, obj):
+        try:
+            if obj.empleado and obj.empleado.puesto:
+                return obj.empleado.puesto.nombre
+        except (AttributeError, Exception):
+            pass
+        return "No asignado"
+
     def validate_empleado(self, value):
         # El empleado debe pertenecer a la misma empresa que el usuario
-        user = self.context['request'].user
-        if value.empresa_id != user.empresa_id:
+        request = self.context.get('request')
+        if not request:
+            return value
+            
+        user = request.user
+        if user and hasattr(user, 'empresa_id') and value.empresa_id != user.empresa_id:
             raise serializers.ValidationError("El empleado no pertenece a su empresa.")
         return value

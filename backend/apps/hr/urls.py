@@ -11,7 +11,10 @@ from .views import (
     OnboardingViewSet,
     EvaluacionViewSet,
 )
-from .views.dashboard import rrhh_dashboard_stats
+from .views.kpi import DefinicionKPIViewSet
+from .views.contrato import PlantillaContratoViewSet
+from .views.documento import DocumentoEmpleadoViewSet
+from .views.dashboard import rrhh_dashboard_stats, employee_dashboard_stats
 from .views.asistencia_admin import asistencia_admin_stats
 from apps.hr.views.asistencia_movil import AsistenciaMovilViewSet
 
@@ -25,11 +28,15 @@ router.register(r"asistencia-empleado", AsistenciaMovilViewSet, basename="asiste
 router.register(r"resultados-kpi", ResultadoKPIViewSet, basename="resultados-kpi")
 router.register(r"onboarding", OnboardingViewSet, basename="onboarding")
 router.register(r"evaluaciones", EvaluacionViewSet, basename="evaluaciones")
+router.register(r"definiciones-kpi", DefinicionKPIViewSet, basename="definiciones-kpi")
+router.register(r"plantillas-contrato", PlantillaContratoViewSet, basename="plantillas-contrato")
+router.register(r"documentos-empleado", DocumentoEmpleadoViewSet, basename="documentos-empleado")
 
 
 urlpatterns = [
     path("", include(router.urls)),
     path("dashboard-stats/", rrhh_dashboard_stats, name="rrhh-dashboard-stats"),
+    path("dashboard/employee-stats/", employee_dashboard_stats, name="employee-dashboard-stats"),
     path("asistencia-admin/stats/", asistencia_admin_stats, name="asistencia-admin-stats"),
     path('asistencia/movil/', include('apps.hr.urls_movil')),
 ]

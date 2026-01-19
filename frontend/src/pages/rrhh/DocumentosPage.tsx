@@ -3,6 +3,8 @@ import { FileText, Upload, Download, Eye, Trash2, Search, Filter } from 'lucide-
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { serviciosAPI } from '../../services/serviciosAPI';
+import documentService from '../../services/document.service';
+import apiClient from '../../services/apiClient';
 
 const DocumentosPage: React.FC = () => {
   const [documentos, setDocumentos] = useState<any[]>([]);
@@ -17,8 +19,8 @@ const DocumentosPage: React.FC = () => {
 
   const cargarDocumentos = async () => {
     try {
-      const docs = await serviciosAPI.documentos.listarDocumentos();
-      setDocumentos(docs);
+      const resp = await apiClient.get('/hr/documentos-empleado/');
+      setDocumentos(resp.data);
     } catch (error) {
       console.error('Error al cargar documentos:', error);
     } finally {
@@ -31,7 +33,7 @@ const DocumentosPage: React.FC = () => {
     const formData = new FormData(event.currentTarget);
     
     try {
-      await serviciosAPI.documentos.subirDocumento(formData);
+      await documentService.uploadDocument(formData);
       setMostrarModalSubida(false);
       cargarDocumentos();
     } catch (error) {

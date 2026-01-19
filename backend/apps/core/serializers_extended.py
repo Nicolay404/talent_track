@@ -25,6 +25,7 @@ from .models_extended import (
     Webhook,
     EventoSistema,
 )
+from .models.institucional import DocumentoInstitucional
 
 
 class PaisSerializer(serializers.ModelSerializer):
@@ -514,3 +515,9 @@ class EventoSistemaSerializer(serializers.ModelSerializer):
             delta = obj.procesado_el - obj.creado_el
             return round(delta.total_seconds(), 2)
         return None
+
+
+class DocumentoInstitucionalSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DocumentoInstitucional
+        fields = "__all__"

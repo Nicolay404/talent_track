@@ -18,6 +18,7 @@ import {
 import { Calendar, Clock, ChevronRight } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { useAuth } from '../hooks/useAuth';
+import kpiService, { ResultadoKPI } from '../services/kpi.service';
 
 type AttendanceRow = {
   fecha?: string;
@@ -48,20 +49,6 @@ const parseTimeToMinutes = (timeStr: unknown): number | null => {
 };
 
 const safeArray = (j: any): any[] => (Array.isArray(j) ? j : Array.isArray(j?.results) ? j.results : []);
-
-type ResultadoKPI = {
-  id: number;
-  periodo: string;
-  // Backend puede enviar Decimal como número o string; normalizamos al consumir.
-  valor: number | string;
-  cumplimiento_pct: number | string;
-  clasificacion?: 'VERDE' | 'AMARILLO' | 'ROJO' | null;
-  kpi: number;
-  kpi_codigo?: string;
-  kpi_nombre?: string;
-  kpi_unidad?: string;
-  kpi_meta?: number;
-};
 
 const toNumber = (v: unknown, fallback = 0): number => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
@@ -111,58 +98,29 @@ const EmployeePerformancePage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
 
-    const getJson = async (url: string) => {
-      const headers: Record<string, string> = { Accept: 'application/json' };
-      if (tokenAcceso) headers.Authorization = `Bearer ${tokenAcceso}`;
-
-      const response = await fetch(url, {
-        method: 'GET',
-        credentials: 'include',
-        headers,
-      });
-
-      if (!response.ok) {
-        const bodyText = await response.text().catch(() => '');
-        const err: HttpError = new Error(`HTTP ${response.status}`);
-        err.status = response.status;
-        // Mantener bodyText solo para depuración en consola.
-        console.error('Error desempeño:', { status: response.status, bodyText });
-        throw err;
-      }
-
-      return response.json();
-    };
-
     async function load() {
       setLoading(true);
       setError(null);
       setHttpStatus(null);
 
       try {
-        const url = `/api/hr/resultados-kpi/?periodo=${encodeURIComponent(periodo)}`;
-        const data = await getJson(url);
+        const data = await kpiService.getMyResults(periodo);
         if (cancelled) return;
-        setResultados(Array.isArray(data) ? (data as ResultadoKPI[]) : []);
-      } catch (e) {
-        const err = e as HttpError;
-        const status = typeof err?.status === 'number' ? err.status : null;
+        setResultados(Array.isArray(data) ? data : []);
+      } catch (e: any) {
+        if (cancelled) return;
+        const status = e.response?.status || e.status || null;
         setHttpStatus(status);
-        if (!cancelled) {
-          // Mostrar banner discreto SOLO si el backend realmente falló
-          // (404/500 u otros no-OK). No mostrar si solo está vacío.
-          if (status === 404 || (status !== null && status >= 500)) {
-            setError(
-              t('employeeDashboard.performance.fetchWarning', {
-                defaultValue: 'No se pudieron cargar tus KPIs desde el servidor.',
-              })
-            );
-          } else if (status !== null) {
-            setError(
-              t('employeeDashboard.performance.error', {
-                defaultValue: 'Ocurrió un error al cargar tus KPIs.',
-              })
-            );
-          }
+        
+        // Manejar 404 como "no hay resultados" (0) en lugar de error fatal
+        if (status === 404) {
+          setResultados([]);
+        } else {
+          setError(
+            t("employeeDashboard.performance.error", {
+              defaultValue: "Ocurrió un error al cargar tus KPIs.",
+            })
+          );
           setResultados([]);
         }
       } finally {
@@ -170,12 +128,9 @@ const EmployeePerformancePage: React.FC = () => {
       }
     }
 
-    // Guard obligatorio: si aún no existe usuario, salir dejando loading en false
     if (!usuario) {
       setLoading(false);
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
 
     load();
@@ -183,15 +138,14 @@ const EmployeePerformancePage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [usuario, tokenAcceso, periodo, t]);
+  }, [usuario, periodo, t]);
 
   const noDataAvailable = resultados.length === 0;
 
   const semaforo = (r: ResultadoKPI) => {
-    const c = (r.clasificacion || '').toUpperCase();
-    // Reglas proyecto (clasificación manda; si no hay, por %)
+    // Reglas proyecto (por %)
     const pct = toNumber(r.cumplimiento_pct, NaN);
-    const color = kpiColorBy(c, pct);
+    const color = kpiColorBy(undefined, pct);
 
     if (color.text.includes('emerald'))
       return { label: t('employeeDashboard.performance.semaforo.green', { defaultValue: 'Verde' }), cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
@@ -215,26 +169,25 @@ const EmployeePerformancePage: React.FC = () => {
 
   const serieCumplimiento = useMemo(() => {
     // Serie simple por KPI (para charts: nombre vs %)
-    return resultados.map(r => ({ name: r.kpi_codigo || String(r.kpi), value: toNumber(r.cumplimiento_pct, 0) }));
+    return resultados.map(r => ({ name: r.definicion_nombre, value: toNumber(r.cumplimiento_pct, 0) }));
   }, [resultados]);
 
   const serieValores = useMemo(() => {
-    return resultados.map(r => ({ name: r.kpi_codigo || String(r.kpi), value: toNumber(r.valor, 0) }));
+    return resultados.map(r => ({ name: r.definicion_nombre, value: toNumber(r.valor_actual, 0) }));
   }, [resultados]);
 
   const requestsData = useMemo(() => {
     // Para cumplir el card de "Solicitudes" con Pie/Bar sin endpoint de solicitudes:
-    // Se deriva de KPIs por clasificación (aprobadas/pendientes/rechazadas).
+    // Se deriva de KPIs por cumplimiento.
     let approved = 0;
     let pending = 0;
     let rejected = 0;
 
     for (const r of resultados) {
-      const c = (r.clasificacion || '').toUpperCase();
-      if (c === 'VERDE') approved += 1;
-      else if (c === 'AMARILLO') pending += 1;
-      else if (c === 'ROJO') rejected += 1;
-      else pending += 1;
+      const pct = toNumber(r.cumplimiento_pct, 0);
+      if (pct >= 80) approved += 1;
+      else if (pct >= 50) pending += 1;
+      else rejected += 1;
     }
 
     return {
@@ -489,7 +442,7 @@ const EmployeePerformancePage: React.FC = () => {
                 const s = semaforo(r);
                 return (
                   <div key={r.id} className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate text-slate-700">{r.kpi_nombre || r.kpi_codigo || String(r.kpi)}</span>
+                    <span className="truncate text-slate-700">{r.definicion_nombre}</span>
                     <span className={`px-2 py-0.5 rounded-full border ${s.cls}`}>{s.label}</span>
                   </div>
                 );

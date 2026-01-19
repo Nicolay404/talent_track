@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { serviciosExtendidos } from '../../services/serviciosExtendidos';
 import apiClient from '../../services/apiClient';
+import kpiService from '../../services/kpi.service';
 
 interface DefinicionKPI {
   id: string;
@@ -40,6 +41,13 @@ interface KPIEmpleado {
   estado: string;
 }
 
+const EmptyState: React.FC = () => (
+  <div className="text-center py-12">
+    <Target size={48} className="mx-auto text-slate-300 mb-4" />
+    <p className="text-slate-500">No hay definiciones de KPI configuradas</p>
+  </div>
+);
+
 const KPIsPage: React.FC = () => {
   const [tab, setTab] = useState<'definiciones' | 'asignaciones'>('definiciones');
   const [definiciones, setDefiniciones] = useState<DefinicionKPI[]>([]);
@@ -62,13 +70,24 @@ const KPIsPage: React.FC = () => {
     try {
       setCargando(true);
       const [defsData, kpisData] = await Promise.all([
-        serviciosExtendidos.kpis.listarDefinicionesKPI(),
+        kpiService.getAllDefinitions(),
         serviciosExtendidos.kpis.listarKPIsEmpleado(),
       ]);
-      setDefiniciones(defsData);
-      setKpisEmpleados(kpisData);
+      
+      // ✅ CORRECCIÓN: Manejo de respuesta paginada o array directo
+      if (defsData && (defsData as any).results) {
+        setDefiniciones((defsData as any).results);
+      } else if (Array.isArray(defsData)) {
+        setDefiniciones(defsData);
+      } else {
+        setDefiniciones([]);
+      }
+      
+      setKpisEmpleados(kpisData || []);
     } catch (error) {
       console.error('Error cargando KPIs:', error);
+      setDefiniciones([]);
+      setKpisEmpleados([]);
     } finally {
       setCargando(false);
     }
@@ -112,20 +131,19 @@ const KPIsPage: React.FC = () => {
         .replace(/^_+|_+$/g, '');
 
       const payload: any = {
-        codigo: codigoBase || `kpi_${Date.now()}`,
         nombre,
         descripcion: definicionActual.descripcion || '',
-        tipo: definicionActual.tipo || 'porcentaje',
-        unidad: definicionActual.unidad || null,
-        meta_default: definicionActual.meta_default ?? null,
-        frecuencia: definicionActual.frecuencia || 'mensual',
-        activo: definicionActual.activo ?? true,
+        unidad_medida: definicionActual.unidad || '%',
+        meta_por_defecto: definicionActual.meta_default ?? 0,
+        frecuencia: (definicionActual.frecuencia || 'MENSUAL').toUpperCase(),
+        empresa: (window as any).empresaId || "1", // Idealmente del context
       };
 
       if (editando && definicionActual.id) {
-        await serviciosExtendidos.kpis.actualizarDefinicionKPI(definicionActual.id, payload);
+        // Implementar update si es necesario en kpiService
+        await apiClient.put(`/api/hr/definiciones-kpi/${definicionActual.id}/`, payload);
       } else {
-        await serviciosExtendidos.kpis.crearDefinicionKPI(payload);
+        await kpiService.createDefinition(payload);
       }
       setModalDefinicion(false);
       cargarDatos();
@@ -263,14 +281,6 @@ const KPIsPage: React.FC = () => {
               <div className="flex items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
               </div>
-            ) : definiciones.length === 0 ? (
-              <div className="text-center py-12">
-                <Target size={48} className="mx-auto text-slate-300 mb-4" />
-                <p className="text-slate-500">No hay definiciones de KPI configuradas</p>
-                <Button onClick={handleNuevaDefinicion} className="mt-4">
-                  <Plus size={16} className="mr-1" /> Crear Primera Definición
-                </Button>
-              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -285,36 +295,44 @@ const KPIsPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-                    {definiciones.map((def) => (
-                      <tr key={def.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-slate-900 dark:text-white">{def.nombre}</div>
-                          {def.descripcion && (
-                            <p className="text-sm text-slate-500">{def.descripcion}</p>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-sm">
-                          {def.meta_default ?? '-'} {def.unidad || ''}
-                        </td>
-                        <td className="px-4 py-3 text-sm capitalize">{def.frecuencia}</td>
-                        <td className="px-4 py-3 text-sm">{def.unidad || '-'}</td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`px-2 py-1 rounded text-xs ${def.activo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                            {def.activo ? 'Activo' : 'Inactivo'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button size="sm" variant="ghost" onClick={() => handleEditarDefinicion(def)}>
-                              <Edit size={14} />
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => handleEliminarDefinicion(def.id)}>
-                              <Trash2 size={14} className="text-red-500" />
-                            </Button>
-                          </div>
+                    {Array.isArray(definiciones) && definiciones.length > 0 ? (
+                      definiciones.map((def) => (
+                        <tr key={def.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-slate-900 dark:text-white">{def.nombre}</div>
+                            {def.descripcion && (
+                              <p className="text-sm text-slate-500">{def.descripcion}</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-sm">
+                            {def.meta_default ?? '-'} {def.unidad || ''}
+                          </td>
+                          <td className="px-4 py-3 text-sm capitalize">{def.frecuencia}</td>
+                          <td className="px-4 py-3 text-sm">{def.unidad || '-'}</td>
+                          <td className="px-4 py-3 text-center">
+                            <span className={`px-2 py-1 rounded text-xs ${def.activo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
+                              {def.activo ? 'Activo' : 'Inactivo'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button size="sm" variant="ghost" onClick={() => handleEditarDefinicion(def)}>
+                                <Edit size={14} />
+                              </Button>
+                              <Button size="sm" variant="ghost" onClick={() => handleEliminarDefinicion(def.id)}>
+                                <Trash2 size={14} className="text-red-500" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={6}>
+                          <EmptyState />
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>

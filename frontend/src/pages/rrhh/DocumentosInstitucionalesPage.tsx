@@ -4,10 +4,8 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { 
-  servicioDocumentosInstitucionales, 
-  servicioCumplimientoDocumental 
-} from '../../services/serviciosExtendidos';
+import documentService from '../../services/document.service';
+import apiClient from '../../services/apiClient';
 
 // Tipos
 interface DocumentoInstitucional {
@@ -231,8 +229,8 @@ function ModalDetalleDocumento({
   useEffect(() => {
     if (documento) {
       setCargandoVersiones(true);
-      servicioDocumentosInstitucionales
-        .obtenerVersiones(documento.id)
+      documentService
+        .getVersionesInstitucionales(documento.id)
         .then(setVersiones)
         .catch(console.error)
         .finally(() => setCargandoVersiones(false));
@@ -383,9 +381,9 @@ export default function DocumentosInstitucionalesPage() {
     setError(null);
     try {
       const [docs, resumenData, tiposData] = await Promise.all([
-        servicioDocumentosInstitucionales.listar({ tipo: filtroTipo, estado: filtroEstado }),
-        servicioDocumentosInstitucionales.obtenerResumen(),
-        servicioDocumentosInstitucionales.obtenerTipos(),
+        documentService.getInstitucionales({ tipo: filtroTipo, estado: filtroEstado }),
+        documentService.getResumenInstitucionales(),
+        documentService.getTiposInstitucionales(),
       ]);
       setDocumentos(docs);
       setResumen(resumenData);
@@ -415,14 +413,23 @@ export default function DocumentosInstitucionalesPage() {
 
   // Crear documento
   const handleCrearDocumento = async (datos: FormData) => {
-    await servicioDocumentosInstitucionales.crear(datos);
-    await cargarDatos();
+    try {
+      // Convertir FormData a JSON si el backend no espera multipart para institucionales
+      // O usar crearInstitucional si ya lo definimos
+      const data = Object.fromEntries(datos.entries());
+      await documentService.crearInstitucional(data);
+      await cargarDatos();
+      setModalNuevo(false);
+    } catch (err) {
+      console.error('Error creando documento:', err);
+    }
   };
 
   // Aprobar documento
   const handleAprobar = async (id: string) => {
     try {
-      await servicioDocumentosInstitucionales.aprobar(id);
+      // Ajustamos a la acción parcial o detail del ModelViewSet
+      await apiClient.patch(`/core/documentos-institucionales/${id}/`, { estado: 'VIGENTE' });
       await cargarDatos();
     } catch (err) {
       console.error('Error aprobando documento:', err);

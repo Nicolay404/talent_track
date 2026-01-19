@@ -1,9 +1,11 @@
 from .empleado import Empleado, EstadoEmpleado
 from .onboarding import OnboardingProceso, EstadoOnboarding
 from .desempeno import Evaluacion, EstadoEvaluacion
-from .contrato import Contrato, TipoContrato
+from .contrato import Contrato, TipoContrato, PlantillaContrato
 from .catalogo_contrato import CatalogoTipoContrato
 from .puesto import Puesto
+from .kpi import DefinicionKPI, FrecuenciaKPI
+from .documento import DocumentoEmpleado, TipoDocumento
 from .ausencia import (
 	TipoAusencia,
 	SolicitudAusencia,

@@ -101,6 +101,21 @@ class EmpresaViewSet(viewsets.ModelViewSet):
 				defaults={"rol_principal": role},
 			)
 
+			# [AUDITORÍA] Registrar la creación de la empresa
+			LogAuditoria.objects.create(
+				empresa_id=empresa.id,
+				usuario_id=request.user.id,
+				accion="CREAR_EMPRESA",
+				entidad="Empresa",
+				entidad_id=str(empresa.id),
+				detalles={
+					"razon_social": empresa.razon_social,
+					"ruc_nit": empresa.ruc_nit,
+					"admin_email": email
+				},
+				ip=request.META.get("REMOTE_ADDR"),
+			)
+
 			headers = self.get_success_headers(serializer.data)
 			return Response(
 				serializer.data,
