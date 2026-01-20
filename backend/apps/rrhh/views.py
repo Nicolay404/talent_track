@@ -16,9 +16,10 @@ from datetime import datetime, date, timedelta
 
 from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
 from django.db import connection, transaction
+from django.core.exceptions import ValidationError
 from apps.hr.models import Empleado, Puesto
 from apps.hr.models.empleado import EstadoEmpleado
-from apps.users.models import User
+from apps.users.models import User, Role
 from apps.companies.models import Empresa, UnidadOrganizacional, EstadoEmpresa
 from apps.core.models_extended import AlertaCritica
 from apps.users.permissions import IsEmpresaOperativa
@@ -129,6 +130,14 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                     password=password_temp
                 )
 
+                # 6.1 ASIGNACIÓN DE ROL (Crítico para Login)
+                print("   - Asignando Rol 'empleado'...")
+                rol_empleado, _ = Role.objects.get_or_create(
+                    nombre=Role.ROLE_EMPLEADO,
+                    defaults={'descripcion': 'Rol predeterminado para empleados'}
+                )
+                nuevo_usuario.roles.add(rol_empleado)
+
                 # 7. Crear Ficha Empleado
                 print(f"   - Creando Ficha Empleado en: {sucursal_obj.nombre}")
                 
@@ -174,6 +183,14 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                 serializer = self.get_serializer(empleado)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+        except ValidationError as e:
+            # Captura errores de validación de Django (ej: fechas mal formadas, campos únicos)
+            error_msg = str(e)
+            print(f"\n [ERROR VALIDACIÓN] {error_msg}")
+            return Response(
+                {"error": "Datos inválidos", "detalle": error_msg}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
         except Exception as e:
             error_msg = str(e)
             print(f"\n [ERROR CRÍTICO] {error_msg}")
