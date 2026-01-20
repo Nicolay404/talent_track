@@ -8,6 +8,13 @@ class EstadoDocInstitucional(models.TextChoices):
 
 
 class DocumentoInstitucional(models.Model):
+    TIPO_CHOICES = [
+        ('politica', 'Política'),
+        ('procedimiento', 'Procedimiento'),
+        ('manual', 'Manual'),
+        ('otro', 'Otro'),
+    ]
+
     empresa = models.ForeignKey(
         "companies.Empresa",
         on_delete=models.CASCADE,
@@ -15,8 +22,12 @@ class DocumentoInstitucional(models.Model):
     )
     titulo = models.CharField(max_length=150)
     codigo = models.CharField(max_length=50)
+    tipo = models.CharField(max_length=50, choices=TIPO_CHOICES, default='otro')
+    descripcion = models.TextField(blank=True, null=True)
     version = models.CharField(max_length=20)
     archivo = models.FileField(upload_to="documentos/institucionales/")
+    fecha_emision = models.DateField(null=True, blank=True)
+    fecha_vencimiento = models.DateField(null=True, blank=True)
     estado = models.CharField(
         max_length=20,
         choices=EstadoDocInstitucional.choices,

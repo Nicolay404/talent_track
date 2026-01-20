@@ -89,59 +89,66 @@ const OnboardingPage: React.FC = () => {
       {/* Lista de procesos activos */}
       <Card title="Procesos de Onboarding Activos">
         <div className="space-y-4">
-          {procesos.map((proceso) => (
-            <div key={proceso.id} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800 border-l-4 border-brand-500">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1">
-                    {proceso.avatar_url ? (
-                        <img src={proceso.avatar_url} alt={proceso.nombre_empleado} className="w-10 h-10 rounded-full object-cover border-2 border-brand-200" />
-                    ) : (
-                        <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold">
-                            {proceso.nombre_empleado?.charAt(0)}
-                        </div>
-                    )}
-                    <div>
-                        <h4 className="font-semibold text-slate-900 dark:text-white">{proceso.nombre_empleado}</h4>
-                        <p className="text-sm text-slate-600 dark:text-slate-400">{proceso.puesto_empleado}</p>
+          {Array.isArray(procesos) && procesos.length > 0 ? (
+            procesos.map((proceso) => (
+              <div key={proceso.id} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800 border-l-4 border-brand-500">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-1">
+                      {proceso.avatar_url ? (
+                          <img src={proceso.avatar_url} alt={proceso.nombre_empleado} className="w-10 h-10 rounded-full object-cover border-2 border-brand-200" />
+                      ) : (
+                          <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold">
+                              {proceso.nombre_empleado?.charAt(0)}
+                          </div>
+                      )}
+                      <div>
+                          <h4 className="font-semibold text-slate-900 dark:text-white">{proceso.nombre_empleado}</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400">{proceso.puesto_empleado}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="flex items-center gap-1">
+                        <Calendar size={12} />
+                        Ingreso: {new Date(proceso.fecha_inicio).toLocaleDateString()}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <FileText size={12} />
+                        {proceso.tareas_completadas}/{proceso.total_tareas} tareas
+                      </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Calendar size={12} />
-                      Ingreso: {new Date(proceso.fecha_inicio).toLocaleDateString()}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <FileText size={12} />
-                      {proceso.tareas_completadas}/{proceso.total_tareas} tareas
+                  <div className="text-right ml-4">
+                    <span className="text-2xl font-bold text-brand-600">{proceso.progreso}%</span>
+                    <span className={`block text-xs mt-1 px-2 py-1 rounded-full ${
+                    proceso.estado?.toLowerCase() === 'completado' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                    'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200'
+                  }`}>
+                    {proceso.estado?.toLowerCase() === 'completado' ? 'Completado' : 'En progreso'}
                     </span>
                   </div>
                 </div>
-                <div className="text-right ml-4">
-                  <span className="text-2xl font-bold text-brand-600">{proceso.progreso}%</span>
-                  <span className={`block text-xs mt-1 px-2 py-1 rounded-full ${
-                    proceso.estado === 'completado' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                    'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200'
-                  }`}>
-                    {proceso.estado === 'completado' ? 'Completado' : 'En progreso'}
-                  </span>
+                <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 mb-3">
+                  <div 
+                    className={`h-2.5 rounded-full transition-all duration-300 ${
+                      proceso.progreso === 100 ? 'bg-gradient-to-r from-green-500 to-green-600' :
+                      'bg-gradient-to-r from-brand-500 to-brand-600'
+                    }`}
+                    style={{ width: `${proceso.progreso}%` }}
+                  ></div>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm">Ver Detalle</Button>
+                  <Button size="sm" variant="outline">Actualizar Progreso</Button>
                 </div>
               </div>
-              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 mb-3">
-                <div 
-                  className={`h-2.5 rounded-full transition-all duration-300 ${
-                    proceso.progreso === 100 ? 'bg-gradient-to-r from-green-500 to-green-600' :
-                    'bg-gradient-to-r from-brand-500 to-brand-600'
-                  }`}
-                  style={{ width: `${proceso.progreso}%` }}
-                ></div>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm">Ver Detalle</Button>
-                <Button size="sm" variant="outline">Actualizar Progreso</Button>
-              </div>
+            ))
+          ) : (
+            <div className="text-center py-10">
+              <Users className="mx-auto text-slate-300 mb-3" size={48} />
+              <p className="text-slate-500">No hay procesos de onboarding activos en este momento.</p>
             </div>
-          ))}
+          )}
         </div>
       </Card>
 

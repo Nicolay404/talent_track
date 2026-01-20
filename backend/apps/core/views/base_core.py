@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from apps.users.permissions import IsSuperAdmin
 from apps.users.permissions import IsSuperAdminOrAuditor
 
-from ..models import LogAuditoria, Notification
-from ..serializers import LogAuditoriaSerializer, NotificationSerializer
+from ..models import LogAuditoria
+from ..serializers import LogAuditoriaSerializer
 from django.utils import timezone
 from datetime import timedelta
 from django.utils.dateparse import parse_date # <--- Nuevo, para leer fechas del calendario
@@ -143,47 +143,5 @@ class LogAuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
             "alertas_criticas_data": alertas_criticas,
             "periodo": "Filtrado" if (fecha_inicio or fecha_fin) else f"Últimos {dias_param if 'dias_param' in locals() else 7} días"
         })
-
-
-class NotificationViewSet(viewsets.ModelViewSet):
-    """
-    Gestiona notificaciones por usuario.
-    [FEAT] /api/core/notifications/me/ - Devuelve solo las mías.
-    """
-    serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated]
-
-    def get_queryset(self):
-        # Filtramos para que el usuario solo vea sus propias notificaciones
-        return Notification.objects.filter(recipient=self.request.user).order_by("-created_at")
-
-    @action(detail=False, methods=['get'])
-    def me(self, request):
-        """
-        Endpoint optimizado para la campana de notificaciones.
-        Devuelve el conteo de no leídas y las últimas 20.
-        """
-        qs = self.get_queryset()
-        unread_count = qs.filter(is_read=False).count()
-        recent = qs[:20]
-        
-        return Response({
-            "unread_count": unread_count,
-            "results": self.get_serializer(recent, many=True).data
-        })
-
-    @action(detail=True, methods=['post'])
-    def read(self, request, pk=None):
-        """Marca una notificación como leída."""
-        notif = self.get_object()
-        notif.is_read = True
-        notif.save()
-        return Response({"status": "read"})
-
-    @action(detail=False, methods=['post'])
-    def mark_all_read(self, request):
-        """Marca todas las notificaciones del usuario como leídas."""
-        Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
-        return Response({"status": "all_read"})
 
 

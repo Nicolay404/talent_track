@@ -259,12 +259,12 @@ export const servicioDocumentos = {
   },
 
   obtenerDocumento: async (id: string): Promise<Document> => {
-    const respuesta = await apiClient.get<Document>(`/api/rrhh/documentos/${id}/`);
+    const respuesta = await apiClient.get<Document>(`/api/rrhh/documentos-empleado/${id}/`);
     return respuesta.data;
   },
 
   subirDocumento: async (formData: FormData): Promise<Document> => {
-    const respuesta = await apiClient.post<Document>('/api/rrhh/documentos/', formData, {
+    const respuesta = await apiClient.post<Document>('/api/rrhh/documentos-empleado/', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -273,14 +273,14 @@ export const servicioDocumentos = {
   },
 
   descargarDocumento: async (id: number): Promise<Blob> => {
-    const respuesta = await apiClient.get(`/api/rrhh/documentos/${id}/descargar/`, {
+    const respuesta = await apiClient.get(`/api/rrhh/documentos-empleado/${id}/descargar/`, {
       responseType: 'blob',
     });
     return respuesta.data;
   },
 
   eliminarDocumento: async (id: number): Promise<void> => {
-    await apiClient.delete(`/api/rrhh/documentos/${id}/`);
+    await apiClient.delete(`/api/rrhh/documentos-empleado/${id}/`);
   },
 };
 

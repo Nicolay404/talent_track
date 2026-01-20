@@ -25,7 +25,6 @@ from .models_extended import (
     ConfiguracionAlerta,
     BannerMantenimiento,
     SystemBanner,
-    NotificacionMasiva,
     SesionActiva,
     MetricaUso,
     KPIInstitucional,
@@ -43,7 +42,6 @@ from .serializers_extended import (
     ConfiguracionAlertaSerializer,
     BannerMantenimientoSerializer,
     SystemBannerSerializer,
-    NotificacionMasivaSerializer,
     SesionActivaSerializer,
     MetricaUsoSerializer,
     ForzarDesconexionSerializer,
@@ -569,86 +567,6 @@ class SystemBannerViewSet(viewsets.ModelViewSet):
         if tipo:
             qs = qs.filter(tipo=tipo)
         return qs.order_by('-fecha_inicio')
-
-
-class NotificacionMasivaViewSet(viewsets.ModelViewSet):
-    """ViewSet para notificaciones masivas."""
-    queryset = NotificacionMasiva.objects.all()
-    serializer_class = NotificacionMasivaSerializer
-    permission_classes = [IsSuperAdmin]
-    
-    def perform_create(self, serializer):
-        serializer.save(enviado_por=self.request.user)
-    
-    @action(detail=True, methods=['post'])
-    def enviar(self, request, pk=None):
-        """Enviar notificación masiva."""
-        notificacion = self.get_object()
-        
-        if notificacion.estado not in ['pendiente']:
-            return Response(
-                {'error': 'La notificación ya fue enviada o está en proceso'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        # Actualizar estado a enviando
-        notificacion.estado = 'enviando'
-        notificacion.save()
-        
-        # Enviar emails realmente
-        from .email_service import EmailService
-        
-        try:
-            resultado = EmailService.enviar_notificacion_masiva(notificacion)
-            
-            logger.info(f"Notificación masiva {notificacion.id} completada por {request.user.email}: {resultado}")
-            
-            return Response({
-                'detail': 'Envío completado',
-                'enviados': resultado['enviados'],
-                'fallidos': resultado['fallidos'],
-                'notificacion': NotificacionMasivaSerializer(notificacion).data
-            })
-        except Exception as e:
-            notificacion.estado = 'fallida'
-            notificacion.save()
-            logger.error(f"Error en notificación masiva {notificacion.id}: {e}")
-            return Response(
-                {'error': f'Error durante el envío: {str(e)}'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
-    
-    @action(detail=False, methods=['post'])
-    def enviar_a_admins_rrhh(self, request):
-        """Enviar notificación a todos los administradores de RRHH."""
-        asunto = request.data.get('asunto')
-        mensaje = request.data.get('mensaje')
-        
-        if not asunto or not mensaje:
-            return Response(
-                {'error': 'asunto y mensaje son requeridos'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        # Crear notificación masiva
-        notificacion = NotificacionMasiva.objects.create(
-            asunto=asunto,
-            mensaje=mensaje,
-            canal='email',
-            destinatarios_tipo='admins_rrhh',
-            destinatarios_filtro={},
-            enviado_por=request.user
-        )
-        
-        # Enviar
-        from .email_service import EmailService
-        resultado = EmailService.enviar_notificacion_masiva(notificacion)
-        
-        return Response({
-            'detail': 'Notificación enviada a administradores de RRHH',
-            'enviados': resultado['enviados'],
-            'fallidos': resultado['fallidos']
-        })
 
 
 class SesionActivaViewSet(viewsets.ModelViewSet):

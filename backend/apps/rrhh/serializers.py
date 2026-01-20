@@ -1,3 +1,5 @@
+import uuid
+from django.db import transaction
 from rest_framework import serializers
 from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
 from apps.hr.models import Empleado
@@ -29,29 +31,127 @@ class PuestoSerializer(serializers.ModelSerializer):
 
 
 class EmpleadoSerializer(serializers.ModelSerializer):
+    """
+    Serializer para Empleado con blindaje de validaciones para creación atómica.
+    Configurado para ignorar campos relacionales obligatorios del modelo durante
+    la validación automática y gestionarlos manualmente en el método create.
+    """
     puesto_data = PuestoSerializer(source='puesto', read_only=True)
-    # Mapeo de campos solicitado por el frontend
-    fecha_contratacion = serializers.DateField(source='fecha_ingreso')
+    
+    # Capturamos el ID del departamento/unidad del frontend
+    departamento_id = serializers.IntegerField(write_only=True, required=False)
+    
+    # Mapeo de campos para compatibilidad con el frontend
+    fecha_contratacion = serializers.DateField(source='fecha_ingreso', required=False)
     salario = serializers.SerializerMethodField()
-    departamento_id = serializers.PrimaryKeyRelatedField(
-        source='sucursal', 
-        queryset=UnidadOrganizacional.objects.all()
-    )
 
     class Meta:
         model = Empleado
-        fields = [
-            'id', 'nombres', 'apellidos', 'email', 'telefono', 'direccion', 
-            'fecha_nacimiento', 'fecha_contratacion', 'salario',
-            'departamento_id', 'puesto', 'puesto_data', 'estado',
-            'documento', 'codigo_empleado', 'empresa_id', 'manager'
-        ]
+        # Blindar validaciones para que el serializer no exija campos que calculamos en el backend
+        fields = '__all__'
         read_only_fields = ['id']
+        extra_kwargs = {
+            'usuario': {'read_only': True, 'required': False, 'allow_null': True},
+            'empresa': {'read_only': True, 'required': False, 'allow_null': True},
+            'empresa_id': {'read_only': True, 'required': False, 'allow_null': True},
+            'puesto': {'required': False, 'allow_null': True},
+            'sucursal': {'required': False, 'allow_null': True},
+            'unidad': {'required': False, 'allow_null': True},
+            'documento': {'required': False, 'allow_null': True},
+            'codigo_empleado': {'required': False, 'allow_null': True},
+            'estado': {'required': False, 'default': 'ACTIVO'},
+            'fecha_ingreso': {'required': False},
+        }
 
     def get_salario(self, obj):
         """Retorna el salario del contrato vigente si existe."""
-        contrato = obj.contratos.filter(vigente=True).first()
-        return contrato.salario if contrato else None
+        if hasattr(obj, 'contratos'):
+            contrato = obj.contratos.filter(vigente=True).first()
+            return contrato.salario if contrato else None
+        return None
+
+    @transaction.atomic
+    def create(self, validated_data):
+        """
+        Método create robusto que garantiza la creación atómica del Usuario y el Empleado.
+        Asigna manualmente empresa, unidad y usuario para evitar errores de validación.
+        """
+        request = self.context.get('request')
+        user_rrhh = request.user
+
+        # 1. Recuperar departamento/unidad (ID) del frontend
+        # Manejamos tanto 'departamento_id' como 'departamento' según el JSON del frontend
+        dep_id = validated_data.pop('departamento_id', None) or self.initial_data.get('departamento')
+        
+        unidad_encontrada = None
+        if dep_id:
+            unidad_encontrada = UnidadOrganizacional.objects.filter(id=dep_id).first()
+
+        # 2. Obtener Empresa (Multitenancy) del responsable de RRHH
+        try:
+            # Requerimiento: user.empleado.empresa
+            empresa_obj = user_rrhh.empleado.empresa
+        except AttributeError:
+            empresa_obj = None
+
+        # 3. Datos de usuario para la cuenta de acceso
+        email = validated_data.get('email')
+        documento = validated_data.get('documento')
+
+        if not email:
+            raise serializers.ValidationError({"email": "El email corporativo es obligatorio."})
+
+        # Evitar Error 500 por duplicado de email
+        if User.objects.filter(email=email).exists():
+            raise serializers.ValidationError(
+                {"email": "Ya existe un usuario registrado con este correo electrónico."}
+            )
+
+        # 4. Crear el objeto User (Django Auth)
+        # Username = email, Password = documento de identidad
+        user = User.objects.create_user(
+            username=email,
+            email=email,
+            password=documento
+        )
+
+        # 5. Crear el objeto Empleado con blindaje
+        # Limpiamos validated_data de campos relacionales que asignaremos manualmente
+        for field in ['usuario', 'empresa', 'unidad', 'sucursal']:
+            validated_data.pop(field, None)
+        
+        empleado = Empleado(**validated_data)
+        
+        # Asignación manual de relaciones calculadas
+        if hasattr(empleado, 'usuario'):
+            empleado.usuario = user
+        
+        # Asignación de Empresa (soporte para FK o UUIDField)
+        if empresa_obj:
+            if hasattr(empleado, 'empresa'):
+                empleado.empresa = empresa_obj
+            if hasattr(empleado, 'empresa_id'):
+                empleado.empresa_id = empresa_obj.id
+        elif hasattr(user_rrhh, 'empresa_id') and hasattr(empleado, 'empresa_id'):
+            empleado.empresa_id = user_rrhh.empresa_id
+
+        # Asignación de Unidad Organizacional / Sucursal
+        if unidad_encontrada:
+            if hasattr(empleado, 'unidad'):
+                empleado.unidad = unidad_encontrada
+            elif hasattr(empleado, 'sucursal'):
+                # En el modelo hr.Empleado, el campo se llama sucursal
+                empleado.sucursal = unidad_encontrada
+
+        # Defaults de campos críticos para evitar errores de integridad en DB
+        if not getattr(empleado, 'codigo_empleado', None):
+            empleado.codigo_empleado = f"EMP-{uuid.uuid4().hex[:6].upper()}"
+        
+        if not getattr(empleado, 'estado', None):
+            empleado.estado = 'ACTIVO'
+
+        empleado.save()
+        return empleado
 
 
 class RegistroAsistenciaSerializer(serializers.ModelSerializer):

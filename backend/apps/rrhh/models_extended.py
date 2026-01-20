@@ -311,11 +311,10 @@ class Contrato(models.Model):
     actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
 
     class Meta:
-        abstract = True  # Usar hr.Contrato en su lugar
-        # db_table = 'contrato'
+        db_table = 'rrhh_contrato'
         ordering = ['-fecha_inicio']
-        verbose_name = 'Contrato (Legacy)'
-        verbose_name_plural = 'Contratos (Legacy)'
+        verbose_name = 'Contrato'
+        verbose_name_plural = 'Contratos'
 
     def __str__(self):
         return f"{self.numero_contrato} - {self.empleado}"

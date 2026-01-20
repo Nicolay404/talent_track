@@ -63,12 +63,14 @@ const ContratosPage: React.FC = () => {
       setCargando(true);
       const [plantillasData, contratosData] = await Promise.all([
         contractService.getPlantillas(),
-        serviciosExtendidos.contratos.listarContratos(),
+        contractService.listarContratos(),
       ]);
-      setPlantillas(plantillasData as any);
-      setContratos(contratosData);
+      setPlantillas(Array.isArray(plantillasData) ? plantillasData : []);
+      setContratos(Array.isArray(contratosData) ? contratosData : []);
     } catch (error) {
       console.error('Error cargando datos:', error);
+      setPlantillas([]);
+      setContratos([]);
     } finally {
       setCargando(false);
     }
@@ -342,7 +344,7 @@ EL EMPLEADOR                                EL TRABAJADOR
               <div className="col-span-full flex items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
               </div>
-            ) : plantillas.length === 0 ? (
+            ) : !Array.isArray(plantillas) || plantillas.length === 0 ? (
               <div className="col-span-full text-center py-12">
                 <FileText size={48} className="mx-auto text-slate-300 mb-4" />
                 <p className="text-slate-500">No hay plantillas configuradas</p>
@@ -439,7 +441,7 @@ EL EMPLEADOR                                EL TRABAJADOR
               <div className="flex items-center justify-center py-12">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
               </div>
-            ) : contratosFiltrados.length === 0 ? (
+            ) : !Array.isArray(contratosFiltrados) || contratosFiltrados.length === 0 ? (
               <div className="text-center py-12">
                 <FileSignature size={48} className="mx-auto text-slate-300 mb-4" />
                 <p className="text-slate-500">No hay contratos registrados</p>

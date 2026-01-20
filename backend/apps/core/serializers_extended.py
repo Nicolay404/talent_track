@@ -13,7 +13,6 @@ from .models_extended import (
     ConfiguracionAlerta,
     BannerMantenimiento,
     SystemBanner,
-    NotificacionMasiva,
     SesionActiva,
     MetricaUso,
     KPIInstitucional,
@@ -174,20 +173,6 @@ class SystemBannerSerializer(serializers.ModelSerializer):
 
     def get_empresas_nombres(self, obj):
         return [e.razon_social for e in obj.empresas.all()]
-
-
-class NotificacionMasivaSerializer(serializers.ModelSerializer):
-    """Serializer para notificaciones masivas."""
-    
-    class Meta:
-        model = NotificacionMasiva
-        fields = [
-            'id', 'empresa', 'asunto', 'mensaje', 'canal',
-            'destinatarios_tipo', 'destinatarios_filtro',
-            'total_destinatarios', 'enviados', 'fallidos', 'estado',
-            'enviado_por', 'fecha_programada', 'fecha_envio', 'creado_el'
-        ]
-        read_only_fields = ['id', 'enviados', 'fallidos', 'fecha_envio', 'creado_el']
 
 
 class SesionActivaSerializer(serializers.ModelSerializer):

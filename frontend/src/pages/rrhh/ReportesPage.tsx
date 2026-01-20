@@ -3,11 +3,17 @@ import { BarChart2, Download, TrendingUp, Users, Calendar, FileText, DollarSign,
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { serviciosAPI } from '../../services/serviciosAPI';
+import reportsService, { DashboardStats, WeeklyAttendance, SolicitudStats } from '../../services/rrhh/reports.service';
 
 const ReportesPage: React.FC = () => {
-  const [empleados, setEmpleados] = useState<any[]>([]);
-  const [asistencias, setAsistencias] = useState<any[]>([]);
-  const [solicitudes, setSolicitudes] = useState<any[]>([]);
+  const [stats, setStats] = useState<DashboardStats>({
+    total_empleados: 0,
+    asistencia_promedio: 0,
+    solicitudes_pendientes: 0,
+    rotacion: 0
+  });
+  const [asistenciaSemanal, setAsistenciaSemanal] = useState<WeeklyAttendance[]>([]);
+  const [solicitudesStats, setSolicitudesStats] = useState<SolicitudStats[]>([]);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
@@ -16,14 +22,15 @@ const ReportesPage: React.FC = () => {
 
   const cargarDatos = async () => {
     try {
-      const [emps, asis, sols] = await Promise.all([
-        serviciosAPI.empleados.listarEmpleados(),
-        serviciosAPI.asistencia.listarRegistros(),
-        serviciosAPI.solicitudes.listarSolicitudes(),
+      setCargando(true);
+      const [kpis, weekly, requests] = await Promise.all([
+        reportsService.getDashboardStats(),
+        reportsService.getWeeklyAttendance(),
+        reportsService.getSolicitudesStats(),
       ]);
-      setEmpleados(emps);
-      setAsistencias(asis);
-      setSolicitudes(sols);
+      setStats(kpis);
+      setAsistenciaSemanal(weekly);
+      setSolicitudesStats(requests);
     } catch (error) {
       console.error('Error al cargar datos:', error);
     } finally {
@@ -31,11 +38,21 @@ const ReportesPage: React.FC = () => {
     }
   };
 
-  const estadisticas = {
-    total_empleados: empleados.length,
-    asistencia_promedio: 92,
-    solicitudes_pendientes: solicitudes.filter((s: any) => s.estado === 'pendiente').length,
-    rotacion_mensual: 2.5,
+  const handleDescargarReporte = async (titulo: string) => {
+    try {
+      const typeMap: Record<string, string> = {
+        'Reporte de Asistencia': 'asistencia',
+        'Reporte de Nómina': 'nomina',
+        'Reporte de Desempeño': 'desempeno',
+        'Reporte de Permisos': 'permisos',
+        'Reporte de Rotación': 'rotacion',
+      };
+      const type = typeMap[titulo] || 'asistencia';
+      await reportsService.downloadReport(type);
+    } catch (error) {
+      console.error('Error al descargar reporte:', error);
+      alert('Error al generar el reporte.');
+    }
   };
 
   const reportesDisponibles = [
@@ -83,11 +100,6 @@ const ReportesPage: React.FC = () => {
     },
   ];
 
-  const handleDescargarReporte = (titulo: string) => {
-    alert(`Descargando ${titulo}...`);
-    // Implementar lógica de descarga real
-  };
-
   if (cargando) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -106,10 +118,10 @@ const ReportesPage: React.FC = () => {
       {/* Estadísticas clave */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { titulo: 'Empleados Activos', valor: estadisticas.total_empleados, icono: Users, color: 'from-blue-500 to-blue-600' },
-          { titulo: 'Asistencia Promedio', valor: `${estadisticas.asistencia_promedio}%`, icono: Clock, color: 'from-green-500 to-green-600' },
-          { titulo: 'Solicitudes Pendientes', valor: estadisticas.solicitudes_pendientes, icono: Calendar, color: 'from-orange-500 to-orange-600' },
-          { titulo: 'Rotación Mensual', valor: `${estadisticas.rotacion_mensual}%`, icono: TrendingUp, color: 'from-purple-500 to-purple-600' },
+          { titulo: 'Empleados Activos', valor: stats.total_empleados, icono: Users, color: 'from-blue-500 to-blue-600' },
+          { titulo: 'Asistencia Promedio', valor: `${stats.asistencia_promedio}%`, icono: Clock, color: 'from-green-500 to-green-600' },
+          { titulo: 'Solicitudes Pendientes', valor: stats.solicitudes_pendientes, icono: Calendar, color: 'from-orange-500 to-orange-600' },
+          { titulo: 'Rotación Mensual', valor: `${stats.rotacion}%`, icono: TrendingUp, color: 'from-purple-500 to-purple-600' },
         ].map((stat, index) => {
           const Icono = stat.icono;
           return (
@@ -152,52 +164,49 @@ const ReportesPage: React.FC = () => {
       {/* Resumen de asistencia */}
       <Card title="Resumen de Asistencia - Últimos 7 Días">
         <div className="space-y-3">
-          {[
-            { dia: 'Lunes 13', asistencias: 18, ausencias: 2, tardanzas: 1 },
-            { dia: 'Martes 14', asistencias: 19, ausencias: 1, tardanzas: 0 },
-            { dia: 'Miércoles 15', asistencias: 20, ausencias: 0, tardanzas: 2 },
-            { dia: 'Jueves 16', asistencias: 18, ausencias: 2, tardanzas: 1 },
-            { dia: 'Viernes 17', asistencias: 19, ausencias: 1, tardanzas: 0 },
-          ].map((dia, index) => (
-            <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
-              <span className="font-medium text-slate-900 dark:text-white">{dia.dia}</span>
-              <div className="flex gap-4 text-sm">
-                <span className="text-green-600 dark:text-green-400">✓ {dia.asistencias} presentes</span>
-                <span className="text-red-600 dark:text-red-400">✗ {dia.ausencias} ausencias</span>
-                <span className="text-orange-600 dark:text-orange-400">⚠ {dia.tardanzas} tardanzas</span>
+          {asistenciaSemanal.length === 0 ? (
+            <p className="text-center text-slate-500 py-4">No hay registros recientes</p>
+          ) : (
+            asistenciaSemanal.map((dia, index) => (
+              <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
+                <span className="font-medium text-slate-900 dark:text-white">{dia.dia}</span>
+                <div className="flex gap-4 text-sm">
+                  <span className="text-green-600 dark:text-green-400">✓ {dia.asistencias} presentes</span>
+                  <span className="text-red-600 dark:text-red-400">✗ {dia.ausencias} ausencias</span>
+                  <span className="text-orange-600 dark:text-orange-400">⚠ {dia.tardanzas} tardanzas</span>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </Card>
 
       {/* Resumen de solicitudes */}
       <Card title="Resumen de Solicitudes por Tipo">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[
-            { tipo: 'Vacaciones', cantidad: 8, aprobadas: 5, pendientes: 3 },
-            { tipo: 'Permisos', cantidad: 12, aprobadas: 10, pendientes: 2 },
-            { tipo: 'Licencias', cantidad: 3, aprobadas: 2, pendientes: 1 },
-            { tipo: 'Otros', cantidad: 5, aprobadas: 4, pendientes: 1 },
-          ].map((tipo, index) => (
-            <div key={index} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
-              <h4 className="font-semibold text-slate-900 dark:text-white mb-3">{tipo.tipo}</h4>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-slate-600 dark:text-slate-400">Total:</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{tipo.cantidad}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-green-600 dark:text-green-400">Aprobadas:</span>
-                  <span className="font-semibold">{tipo.aprobadas}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-orange-600 dark:text-orange-400">Pendientes:</span>
-                  <span className="font-semibold">{tipo.pendientes}</span>
+          {solicitudesStats.length === 0 ? (
+            <p className="col-span-full text-center text-slate-500 py-4">No hay datos de solicitudes</p>
+          ) : (
+            solicitudesStats.map((tipo, index) => (
+              <div key={index} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800">
+                <h4 className="font-semibold text-slate-900 dark:text-white mb-3">{tipo.tipo}</h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-slate-600 dark:text-slate-400">Total:</span>
+                    <span className="font-semibold text-slate-900 dark:text-white">{tipo.cantidad}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-green-600 dark:text-green-400">Aprobadas:</span>
+                    <span className="font-semibold">{tipo.aprobadas}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-orange-600 dark:text-orange-400">Pendientes:</span>
+                    <span className="font-semibold">{tipo.pendientes}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </Card>
 

@@ -11,8 +11,6 @@ from ..models_extended import (
 	ConfiguracionAlerta,
 	BannerMantenimiento,
 	SystemBanner,
-	NotificacionMasiva,
-	Notification,
 	SesionActiva,
 	MetricaUso,
 	Webhook,

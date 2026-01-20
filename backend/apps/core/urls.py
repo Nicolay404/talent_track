@@ -4,7 +4,7 @@ URLs para el módulo core extendido.
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
-from .views import LogAuditoriaViewSet, NotificationViewSet
+from .views import LogAuditoriaViewSet
 from .views_extended import (
     ConfiguracionSistemaViewSet,
     PlantillaEmailViewSet,
@@ -13,7 +13,6 @@ from .views_extended import (
     ConfiguracionAlertaViewSet,
     BannerMantenimientoViewSet,
     SystemBannerViewSet,
-    NotificacionMasivaViewSet,
     SesionActivaViewSet,
     MetricaUsoViewSet,
     ReportesGlobalesViewSet,
@@ -41,7 +40,6 @@ router.register(r'alertas', AlertaCriticaViewSet, basename='alerta')
 router.register(r'config-alertas', ConfiguracionAlertaViewSet, basename='config-alerta')
 router.register(r'banners', BannerMantenimientoViewSet, basename='banner')
 router.register(r'system-banners', SystemBannerViewSet, basename='system-banner')
-router.register(r'notificaciones-masivas', NotificacionMasivaViewSet, basename='notificacion-masiva')
 router.register(r'sesiones', SesionActivaViewSet, basename='sesion')
 # Alias en inglés para consumo desde frontend: /api/core/sessions/
 router.register(r'sessions', SesionActivaViewSet, basename='session')
@@ -49,8 +47,7 @@ router.register(r'metricas', MetricaUsoViewSet, basename='metrica')
 router.register(r'reportes', ReportesGlobalesViewSet, basename='reporte')
 
 router.register(r'auditoria', LogAuditoriaViewSet, basename='auditoria')
-router.register(r'documentos-institucionales', DocumentoInstitucionalViewSet, basename='documento-institucional')
-router.register(r'notifications', NotificationViewSet, basename='notification')
+router.register(r'documentos-institucionales', DocumentoInstitucionalViewSet, basename='documentos-institucionales')
 router.register(r'logs', LogAuditoriaViewSet, basename='log')
 
 # Auditoría de procesos y KPIs

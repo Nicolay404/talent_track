@@ -1,2 +1,2 @@
-from .base_core import LogAuditoriaViewSet, NotificationViewSet
+from .base_core import LogAuditoriaViewSet
 from .institucional import DocumentoInstitucionalViewSet

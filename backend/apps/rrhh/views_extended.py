@@ -337,7 +337,7 @@ class PlantillaContratoViewSet(viewsets.ModelViewSet):
 
 class ContratoViewSet(viewsets.ModelViewSet):
     """ViewSet para contratos."""
-    queryset = [] # Contrato.objects.all()
+    queryset = Contrato.objects.all()
     serializer_class = ContratoSerializer
     permission_classes = [IsEmpresaOperativa]
     

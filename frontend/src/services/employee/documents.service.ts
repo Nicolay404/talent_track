@@ -18,8 +18,8 @@ const documentsService = {
    * Obtiene la lista de documentos del empleado logueado
    */
   getMyDocuments: async (): Promise<Documento[]> => {
-    const response = await apiClient.get<Documento[]>('/api/hr/documentos/me/');
-    return response.data;
+    const response = await apiClient.get<any>('/api/rrhh/documentos-empleado/me/');
+    return response.data.results || response.data || [];
   },
 
   /**

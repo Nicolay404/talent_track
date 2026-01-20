@@ -4,7 +4,7 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import documentService from '../../services/document.service';
+import documentService from '../../services/core/document.service';
 import apiClient from '../../services/apiClient';
 
 // Tipos

@@ -24,7 +24,8 @@ export interface OnboardingStats {
 const onboardingService = {
     getAll: async (): Promise<OnboardingProceso[]> => {
         const response = await apiClient.get('/api/hr/onboarding/');
-        return response.data;
+        // Manejar respuestas paginadas (results) o directas (array)
+        return Array.isArray(response.data) ? response.data : (response.data.results || []);
     },
 
     getStats: async (): Promise<OnboardingStats> => {

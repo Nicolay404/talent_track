@@ -5,7 +5,6 @@ import {
   Clock, 
   Calendar, 
   MapPin, 
-  Bell, 
   ChevronRight, 
   CheckCircle2,
   AlertCircle,

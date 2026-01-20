@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Bell, Moon, Sun, Search, Menu } from 'lucide-react';
+import { Moon, Sun, Search, Menu } from 'lucide-react';
 import { User } from '../../types';
 import LanguageSelector from '../ui/LanguageSelector';
-import NotificationDropdown from '../ui/NotificationDropdown';
 
 interface PropiedadesHeader {
   usuario: User;
@@ -49,9 +48,6 @@ const Header: React.FC<PropiedadesHeader> = ({
         >
           {modoOscuro ? <Sun size={18} className="sm:w-5 sm:h-5" /> : <Moon size={18} className="sm:w-5 sm:h-5" />}
         </button>
-
-        {/* Notifications */}
-        <NotificationDropdown />
 
         {/* Perfil de Usuario */}
         <button

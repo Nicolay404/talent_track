@@ -3,7 +3,7 @@ import { FileText, Upload, Download, Eye, Trash2, Search, Filter } from 'lucide-
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { serviciosAPI } from '../../services/serviciosAPI';
-import documentService from '../../services/document.service';
+import documentsService from '../../services/rrhh/documents.service';
 import apiClient from '../../services/apiClient';
 
 const DocumentosPage: React.FC = () => {
@@ -19,10 +19,11 @@ const DocumentosPage: React.FC = () => {
 
   const cargarDocumentos = async () => {
     try {
-      const resp = await apiClient.get('/hr/documentos-empleado/');
-      setDocumentos(resp.data);
+      const data = await documentsService.getDocuments();
+      setDocumentos(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error al cargar documentos:', error);
+      setDocumentos([]);
     } finally {
       setCargando(false);
     }
@@ -33,7 +34,7 @@ const DocumentosPage: React.FC = () => {
     const formData = new FormData(event.currentTarget);
     
     try {
-      await documentService.uploadDocument(formData);
+      await documentsService.uploadDocument(formData);
       setMostrarModalSubida(false);
       cargarDocumentos();
     } catch (error) {
@@ -63,7 +64,7 @@ const DocumentosPage: React.FC = () => {
     if (!confirm('¿Estás seguro de eliminar este documento?')) return;
     
     try {
-      await serviciosAPI.documentos.eliminarDocumento(id);
+      await documentsService.deleteDocument(id);
       cargarDocumentos();
     } catch (error) {
       console.error('Error al eliminar documento:', error);

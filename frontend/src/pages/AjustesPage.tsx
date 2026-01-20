@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { User, Lock, Bell, Palette, Globe, Save, Camera, Trash2, Upload } from 'lucide-react';
+import { User, Lock, Palette, Globe, Save, Camera, Trash2, Upload } from 'lucide-react';
 import Card from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../hooks/useAuth';
@@ -327,47 +327,8 @@ const AjustesPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Notificaciones */}
-      <Card title="Notificaciones">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
-            <div className="flex items-center gap-3">
-              <Bell className="text-brand-600" size={20} />
-              <div>
-                <p className="font-medium text-slate-900 dark:text-white">Notificaciones por Email</p>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Recibe actualizaciones importantes por correo</p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                checked={ajustes.notificaciones_email}
-                onChange={(e) => setAjustes({ ...ajustes, notificaciones_email: e.target.checked })}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-            </label>
-          </div>
-          <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
-            <div className="flex items-center gap-3">
-              <Bell className="text-brand-600" size={20} />
-              <div>
-                <p className="font-medium text-slate-900 dark:text-white">Notificaciones Push</p>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Recibe alertas en tiempo real</p>
-              </div>
-            </div>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                checked={ajustes.notificaciones_push}
-                onChange={(e) => setAjustes({ ...ajustes, notificaciones_push: e.target.checked })}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
-            </label>
-          </div>
-        </div>
       </Card>
+
 
       {/* Botón guardar */}
       <div className="flex justify-end">
