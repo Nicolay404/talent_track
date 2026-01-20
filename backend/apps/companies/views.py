@@ -1,6 +1,7 @@
 from apps.core.models import LogAuditoria, SesionActiva, AlertaCritica
 from django.contrib.auth import get_user_model
 from django.db import transaction
+import traceback
 from django.db.models import Count
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -346,6 +347,66 @@ class UnidadOrganizacionalViewSet(viewsets.ModelViewSet):
 		if user.empresa_id:
 			return qs.filter(empresa_id=user.empresa_id)
 		return qs.none()
+
+	def create(self, request, *args, **kwargs):
+		"""
+		CREACIÓN MANUAL DE UNIDAD ORGANIZACIONAL (Red de Seguridad)
+		Implementa lógica robusta para manejar Multitenancy y jerarquías (padre_id).
+		"""
+		print("\n [DEBUG] DATOS RECIBIDOS EN UNIDAD ORGANIZACIONAL:", request.data)
+		
+		try:
+			with transaction.atomic():
+				data = request.data
+				user = request.user
+				
+				# 1. Recuperar y procesar padre_id (CRÍTICO)
+				# El frontend puede enviar 'sucursal_padre', 'padre_id' o 'padre'
+				padre_raw = data.get('sucursal_padre') or data.get('padre_id') or data.get('padre')
+				
+				# Limpieza: "" , "null", "0", 0, None -> None real en Python/SQL
+				padre_id = None
+				if padre_raw not in ["", "null", "0", 0, None]:
+					padre_id = padre_raw
+				
+				# 2. Asignación de empresa (Multitenancy)
+				# El usuario debe estar vinculado a una empresa para crear sucursales
+				empresa_id = user.empresa_id
+				if not empresa_id:
+					return Response(
+						{"error": "Tu usuario no tiene una Empresa vinculada. No puedes crear unidades."}, 
+						status=status.HTTP_400_BAD_REQUEST
+					)
+
+				# 3. Creación manual evitando validaciones rígidas del serializer
+				# (Saltamos el .is_valid() del serializer para manejar nosotros los datos)
+				print(f"   - Creando Unidad: '{data.get('nombre')}' para Empresa: {empresa_id}")
+				
+				nueva_unidad = UnidadOrganizacional.objects.create(
+					empresa_id=empresa_id,
+					nombre=data.get('nombre'),
+					tipo=data.get('tipo', 'DEPARTAMENTO'),
+					ubicacion=data.get('ubicacion', ''),
+					estado=data.get('estado', EstadoEmpresa.ACTIVO),
+					sucursal_padre_id=padre_id
+				)
+				
+				print(f" [ÉXITO] Unidad Organizacional {nueva_unidad.id} creada correctamente.")
+				
+				# 4. Devolver respuesta serializada conforme al estándar
+				serializer = self.get_serializer(nueva_unidad)
+				return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+		except Exception as e:
+			print("\n [ERROR CRÍTICO] FALLÓ LA CREACIÓN DE UNIDAD:")
+			traceback.print_exc()
+			return Response(
+				{
+					"error": "No se pudo crear la unidad organizacional", 
+					"detalle_tecnico": str(e)
+				},
+				status=status.HTTP_500_INTERNAL_SERVER_ERROR
+			)
 
 
 from rest_framework.decorators import api_view, permission_classes

@@ -401,12 +401,20 @@ const SucursalesPage: React.FC = () => {
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               Sucursal Padre (opcional)
             </label>
-            <Input
-              type="number"
+            <select
               value={formulario.sucursal_padre}
               onChange={(e) => manejarCambioFormulario('sucursal_padre', e.target.value)}
-              placeholder="ID de la sucursal padre"
-            />
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
+            >
+              <option value="">-- Ninguna (Es raíz) --</option>
+              {sucursales
+                .filter(s => !modoEdicion || (sucursalSeleccionada && s.id !== sucursalSeleccionada.id))
+                .map((sucursal) => (
+                  <option key={sucursal.id} value={sucursal.id}>
+                    {sucursal.nombre} ({sucursal.tipo})
+                  </option>
+                ))}
+            </select>
           </div>
         </div>
         <div className="flex justify-end gap-3 mt-6">

@@ -229,5 +229,8 @@ class UnidadOrganizacionalSerializer(serializers.ModelSerializer):
             "estado",
             "creada_el",
         ]
-        read_only_fields = ["id", "creada_el"]
+        read_only_fields = ["id", "empresa_id", "creada_el"]
+        extra_kwargs = {
+            'sucursal_padre': {'required': False, 'allow_null': True}
+        }
 
