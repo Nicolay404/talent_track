@@ -37,6 +37,7 @@ class EmpleadoSerializer(serializers.ModelSerializer):
     la validación automática y gestionarlos manualmente en el método create.
     """
     puesto_data = PuestoSerializer(source='puesto', read_only=True)
+    roles = serializers.SerializerMethodField()
     
     # Capturamos el ID del departamento/unidad del frontend
     departamento_id = serializers.IntegerField(write_only=True, required=False)
@@ -48,7 +49,13 @@ class EmpleadoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Empleado
         # Blindar validaciones para que el serializer no exija campos que calculamos en el backend
-        fields = '__all__'
+        fields = [
+            'id', 'nombres', 'apellidos', 'email', 'telefono', 'direccion', 
+            'fecha_nacimiento', 'fecha_ingreso', 'fecha_salida', 'estado', 
+            'puesto', 'sucursal', 'manager', 'empresa_id', 'documento', 
+            'codigo_empleado', 'puesto_data', 'departamento_id', 
+            'fecha_contratacion', 'salario', 'roles'
+        ]
         read_only_fields = ['id']
         extra_kwargs = {
             'usuario': {'read_only': True, 'required': False, 'allow_null': True},
@@ -69,6 +76,13 @@ class EmpleadoSerializer(serializers.ModelSerializer):
             contrato = obj.contratos.filter(vigente=True).first()
             return contrato.salario if contrato else None
         return None
+
+    def get_roles(self, obj):
+        """Retorna los roles del usuario asociado por email."""
+        user = User.objects.filter(email=obj.email).first()
+        if user:
+            return [r.nombre for r in user.roles.all()]
+        return []
 
     @transaction.atomic
     def create(self, validated_data):

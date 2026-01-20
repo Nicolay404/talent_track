@@ -33,29 +33,78 @@ const OrganigramaPage: React.FC = () => {
   // Función para construir el árbol jerárquico real
   const construirArbol = () => {
     const map = new Map();
-    const raices: any[] = [];
+    const personas: any[] = [];
 
-    // Primero mapear todos los empleados
+    // 1. Mapear empleados a estructura de nodo
     empleados.forEach(emp => {
-      map.set(emp.id, {
+      const nodo = {
+        id: emp.id,
         nombre: `${emp.nombres} ${emp.apellidos}`,
         puesto: emp.puesto_data?.nombre || 'Empleado',
         email: emp.email,
-        subordinados: []
-      });
+        roles: emp.roles || [],
+        subordinados: [],
+        manager: emp.manager
+      };
+      map.set(emp.id, nodo);
+      personas.push(nodo);
     });
 
-    // Luego asignar subordinados
-    empleados.forEach(emp => {
-      const nodo = map.get(emp.id);
-      if (emp.manager && map.has(emp.manager)) {
-        map.get(emp.manager).subordinados.push(nodo);
+    const raices: any[] = [];
+
+    // 2. Definir Prioridad de Roles
+    const getPrioridad = (roles: string[]) => {
+      if (roles.includes('superadmin')) return 1;
+      if (roles.includes('admin_rrhh')) return 2;
+      if (roles.includes('manager')) return 3;
+      return 4;
+    };
+
+    // 3. Construir jerarquía
+    personas.forEach(nodo => {
+      if (nodo.manager && map.has(nodo.manager)) {
+        map.get(nodo.manager).subordinados.push(nodo);
       } else {
         raices.push(nodo);
       }
     });
 
-    return raices.length > 0 ? raices : [];
+    // 4. Ordenar raíces por importancia jerárquica (Superadmin > RRHH > Others)
+    raices.sort((a, b) => getPrioridad(a.roles) - getPrioridad(b.roles));
+
+    // 5. SMART HIERARCHY FALLBACK: Si no hay managers configurados, forzamos jerarquía por roles
+    if (raices.length > 1) {
+      const superAdmin = raices.find(r => r.roles.includes('superadmin'));
+      const rrhh = raices.find(r => r.roles.includes('admin_rrhh') && r.id !== superAdmin?.id);
+
+      if (superAdmin) {
+        // Personas que deberían colgar del SuperAdmin (RRHH y Managers sin jefe)
+        const aMoverASuper = raices.filter(r => 
+          r.id !== superAdmin.id && 
+          (r.roles.includes('admin_rrhh') || r.roles.includes('manager'))
+        );
+
+        aMoverASuper.forEach(nodo => {
+          superAdmin.subordinados.push(nodo);
+          const idx = raices.indexOf(nodo);
+          if (idx > -1) raices.splice(idx, 1);
+        });
+
+        // Personas que deberían colgar de RRHH (Empleados comunes sin jefe)
+        if (rrhh || (superAdmin.subordinados.length > 0)) {
+          const targetNode = rrhh || superAdmin.subordinados[0];
+          const aMoverARrhh = raices.filter(r => r.id !== superAdmin.id && r.id !== targetNode.id);
+          
+          aMoverARrhh.forEach(nodo => {
+            targetNode.subordinados.push(nodo);
+            const idx = raices.indexOf(nodo);
+            if (idx > -1) raices.splice(idx, 1);
+          });
+        }
+      }
+    }
+
+    return raices;
   };
 
   const organizacion = construirArbol();
@@ -68,38 +117,63 @@ const OrganigramaPage: React.FC = () => {
     );
   }
 
-  const renderEmpleadoNodo = (empleado: any, nivel: number = 0) => (
-    <div key={empleado.email} className={`mt-4`}>
-      <Card className="hover:shadow-lg transition-shadow">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold text-lg">
-            {empleado.nombre.charAt(0)}
-          </div>
-          <div className="flex-1">
-            <h4 className="font-semibold text-slate-900 dark:text-white">{empleado.nombre}</h4>
-            <p className="text-sm text-slate-600 dark:text-slate-400">{empleado.puesto}</p>
-            <div className="flex items-center gap-4 mt-1 text-xs text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1">
-                <Mail size={12} />
-                {empleado.email}
-              </span>
+  const renderEmpleadoNodo = (empleado: any, nivel: number = 0) => {
+    const isSuperAdmin = empleado.roles?.includes('superadmin');
+    const isRRHH = empleado.roles?.includes('admin_rrhh');
+
+    return (
+      <div key={empleado.email} className="mt-4">
+        <Card className={`hover:shadow-lg transition-all duration-200 border-l-4 ${
+          isSuperAdmin ? 'border-l-purple-600 bg-purple-50/30' : 
+          isRRHH ? 'border-l-brand-600 bg-brand-50/30' : 
+          'border-l-slate-300'
+        }`}>
+          <div className="flex items-center gap-4">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm ${
+              isSuperAdmin ? 'bg-gradient-to-br from-purple-500 to-purple-700' :
+              isRRHH ? 'bg-gradient-to-br from-brand-500 to-brand-600' :
+              'bg-gradient-to-br from-slate-400 to-slate-500'
+            }`}>
+              {empleado.nombre.charAt(0)}
             </div>
-          </div>
-          {empleado.subordinados && empleado.subordinados.length > 0 && (
-            <div className="text-brand-600 text-center">
-              <Users size={20} />
-              <p className="text-[10px] mt-0.5">{empleado.subordinados.length} subordinados</p>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-slate-900 dark:text-white">{empleado.nombre}</h4>
+                {isSuperAdmin && (
+                  <span className="px-2 py-0.5 rounded text-[10px] bg-purple-100 text-purple-700 font-bold uppercase">Superadmin</span>
+                )}
+                {isRRHH && (
+                  <span className="px-2 py-0.5 rounded text-[10px] bg-brand-100 text-brand-700 font-bold uppercase">RRHH</span>
+                )}
+              </div>
+              <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">{empleado.puesto}</p>
+              <div className="flex items-center gap-4 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <span className="flex items-center gap-1">
+                  <Mail size={12} className="text-slate-400" />
+                  {empleado.email}
+                </span>
+              </div>
             </div>
-          )}
-        </div>
-      </Card>
-      {empleado.subordinados && empleado.subordinados.length > 0 && (
-        <div className="ml-6 border-l-2 border-slate-200 dark:border-slate-700 pl-4 py-1">
-          {empleado.subordinados.map((sub: any) => renderEmpleadoNodo(sub, nivel + 1))}
-        </div>
-      )}
-    </div>
-  );
+            {empleado.subordinados && empleado.subordinados.length > 0 && (
+              <div className="text-brand-600 text-right pr-2">
+                <div className="flex items-center justify-end gap-1">
+                  <Users size={16} />
+                  <span className="text-sm font-bold">{empleado.subordinados.length}</span>
+                </div>
+                <p className="text-[10px] text-slate-400 uppercase font-semibold">Reportes</p>
+              </div>
+            )}
+          </div>
+        </Card>
+        {empleado.subordinados && empleado.subordinados.length > 0 && (
+          <div className="ml-8 border-l-2 border-dashed border-slate-300 dark:border-slate-700 pl-6 py-2 relative">
+            <div className="absolute top-0 left-0 w-4 h-2 border-b-2 border-dashed border-slate-300 dark:border-slate-700 -ml-[2px]"></div>
+            {empleado.subordinados.map((sub: any) => renderEmpleadoNodo(sub, nivel + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="animate-fade-in space-y-6">

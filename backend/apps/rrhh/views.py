@@ -10,8 +10,8 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
-from django.db.models import Q, Count
-from django.db.models.functions import TruncDate
+from django.db.models import Q, Count, F
+from django.db.models.functions import TruncDate, ExtractMonth, ExtractDay
 from datetime import datetime, date, timedelta
 
 from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
@@ -127,7 +127,10 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                 nuevo_usuario = User.objects.create_user(
                     username=email,
                     email=email,
-                    password=password_temp
+                    password=password_temp,
+                    empresa_id=empresa_id,
+                    first_name=nombres,
+                    last_name=apellidos
                 )
 
                 # 6.1 ASIGNACIÓN DE ROL (Crítico para Login)
@@ -201,6 +204,72 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
     
+    @action(detail=False, methods=['get'])
+    def proximos_cumpleanos(self, request):
+        """
+        Calcula los cumpleaños de empleados en los próximos 30 días.
+        """
+        user = request.user
+        empresa_id = user.empresa_id
+        
+        if not empresa_id:
+            return Response([], status=status.HTTP_200_OK)
+
+        hoy = date.today()
+        en_30_dias = hoy + timedelta(days=30)
+        
+        # Filtramos empleados activos con fecha de nacimiento
+        qs = Empleado.objects.filter(
+            empresa_id=empresa_id,
+            estado=EstadoEmpleado.ACTIVO,
+            fecha_nacimiento__isnull=False
+        )
+
+        results = []
+        for emp in qs:
+            # Normalizamos el año de nacimiento al año actual para comparar proximidad
+            try:
+                # Caso especial: nacido un 29 de febrero
+                if emp.fecha_nacimiento.month == 2 and emp.fecha_nacimiento.day == 29:
+                    # Usamos el 28 de febrero si el año actual no es bisiesto
+                    dia = 29 if hoy.year % 4 == 0 else 28
+                    cumple_este_ano = date(hoy.year, 2, dia)
+                    cumple_proximo_ano = date(hoy.year + 1, 2, 29 if (hoy.year + 1) % 4 == 0 else 28)
+                else:
+                    cumple_este_ano = date(hoy.year, emp.fecha_nacimiento.month, emp.fecha_nacimiento.day)
+                    cumple_proximo_ano = date(hoy.year + 1, emp.fecha_nacimiento.month, emp.fecha_nacimiento.day)
+            except ValueError:
+                continue
+
+            # Determinar si el cumpleaños cae en el rango de los próximos 30 días
+            if hoy <= cumple_este_ano <= en_30_dias:
+                results.append({
+                    "id": emp.id,
+                    "nombres": emp.nombres,
+                    "apellidos": emp.apellidos,
+                    "foto_url": emp.foto_url,
+                    "fecha_nacimiento": emp.fecha_nacimiento,
+                    "dia_cumple": cumple_este_ano
+                })
+            elif hoy <= cumple_proximo_ano <= en_30_dias:
+                results.append({
+                    "id": emp.id,
+                    "nombres": emp.nombres,
+                    "apellidos": emp.apellidos,
+                    "foto_url": emp.foto_url,
+                    "fecha_nacimiento": emp.fecha_nacimiento,
+                    "dia_cumple": cumple_proximo_ano
+                })
+
+        # Ordenar por el día del cumpleaños más cercano
+        results.sort(key=lambda x: x['dia_cumple'])
+        
+        # Quitar campo temporal antes de enviar
+        for r in results:
+            r.pop('dia_cumple')
+
+        return Response(results)
+
     @action(detail=False, methods=['get', 'patch', 'put'])
     def mi_perfil(self, request):
         """Obtener o actualizar el perfil del empleado actual."""

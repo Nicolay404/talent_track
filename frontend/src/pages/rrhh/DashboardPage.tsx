@@ -2,24 +2,54 @@ import React, { useState, useEffect } from 'react';
 import { Users, UserCheck, UserX, TrendingUp, Clock, Calendar, AlertCircle } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import dashboardService, { RRHHDashboardStats } from '../../services/dashboard.service';
+import { employeeService } from '../../services/employee.service';
 
 const DashboardRRHH: React.FC = () => {
   const [estadisticas, setEstadisticas] = useState<RRHHDashboardStats | null>(null);
+  const [cumpleanos, setCumpleanos] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    cargarEstadisticas();
+    cargarDatos();
   }, []);
 
-  const cargarEstadisticas = async () => {
+  const cargarDatos = async () => {
     try {
-      const datos = await dashboardService.getStats();
-      setEstadisticas(datos);
+      const [stats, births] = await Promise.all([
+        dashboardService.getStats(),
+        employeeService.getProximosCumpleanos()
+      ]);
+      setEstadisticas(stats);
+      setCumpleanos(births);
     } catch (error) {
-      console.error('Error al cargar estadísticas:', error);
+      console.error('Error al cargar datos del dashboard:', error);
     } finally {
       setCargando(false);
     }
+  };
+
+  const formatearFechaCumple = (fechaStr: string) => {
+    if (!fechaStr) return '';
+    try {
+      const meses = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+      ];
+      // El formato del backend es YYYY-MM-DD
+      const [, mes, dia] = fechaStr.split('-');
+      return `${parseInt(dia)} de ${meses[parseInt(mes) - 1]}`;
+    } catch (e) {
+      return fechaStr;
+    }
+  };
+
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
   };
 
   if (cargando) {
@@ -104,18 +134,28 @@ const DashboardRRHH: React.FC = () => {
         {/* Próximos Cumpleaños */}
         <Card title="Próximos Cumpleaños">
           <div className="space-y-2 sm:space-y-3">
-            {[1, 2, 3].map((_, index) => (
-              <div key={index} className="flex items-center gap-3 p-2.5 sm:p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer active:scale-[0.98]">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                  EP
+            {cumpleanos.length > 0 ? (
+              cumpleanos.map((emp, index) => (
+                <div key={index} className="flex items-center gap-3 p-2.5 sm:p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer active:scale-[0.98]">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                    {getInitials(emp.nombre_completo || 'User')}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-slate-900 dark:text-white text-sm sm:text-base truncate">
+                      {emp.nombre_completo}
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                      {formatearFechaCumple(emp.fecha_nacimiento)}
+                    </p>
+                  </div>
+                  <Calendar size={16} className="sm:w-5 sm:h-5 text-slate-400 flex-shrink-0" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-slate-900 dark:text-white text-sm sm:text-base truncate">Empleado Prueba</p>
-                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">15 de Diciembre</p>
-                </div>
-                <Calendar size={16} className="sm:w-5 sm:h-5 text-slate-400 flex-shrink-0" />
+              ))
+            ) : (
+              <div className="text-center py-8 text-slate-500 dark:text-slate-400 italic">
+                No hay cumpleaños próximos en los próximos 30 días.
               </div>
-            ))}
+            )}
           </div>
         </Card>
 

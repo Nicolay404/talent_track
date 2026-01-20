@@ -25,5 +25,10 @@ export const employeeService = {
 
   delete: async (id: number): Promise<void> => {
     await apiClient.delete(`/api/rrhh/empleados/${id}/`);
+  },
+
+  getProximosCumpleanos: async (): Promise<any[]> => {
+    const response = await apiClient.get('/api/rrhh/empleados/proximos_cumpleanos/');
+    return response.data;
   }
 };

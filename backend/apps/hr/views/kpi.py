@@ -1,19 +1,67 @@
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+import logging
+import traceback
 from ..models.kpi import DefinicionKPI, ResultadoKPI
 from ..serializers.kpi import DefinicionKPISerializer, ResultadoKPISerializer
 
+logger = logging.getLogger(__name__)
 
 class DefinicionKPIViewSet(viewsets.ModelViewSet):
     queryset = DefinicionKPI.objects.all()
     serializer_class = DefinicionKPISerializer
 
     def get_queryset(self):
-        empresa_id = self.request.query_params.get("empresa_id")
-        if empresa_id:
-            return self.queryset.filter(empresa__id=empresa_id)
-        return self.queryset
+        user = self.request.user
+        qs = super().get_queryset()
+        if user.is_staff or user.roles.filter(nombre='superadmin').exists():
+            return qs
+        if hasattr(user, 'empresa_id') and user.empresa_id:
+            return qs.filter(empresa_id=user.empresa_id)
+        return qs.none()
+
+    def create(self, request, *args, **kwargs):
+        """
+        CREACIÓN ROBUSTA DE DEFINICIÓN DE KPI (Red de Seguridad)
+        Evita Errores 400 por campos faltantes de Multitenancy.
+        """
+        print("\n [DEBUG] CREANDO DEFINICIÓN DE KPI...")
+        try:
+            data = request.data
+            user = request.user
+            empresa_id = getattr(user, 'empresa_id', None)
+
+            if not empresa_id:
+                return Response(
+                    {"error": "El usuario no tiene una Empresa vinculada (empresa_id null)."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # 1. Creación directa (Bypass validation)
+            kpi = DefinicionKPI.objects.create(
+                empresa_id=empresa_id,
+                nombre=data.get('nombre'),
+                descripcion=data.get('descripcion', ''),
+                unidad_medida=data.get('unidad_medida', '%'),
+                frecuencia=data.get('frecuencia', 'MENSUAL'),
+                meta_por_defecto=data.get('meta_por_defecto', 0.0)
+            )
+
+            print(f" [ÉXITO] KPI '{kpi.nombre}' creado para empresa {empresa_id}")
+            
+            serializer = self.get_serializer(kpi)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        except Exception as e:
+            error_msg = str(e)
+            print(f" [ERROR CRÍTICO] {error_msg}")
+            logger.error(f"Error en DefinicionKPIViewSet.create: {error_msg}")
+            logger.error(traceback.format_exc())
+            return Response(
+                {"error": "No se pudo crear la definición del KPI", "detalle": error_msg},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class ResultadoKPIViewSet(viewsets.ModelViewSet):

@@ -8,21 +8,18 @@ import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { serviciosExtendidos } from '../../services/serviciosExtendidos';
+import { employeeService } from '../../services/employee.service';
 import apiClient from '../../services/apiClient';
 import kpiService from '../../services/kpi.service';
+import { Employee } from '../../types';
 
 interface DefinicionKPI {
   id: string;
-  codigo: string;
   nombre: string;
   descripcion: string;
-  tipo: string;
-  unidad: string | null;
-  meta_default: number | null;
+  unidad_medida: string;
+  meta_por_defecto: number;
   frecuencia: string;
-  categoria?: string | null;
-  es_global: boolean;
-  activo: boolean;
   empresa: string | null;
 }
 
@@ -52,6 +49,7 @@ const KPIsPage: React.FC = () => {
   const [tab, setTab] = useState<'definiciones' | 'asignaciones'>('definiciones');
   const [definiciones, setDefiniciones] = useState<DefinicionKPI[]>([]);
   const [kpisEmpleados, setKpisEmpleados] = useState<KPIEmpleado[]>([]);
+  const [empleados, setEmpleados] = useState<Employee[]>([]);
   const [cargando, setCargando] = useState(true);
   const [modalDefinicion, setModalDefinicion] = useState(false);
   const [modalAsignacion, setModalAsignacion] = useState(false);
@@ -69,9 +67,10 @@ const KPIsPage: React.FC = () => {
   const cargarDatos = async () => {
     try {
       setCargando(true);
-      const [defsData, kpisData] = await Promise.all([
+      const [defsData, kpisData, empsData] = await Promise.all([
         kpiService.getAllDefinitions(),
         serviciosExtendidos.kpis.listarKPIsEmpleado(),
+        employeeService.getAll()
       ]);
       
       // ✅ CORRECCIÓN: Manejo de respuesta paginada o array directo
@@ -84,6 +83,7 @@ const KPIsPage: React.FC = () => {
       }
       
       setKpisEmpleados(kpisData || []);
+      setEmpleados(empsData || []);
     } catch (error) {
       console.error('Error cargando KPIs:', error);
       setDefiniciones([]);
@@ -98,11 +98,9 @@ const KPIsPage: React.FC = () => {
     setDefinicionActual({
       nombre: '',
       descripcion: '',
-      tipo: 'porcentaje',
-      unidad: '%',
-      meta_default: 95,
-      frecuencia: 'mensual',
-      activo: true,
+      unidad_medida: '%',
+      meta_por_defecto: 95,
+      frecuencia: 'MENSUAL'
     });
     setEditando(false);
     setModalDefinicion(true);
@@ -153,7 +151,32 @@ const KPIsPage: React.FC = () => {
       setGuardando(false);
     }
   };
+  const handleAsignarKPI = async () => {
+    try {
+      const { empleado_id, definicion_kpi, periodo_inicio } = asignacionActual;
+      if (!empleado_id || !definicion_kpi) {
+        alert("Por favor selecciona empleado y KPI");
+        return;
+      }
 
+      setGuardando(true);
+      const payload = {
+        empleado: empleado_id,
+        definicion: definicion_kpi,
+        periodo: periodo_inicio ? periodo_inicio.substring(0, 7) : new Date().toISOString().substring(0, 7), // Formato YYYY-MM
+        valor_actual: 0
+      };
+
+      await apiClient.post('/api/hr/resultados-kpi/', payload);
+      setModalAsignacion(false);
+      cargarDatos();
+    } catch (error) {
+      console.error('Error asignando KPI:', error);
+      alert("Error al asignar el KPI");
+    } finally {
+      setGuardando(false);
+    }
+  };
   const handleEliminarDefinicion = async (id: string) => {
     if (!confirm('¿Estás seguro de eliminar esta definición de KPI?')) return;
     
@@ -169,7 +192,7 @@ const KPIsPage: React.FC = () => {
   const handleNuevaAsignacion = () => {
     setAsignacionActual({
       definicion_kpi: '',
-      empleado: '',
+      empleado_id: '',
       periodo_inicio: '',
       periodo_fin: '',
       valor_actual: 0,
@@ -305,13 +328,13 @@ const KPIsPage: React.FC = () => {
                             )}
                           </td>
                           <td className="px-4 py-3 text-sm">
-                            {def.meta_default ?? '-'} {def.unidad || ''}
+                            {def.meta_por_defecto ?? '-'} {def.unidad_medida || ''}
                           </td>
                           <td className="px-4 py-3 text-sm capitalize">{def.frecuencia}</td>
-                          <td className="px-4 py-3 text-sm">{def.unidad || '-'}</td>
+                          <td className="px-4 py-3 text-sm">{def.unidad_medida || '-'}</td>
                           <td className="px-4 py-3 text-center">
-                            <span className={`px-2 py-1 rounded text-xs ${def.activo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}`}>
-                              {def.activo ? 'Activo' : 'Inactivo'}
+                            <span className="px-2 py-1 rounded text-xs bg-green-100 text-green-700">
+                              Activo
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -516,15 +539,15 @@ const KPIsPage: React.FC = () => {
                 Unidad de Medida
               </label>
               <select
-                value={definicionActual.unidad || ''}
-                onChange={(e) => setDefinicionActual({...definicionActual, unidad: e.target.value})}
+                value={definicionActual.unidad_medida || ''}
+                onChange={(e) => setDefinicionActual({...definicionActual, unidad_medida: e.target.value})}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
               >
                 <option value="">Seleccionar...</option>
                 <option value="%">Porcentaje (%)</option>
-                <option value="horas">Horas</option>
-                <option value="puntos">Puntos</option>
-                <option value="unidades">Unidades</option>
+                <option value="HORAS">Horas</option>
+                <option value="PUNTOS">Puntos</option>
+                <option value="NUMERO">Número / Unidades</option>
               </select>
             </div>
             
@@ -533,26 +556,13 @@ const KPIsPage: React.FC = () => {
                 Frecuencia
               </label>
               <select
-                value={definicionActual.frecuencia || 'mensual'}
+                value={definicionActual.frecuencia || 'MENSUAL'}
                 onChange={(e) => setDefinicionActual({...definicionActual, frecuencia: e.target.value})}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
               >
-                {frecuencias.map((frec) => (
-                  <option key={frec.codigo} value={frec.codigo}>{frec.nombre}</option>
-                ))}
+                <option value="MENSUAL">Mensual</option>
+                <option value="TRIMESTRAL">Trimestral</option>
               </select>
-            </div>
-            
-            <div>
-              <label className="flex items-center gap-2 cursor-pointer mt-6">
-                <input
-                  type="checkbox"
-                  checked={definicionActual.activo ?? true}
-                  onChange={(e) => setDefinicionActual({...definicionActual, activo: e.target.checked})}
-                  className="rounded border-slate-300"
-                />
-                <span className="text-sm">Activo</span>
-              </label>
             </div>
           </div>
 
@@ -563,10 +573,10 @@ const KPIsPage: React.FC = () => {
                 <label className="block text-sm text-slate-500 mb-1">Valor objetivo</label>
                 <input
                   type="number"
-                  value={definicionActual.meta_default ?? ''}
+                  value={definicionActual.meta_por_defecto ?? ''}
                   onChange={(e) => setDefinicionActual({
                     ...definicionActual,
-                    meta_default: e.target.value === '' ? null : parseFloat(e.target.value),
+                    meta_por_defecto: e.target.value === '' ? 0 : parseFloat(e.target.value),
                   })}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white dark:bg-slate-900"
                   placeholder="Ej: 95"
@@ -575,7 +585,7 @@ const KPIsPage: React.FC = () => {
               <div>
                 <label className="block text-sm text-slate-500 mb-1">Unidad</label>
                 <div className="px-3 py-2 rounded-lg border border-slate-300 bg-slate-100 dark:bg-slate-900 text-sm">
-                  {definicionActual.unidad || 'Sin unidad seleccionada'}
+                  {definicionActual.unidad_medida || 'N/A'}
                 </div>
               </div>
             </div>
@@ -599,6 +609,25 @@ const KPIsPage: React.FC = () => {
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Seleccionar Empleado
+            </label>
+            <select
+              value={asignacionActual.empleado_id || ''}
+              onChange={(e) => setAsignacionActual({...asignacionActual, empleado_id: e.target.value})}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
+              required
+            >
+              <option value="">-- Seleccionar Empleado --</option>
+              {empleados.map(emp => (
+                <option key={emp.id} value={emp.id}>
+                  {emp.nombres} {emp.apellidos}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               Definición KPI
             </label>
             <select
@@ -607,7 +636,7 @@ const KPIsPage: React.FC = () => {
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800"
             >
               <option value="">Seleccionar KPI...</option>
-              {definiciones.filter(d => d.activo).map((def) => (
+              {definiciones.map((def) => (
                 <option key={def.id} value={def.id}>{def.nombre}</option>
               ))}
             </select>
@@ -645,8 +674,8 @@ const KPIsPage: React.FC = () => {
         
         <div className="flex justify-end gap-3 mt-6 pt-4 border-t">
           <Button variant="outline" onClick={() => setModalAsignacion(false)}>Cancelar</Button>
-          <Button onClick={() => setModalAsignacion(false)}>
-            Asignar
+          <Button onClick={handleAsignarKPI} disabled={guardando}>
+            {guardando ? 'Asignando...' : 'Asignar'}
           </Button>
         </div>
       </Modal>

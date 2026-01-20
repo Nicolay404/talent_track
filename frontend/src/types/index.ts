@@ -292,6 +292,8 @@ export interface Employee {
   codigo_empleado?: string;
   empresa_id?: string;
   creada_el?: string;
+  manager?: number;
+  roles?: string[];
 }
 
 // Sucursal
