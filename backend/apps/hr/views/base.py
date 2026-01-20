@@ -59,7 +59,7 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = SolicitudAusenciaSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdminOrManager]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
@@ -88,6 +88,55 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         serializer.save(empresa_id=user.empresa_id)
+
+    @action(detail=False, methods=['get', 'post'], url_path='me')
+    def me(self, request):
+        """Acciones para el empleado logueado sobre sus propias solicitudes."""
+        try:
+            user = request.user
+            from apps.hr.models.empleado import Empleado
+            
+            # Encontrar empleado por email y empresa (vínculo lógico)
+            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+            
+            if not empleado:
+                return Response([], status=status.HTTP_200_OK)
+
+            if request.method == 'GET':
+                qs = self.get_queryset().filter(empleado=empleado)
+                serializer = self.get_serializer(qs, many=True)
+                return Response(serializer.data)
+            
+            elif request.method == 'POST':
+                # Mapeo de tipos de solicitud del frontend al modelo
+                tipo_key = request.data.get('tipo_solicitud', 'vacation')
+                tipo_map = {
+                    'vacation': 'Vacaciones',
+                    'sickLeave': 'Permiso Médico',
+                    'personal': 'Permiso Personal',
+                    'other': 'Otros'
+                }
+                nombre_tipo = tipo_map.get(tipo_key, 'Vacaciones')
+                tipo_obj = TipoAusencia.objects.filter(nombre__icontains=nombre_tipo, empresa_id=user.empresa_id).first()
+                if not tipo_obj:
+                    tipo_obj = TipoAusencia.objects.filter(empresa_id=user.empresa_id).first()
+
+                serializer = self.get_serializer(data=request.data)
+                serializer.is_valid(raise_exception=True)
+                
+                solicitud = serializer.save(
+                    empleado=empleado,
+                    tipo_ausencia=tipo_obj,
+                    empresa_id=user.empresa_id,
+                    estado=EstadoSolicitud.PENDIENTE,
+                    motivo=request.data.get('motivo', '')
+                )
+                solicitud.calcular_dias_habiles()
+                solicitud.save()
+                return Response(self.get_serializer(solicitud).data, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            logger.error(f"Error en SolicitudAusenciaViewSet.me: {str(e)}")
+            return Response([], status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["post"], url_path="aprobar")
     def aprobar(self, request, pk=None):

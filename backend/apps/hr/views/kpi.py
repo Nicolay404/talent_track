@@ -1,4 +1,6 @@
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from ..models.kpi import DefinicionKPI, ResultadoKPI
 from ..serializers.kpi import DefinicionKPISerializer, ResultadoKPISerializer
 
@@ -31,11 +33,26 @@ class ResultadoKPIViewSet(viewsets.ModelViewSet):
         # Si el usuario es superuser o tiene rol administrativo, ve todo.
         # De lo contrario, solo ve sus propios resultados.
         if not user.is_staff:
-            # Intentar obtener el empleado asociado al usuario
-            empleado = getattr(user, "empleado", None)
+            # Intentar obtener el empleado asociado al usuario por email/empresa
+            from ..models.empleado import Empleado
+            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
             if empleado:
                 return qs.filter(empleado=empleado)
             # Si no hay perfil de empleado, no ve nada.
             return qs.none()
 
         return qs
+
+    @action(detail=False, methods=['get'])
+    def me(self, request):
+        """KPIs del empleado logueado."""
+        user = request.user
+        from ..models.empleado import Empleado
+        empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+        
+        if not empleado:
+            return Response([])
+            
+        qs = ResultadoKPI.objects.filter(empleado=empleado).select_related("definicion")
+        serializer = self.get_serializer(qs, many=True)
+        return Response(serializer.data)

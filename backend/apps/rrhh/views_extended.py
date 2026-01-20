@@ -239,24 +239,40 @@ class KPIEmpleadoViewSet(viewsets.ModelViewSet):
             return qs.filter(empleado__empresa_id=user.empresa_id)
         
         # Empleado solo ve sus propios KPIs
+        # Búsqueda robusta por email/empresa
+        from apps.hr.models.empleado import Empleado
+        empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+        if empleado:
+            return qs.filter(empleado=empleado)
+        
         if user.empleado_id:
             return qs.filter(empleado__usuario_id=user.id)
         
         return qs.none()
     
+    @action(detail=False, methods=['get'], url_path='me')
+    def me(self, request):
+        """Devuelve los KPIs del empleado logueado."""
+        try:
+            user = request.user
+            from apps.hr.models.empleado import Empleado
+            # Búsqueda robusta del perfil del empleado vinculado
+            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+            
+            if not empleado:
+                return Response([], status=status.HTTP_200_OK)
+            
+            queryset = self.get_queryset().filter(empleado=empleado)
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            logger.error(f"Error en KPIEmpleadoViewSet.me: {str(e)}")
+            return Response([], status=status.HTTP_200_OK)
+    
     @action(detail=False, methods=['get'])
     def mis_kpis(self, request):
-        """Obtener KPIs del usuario actual."""
-        user = request.user
-        try:
-            empleado = Empleado.objects.get(usuario=user)
-            kpis = KPIEmpleado.objects.filter(
-                empleado=empleado
-            ).select_related('definicion_kpi').order_by('-periodo')
-            
-            return Response(KPIEmpleadoSerializer(kpis, many=True).data)
-        except Empleado.DoesNotExist:
-            return Response({'detail': 'No tiene perfil de empleado'}, status=status.HTTP_404_NOT_FOUND)
+        """Obtener KPIs del usuario actual (Compatibilidad)."""
+        return self.me(request)
     
     @action(detail=True, methods=['post'])
     def actualizar_valor(self, request, pk=None):

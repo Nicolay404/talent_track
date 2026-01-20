@@ -17,20 +17,24 @@ from .views.documento import DocumentoEmpleadoViewSet
 from .views.dashboard import rrhh_dashboard_stats, employee_dashboard_stats
 from .views.asistencia_admin import asistencia_admin_stats
 from apps.hr.views.asistencia_movil import AsistenciaMovilViewSet
+from apps.rrhh.views import TareaViewSet
 
 router = DefaultRouter()
 router.register(r"asistencia", JornadaAsistenciaViewSet, basename="asistencia-hr")
 router.register(r"solicitudes", SolicitudAusenciaViewSet, basename="solicitud-hr")
+router.register(r"tareas", TareaViewSet, basename="tareas-hr")
 router.register(r"tipos-ausencia", TipoAusenciaViewSet, basename="tipo-ausencia")
 router.register(r"tipos-contrato", CatalogoTipoContratoViewSet, basename="tipo-contrato")
 router.register(r"asistencias", AsistenciasViewSet, basename="asistencias")
 router.register(r"asistencia-empleado", AsistenciaMovilViewSet, basename="asistencia-movil-empleado")
 router.register(r"resultados-kpi", ResultadoKPIViewSet, basename="resultados-kpi")
+router.register(r"kpis", ResultadoKPIViewSet, basename="kpis-hr")
 router.register(r"onboarding", OnboardingViewSet, basename="onboarding")
 router.register(r"evaluaciones", EvaluacionViewSet, basename="evaluaciones")
 router.register(r"definiciones-kpi", DefinicionKPIViewSet, basename="definiciones-kpi")
 router.register(r"plantillas-contrato", PlantillaContratoViewSet, basename="plantillas-contrato")
 router.register(r"documentos-empleado", DocumentoEmpleadoViewSet, basename="documentos-empleado")
+router.register(r"documentos", DocumentoEmpleadoViewSet, basename="documentos-hr")
 
 
 urlpatterns = [

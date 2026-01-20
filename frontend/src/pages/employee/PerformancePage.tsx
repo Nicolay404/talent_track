@@ -8,6 +8,7 @@ import {
   TrendingUp, Calendar, AlertCircle, Loader2, ArrowLeft 
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import kpiService from "../../services/employee/kpi.service";
 
 export default function PerformancePage() {
   const { t } = useTranslation();
@@ -24,19 +25,32 @@ export default function PerformancePage() {
 
   const loadKPIs = async () => {
     setLoading(true);
-    // Simulación de carga de datos seguros
-    setTimeout(() => {
-        setAttendanceData([
-            { name: 'Ene', value: 22 },
-            { name: 'Feb', value: 20 }, // Datos simulados
-            { name: 'Mar', value: 23 },
-        ]);
-        setPunctualityData([
-            { name: 'A tiempo', value: 85, color: '#10b981' }, // Emerald-500
-            { name: 'Tardanzas', value: 15, color: '#f59e0b' }, // Amber-500
-        ]);
+    try {
+        const data = await kpiService.getMyKPIs();
+        
+        // Mapear datos para las gráficas
+        // Filtramos por nombres deKPIs (ej: Asistencia, Puntualidad)
+        const attendance = data
+            .filter(k => k.definicion.nombre.toLowerCase().includes('asistencia'))
+            .map(k => ({ name: k.periodo, value: k.valor }));
+        
+        const latestPunctuality = data
+            .filter(k => k.definicion.nombre.toLowerCase().includes('puntualidad'))
+            .pop();
+
+        setAttendanceData(attendance.length > 0 ? attendance : []);
+        
+        if (latestPunctuality) {
+            setPunctualityData([
+                { name: 'A tiempo', value: latestPunctuality.valor, color: '#10b981' },
+                { name: 'Tardanzas', value: Math.max(0, 100 - latestPunctuality.valor), color: '#f59e0b' },
+            ]);
+        }
+    } catch (error) {
+        console.error("Error loading KPIs:", error);
+    } finally {
         setLoading(false);
-    }, 1000);
+    }
   };
 
   // Render seguro de gráficas vacías
@@ -81,7 +95,7 @@ export default function PerformancePage() {
                 </h3>
                 
                 {!attendanceData || attendanceData.length === 0 ? renderEmptyState() : (
-                    <div className="h-[300px] w-full">
+                    <div className="h-64 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={attendanceData}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -105,7 +119,7 @@ export default function PerformancePage() {
                 </h3>
 
                 {!punctualityData || punctualityData.length === 0 ? renderEmptyState() : (
-                    <div className="h-[300px] w-full flex items-center justify-center">
+                    <div className="h-64 w-full flex items-center justify-center">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie

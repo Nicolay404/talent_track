@@ -268,30 +268,38 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
     
     queryset = SolicitudPermiso.objects.all()
     serializer_class = SolicitudPermisoSerializer
-    permission_classes = [IsEmpresaOperativa]
+    permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         """Filtrar solicitudes por usuario y empresa."""
         user = self.request.user
         queryset = super().get_queryset()
         
+        # Superadmin no filtra por empresa si no tiene empresa_id
+        is_superadmin = user.roles.filter(nombre='superadmin').exists()
+        
         # Filtros de query params
         estado = self.request.query_params.get('estado')
         tipo = self.request.query_params.get('tipo')
         
-        # Superadmin no puede acceder
-        if user.roles.filter(nombre='superadmin').exists():
-            logger.warning(f"Intento de acceso de Superadmin {user.email} a solicitudes - denegado")
-            return queryset.none()
-        # Admin RRHH y managers ven de su empresa
-        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
-            if hasattr(user, 'empresa') and user.empresa:
-                queryset = queryset.filter(empleado__empresa=user.empresa)
+        # Multitenancy
+        # Si no es superadmin, aplicar multitenancy estricto
+        if not is_superadmin:
+            if getattr(user, 'empresa_id', None):
+                queryset = queryset.filter(empleado__empresa_id=user.empresa_id)
+            else:
+                return queryset.none()
+
+        # Filtro por roles
+        # Admin RRHH y managers ven todas las de su empresa
+        if user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+            pass
         # Empleados solo ven los suyos
         elif hasattr(user, 'empleado'):
             queryset = queryset.filter(empleado=user.empleado)
+        # Búsqueda por email si no tiene atributo 'empleado' (vínculo dinámico)
         else:
-            return queryset.none()
+            queryset = queryset.filter(empleado__email=user.email)
         
         # Aplicar filtros adicionales
         if estado:
@@ -301,6 +309,41 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(tipo_solicitud=tipo)
         
         return queryset.select_related('empleado', 'empleado__usuario', 'aprobado_por')
+
+    @action(detail=False, methods=['get'], url_path='me')
+    def me(self, request):
+        """Devuelve las solicitudes del empleado logueado."""
+        try:
+            user = request.user
+            from apps.hr.models.empleado import Empleado
+            # Búsqueda robusta del perfil del empleado vinculado
+            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+            
+            if not empleado:
+                return Response([], status=status.HTTP_200_OK)
+            
+            queryset = self.get_queryset().filter(empleado=empleado)
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            logger.error(f"Error en SolicitudPermisoViewSet.me: {str(e)}")
+            return Response([], status=status.HTTP_200_OK)
+    
+    def perform_create(self, serializer):
+        # 1. Obtenemos el usuario que está haciendo la petición
+        user = self.request.user
+
+        # 2. Intentamos buscar su perfil de empleado asociado
+        # (Ajusta 'empleado' si en tu modelo User el related_name es 'empleado_profile')
+        empleado = getattr(user, 'empleado', None) 
+
+        # 3. Validación de seguridad: Si no es empleado, no puede pedir vacaciones
+        if not empleado:
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({"error": "Tu usuario no tiene un perfil de empleado asignado."})
+
+        # 4. Guardamos la solicitud inyectando el empleado automáticamente
+        serializer.save(empleado=empleado)
     
     def perform_create(self, serializer):
         """Asociar solicitud al empleado del usuario."""
@@ -373,26 +416,32 @@ class TareaViewSet(viewsets.ModelViewSet):
     
     queryset = Tarea.objects.all().order_by('-creado_el')
     serializer_class = TareaSerializer
-    permission_classes = [IsEmpresaOperativa]
+    permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         """Filtrar tareas por usuario y empresa."""
         user = self.request.user
         queryset = super().get_queryset()
         
+        # Superadmin no filtra por empresa si no tiene empresa_id
+        is_superadmin = user.roles.filter(nombre='superadmin').exists()
+        
+        # Si no es superadmin, aplicar multitenancy estricto
+        if not is_superadmin:
+            if getattr(user, 'empresa_id', None):
+                queryset = queryset.filter(empresa_id=user.empresa_id)
+            else:
+                return queryset.none()
+
         # Filtros de query params
         estado = self.request.query_params.get('estado')
         prioridad = self.request.query_params.get('prioridad')
         asignado_a = self.request.query_params.get('asignadoA')
         
-        # Superadmin no puede acceder
-        if user.roles.filter(nombre='superadmin').exists():
-            logger.warning(f"Intento de acceso de Superadmin {user.email} a tareas - denegado")
-            return queryset.none()
-        # Admin RRHH y managers ven de su empresa
-        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
-            if getattr(user, 'empresa_id', None):
-                queryset = queryset.filter(empresa_id=user.empresa_id)
+        # Filtro por roles
+        # Admin RRHH y managers ven todas las de su empresa
+        if user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+            pass # Ya filtradas por empresa_id arriba
         # Empleados solo ven asignadas a ellos o creadas por ellos
         else:
             queryset = queryset.filter(
@@ -450,12 +499,31 @@ class TareaViewSet(viewsets.ModelViewSet):
                 {'error': 'La tarea ya está completada'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
+            
         tarea.estado = Tarea.ESTADO_COMPLETADA
+        tarea.completada_el = timezone.now()
+        tarea.progreso = 100
         tarea.save()
         
-        serializer = self.get_serializer(tarea)
-        return Response(serializer.data)
+        return Response({'status': 'tarea completada'})
+
+    @action(detail=False, methods=['get'])
+    def me(self, request):
+        """Devuelve las tareas asignadas al usuario logueado o perfil vinculado."""
+        try:
+            user = request.user
+            # Intentar obtener el empleado vinculado por email y empresa
+            from apps.hr.models.empleado import Empleado
+            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+            
+            # Las tareas en Tarea.modelo están asignadas a User (asignado_a)
+            # pero filtramos por empresa para seguridad.
+            queryset = self.get_queryset().filter(asignado_a=user)
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            logger.error(f"Error en TareaViewSet.me: {str(e)}")
+            return Response([], status=status.HTTP_200_OK)
     
     @action(detail=True, methods=['post'])
     def iniciar(self, request, pk=None):
@@ -478,32 +546,40 @@ class TareaViewSet(viewsets.ModelViewSet):
 class DocumentoViewSet(viewsets.ModelViewSet):
     """ViewSet para gestionar documentos."""
     
-    queryset = [] # Documento.objects.all()
+    queryset = Documento.objects.all()
     serializer_class = DocumentoSerializer
-    permission_classes = [IsEmpresaOperativa]
+    permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         """Filtrar documentos por usuario y empresa."""
         user = self.request.user
         queryset = super().get_queryset()
         
+        # Superadmin no filtra por empresa si no tiene empresa_id
+        is_superadmin = user.roles.filter(nombre='superadmin').exists()
+        
         # Filtros de query params
         tipo = self.request.query_params.get('tipo')
         empleado_id = self.request.query_params.get('empleadoId')
         
-        # Superadmin no puede acceder
-        if user.roles.filter(nombre='superadmin').exists():
-            logger.warning(f"Intento de acceso de Superadmin {user.email} a documentos - denegado")
-            return queryset.none()
-        # Admin RRHH, managers y AUDITORES ven de su empresa
-        elif user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'auditor']).exists():
-            if hasattr(user, 'empresa') and user.empresa:
-                queryset = queryset.filter(empresa=user.empresa)
+        # Multitenancy
+        # Si no es superadmin, aplicar multitenancy estricto
+        if not is_superadmin:
+            if getattr(user, 'empresa_id', None):
+                queryset = queryset.filter(empresa_id=user.empresa_id)
+            else:
+                return queryset.none()
+
+        # Filtro por roles
+        # Admin RRHH, managers y AUDITORES ven todas las de su empresa
+        if user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'auditor']).exists():
+            pass
         # Empleados solo ven los suyos
         elif hasattr(user, 'empleado'):
             queryset = queryset.filter(empleado=user.empleado)
+        # Búsqueda por email si no tiene atributo 'empleado'
         else:
-            return queryset.none()
+            queryset = queryset.filter(empleado__email=user.email)
         
         # Aplicar filtros adicionales
         if tipo:
@@ -513,9 +589,28 @@ class DocumentoViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(empleado_id=empleado_id)
         
         return queryset.select_related('empleado', 'empresa', 'subido_por')
+
+    @action(detail=False, methods=['get'], url_path='me')
+    def me(self, request):
+        """Devuelve los documentos del empleado logueado."""
+        try:
+            user = request.user
+            from apps.hr.models.empleado import Empleado
+            # Búsqueda robusta del perfil del empleado vinculado
+            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+            
+            if not empleado:
+                return Response([], status=status.HTTP_200_OK)
+            
+            queryset = self.get_queryset().filter(empleado=empleado)
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            logger.error(f"Error en DocumentoViewSet.me: {str(e)}")
+            return Response([], status=status.HTTP_200_OK)
     
     def perform_create(self, serializer):
         """Asociar documento al usuario que lo sube y su empresa."""
         user = self.request.user
-        empresa = user.empresa if hasattr(user, 'empresa') else None
-        serializer.save(subido_por=user, empresa=empresa)
+        empresa_id = getattr(user, 'empresa_id', None)
+        serializer.save(subido_por=user, empresa_id=empresa_id)

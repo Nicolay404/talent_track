@@ -1,34 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
+import documentsService, { Documento } from "../../services/employee/documents.service";
 
 /**
  * DocumentsPage (Employee)
- *
- * Requirements:
- * - List personal and labor documents
- * - Download files (mock)
- * - View notifications
- *
- * Constraints:
- * - Frontend only
- * - No backend changes
- * - No global state changes
  */
 
-type DocumentCategory = "personal" | "labor";
-
-type DocStatus = "valid" | "expired" | "missing";
-
-type EmployeeDocument = {
-  id: string;
-  category: DocumentCategory;
-  name: string;
-  description?: string;
-  fileName?: string;
-  uploadedAt?: string; // ISO
-  status: DocStatus;
-};
-
 type NotificationKind = "info" | "success" | "warning" | "error";
+type DocStatus = "valid" | "expired" | "missing";
 
 type Notification = {
   id: string;
@@ -39,24 +17,15 @@ type Notification = {
   read: boolean;
 };
 
-function uuid() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
-  return `doc_${Math.random().toString(16).slice(2)}_${Date.now()}`;
-}
-
 function formatDateTime(iso: string) {
   const d = new Date(iso);
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("es-ES", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
   }).format(d);
-}
-
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 // --------------------
@@ -71,15 +40,15 @@ type BannerProps = {
 };
 
 function Banner({ kind, title, description, onClose }: BannerProps) {
-  const cls = {
+  const styles: Record<NotificationKind, string> = {
     info: "border-blue-200 bg-blue-50 text-blue-900",
     success: "border-emerald-200 bg-emerald-50 text-emerald-900",
     warning: "border-amber-200 bg-amber-50 text-amber-900",
     error: "border-red-200 bg-red-50 text-red-900",
-  }[kind];
+  };
 
   return (
-    <div className={`flex items-start gap-3 rounded-lg border p-4 ${cls}`}>
+    <div className={`flex items-start gap-3 rounded-lg border p-4 ${styles[kind]}`}>
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-6">{title}</p>
         {description ? <p className="mt-1 text-sm opacity-90">{description}</p> : null}
@@ -125,119 +94,60 @@ function EmptyState({ title, description }: { title: string; description?: strin
   );
 }
 
-// --------------------
-// Mock data
-// --------------------
-
-function seedDocuments(): EmployeeDocument[] {
-  const now = Date.now();
-  const d = (daysAgo: number) => new Date(now - 1000 * 60 * 60 * 24 * daysAgo).toISOString();
-
-  return [
-    {
-      id: uuid(),
-      category: "personal",
-      name: "DNI / Identificación",
-      description: "Documento de identidad.",
-      fileName: "dni_scan.pdf",
-      uploadedAt: d(40),
-      status: "valid",
-    },
-    {
-      id: uuid(),
-      category: "personal",
-      name: "Comprobante de domicilio",
-      description: "Recibo de luz, agua o teléfono.",
-      fileName: "recibo_luz.pdf",
-      uploadedAt: d(130),
-      status: "expired",
-    },
-    {
-      id: uuid(),
-      category: "labor",
-      name: "Contrato de Trabajo",
-      description: "Contrato firmado.",
-      fileName: "contrato_firmado.pdf",
-      uploadedAt: d(200),
-      status: "valid",
-    },
-    {
-      id: uuid(),
-      category: "labor",
-      name: "Acuerdo de Confidencialidad",
-      description: "NDA firmado.",
-      status: "missing",
-    },
-  ];
-}
-
-function seedNotifications(): Notification[] {
-  const now = Date.now();
-  const d = (daysAgo: number) => new Date(now - 1000 * 60 * 60 * 24 * daysAgo).toISOString();
-
-  return [
-    {
-      id: uuid(),
-      kind: "warning",
-      title: "Documento por vencer",
-      description: "Tu comprobante de domicilio tiene más de 3 meses. Por favor actualízalo.",
-      createdAt: d(2),
-      read: false,
-    },
-    {
-      id: uuid(),
-      kind: "info",
-      title: "Nuevo documento laboral requerido",
-      description: "Por favor revisa y firma el acuerdo de confidencialidad.",
-      createdAt: d(12),
-      read: true,
-    },
-  ];
-}
-
-async function mockDownload(doc: EmployeeDocument) {
-  await sleep(650);
-  // simulate a download by creating a small blob
-  const content = `Mock download for: ${doc.name}\nFile: ${doc.fileName ?? "(no file)"}\nGenerated: ${new Date().toISOString()}\n`;
-  const blob = new Blob([content], { type: "text/plain" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = doc.fileName ?? "documento.txt";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
 export default function DocumentsPage() {
-  const [documents] = useState<EmployeeDocument[]>(() => seedDocuments());
-  const [notifications, setNotifications] = useState<Notification[]>(() => seedNotifications());
+  const [documents, setDocuments] = useState<Documento[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
 
   const [banner, setBanner] = useState<null | { kind: NotificationKind; title: string; description?: string }>(null);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | number | null>(null);
+
+  useEffect(() => {
+    fetchDocuments();
+  }, []);
+
+  async function fetchDocuments() {
+    setLoading(true);
+    try {
+        const data = await documentsService.getMyDocuments();
+        setDocuments(data);
+    } catch (error) {
+        console.error("Error fetching documents:", error);
+        setBanner({ kind: "error", title: "Error", description: "No se pudieron cargar los documentos." });
+    } finally {
+        setLoading(false);
+    }
+  }
 
   const groups = useMemo(() => {
     return {
-      personal: documents.filter((d) => d.category === "personal"),
-      labor: documents.filter((d) => d.category === "labor"),
+      personal: documents.filter((d) => d.categoria?.toLowerCase() === "personal"),
+      labor: documents.filter((d) => d.categoria?.toLowerCase() === "laboral"),
     };
   }, [documents]);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 
-  async function onDownload(doc: EmployeeDocument) {
-    if (!doc.fileName) {
+  async function onDownload(doc: Documento) {
+    if (!doc.archivo) {
       setBanner({ kind: "warning", title: "Sin archivo", description: "Este documento no tiene un archivo cargado aun." });
       return;
     }
 
     setDownloadingId(doc.id);
     try {
-      await mockDownload(doc);
-      setBanner({ kind: "success", title: "Descarga iniciada (mock)", description: `Descargando: ${doc.fileName}` });
+      const fullUrl = documentsService.getDownloadUrl(doc.archivo);
+      const link = document.createElement('a');
+      link.href = fullUrl;
+      link.setAttribute('download', doc.nombre || 'documento');
+      link.setAttribute('target', '_blank');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      
+      setBanner({ kind: "success", title: "Descarga iniciada", description: `Iniciando descarga de: ${doc.nombre}` });
     } catch {
-      setBanner({ kind: "error", title: "Error en descarga (mock)", description: "Inténtalo de nuevo." });
+      setBanner({ kind: "error", title: "Error en descarga", description: "Ocurrió un error al intentar descargar el archivo." });
     } finally {
       setDownloadingId(null);
     }
@@ -252,7 +162,7 @@ export default function DocumentsPage() {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n)));
   }
 
-  function DocTable({ rows }: { rows: EmployeeDocument[] }) {
+  function DocTable({ rows }: { rows: Documento[] }) {
     if (!rows.length) return <EmptyState title="Sin documentos" description="No hay items en esta categoría." />;
 
     return (
@@ -263,7 +173,6 @@ export default function DocumentsPage() {
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Documento</th>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Estado</th>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Subido el</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Archivo</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
@@ -271,23 +180,20 @@ export default function DocumentsPage() {
             {rows.map((d) => (
               <tr key={d.id} className="hover:bg-slate-50">
                 <td className="px-4 py-3">
-                  <div className="text-sm font-semibold text-slate-900">{d.name}</div>
-                  {d.description ? <div className="mt-1 text-xs text-slate-600">{d.description}</div> : null}
+                  <div className="text-sm font-semibold text-slate-900">{d.nombre}</div>
+                  {d.descripcion ? <div className="mt-1 text-xs text-slate-600">{d.descripcion}</div> : null}
                 </td>
                 <td className="px-4 py-3 text-sm">
-                  <StatusPill status={d.status} />
+                  <StatusPill status={d.es_valido ? 'valid' : 'missing'} />
                 </td>
                 <td className="px-4 py-3 text-sm text-slate-700">
-                  {d.uploadedAt ? formatDateTime(d.uploadedAt) : <span className="text-slate-400">—</span>}
-                </td>
-                <td className="px-4 py-3 text-sm text-slate-700">
-                  {d.fileName ?? <span className="text-slate-400">—</span>}
+                  {d.fecha_subida ? formatDateTime(d.fecha_subida) : <span className="text-slate-400">—</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button
                     type="button"
                     onClick={() => onDownload(d)}
-                    disabled={!d.fileName || downloadingId === d.id}
+                    disabled={!d.archivo || downloadingId === d.id}
                     className={
                       "inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold " +
                       "bg-slate-900 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
