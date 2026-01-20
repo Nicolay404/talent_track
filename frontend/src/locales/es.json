@@ -733,22 +733,23 @@
     "newPosition": "Nuevo Puesto"
   },
   "employeeRequests": {
-    "title": "Mis permisos",
-    "subtitle": "Solicita vacaciones/permisos, adjunta documentos y revisa el historial.",
-
-    "success": {
-      "title": "Solicitud enviada",
-      "description": "El supervisor fue notificado (simulado). La solicitud está pendiente."
-    },
-    "error": {
-      "title": "No se pudo enviar",
-      "description": "Inténtalo de nuevo.",
-      "checkForm": "Por favor revisa el formulario."
-    },
-
+    "title": "Gestión de Solicitudes",
+    "subtitle": "Solicita vacaciones, permisos médicos o trámites personales y sigue su estado.",
     "newRequest": {
-      "title": "Nueva solicitud",
-      "subtitle": "Completa el formulario y envía.",
+      "title": "Nueva Solicitud",
+      "subtitle": "Completa los detalles para enviar la solicitud a tu supervisor.",
+      "type": "Tipo de solicitud",
+      "vacation": "Vacaciones",
+      "sickLeave": "Permiso Médico",
+      "personal": "Permiso Personal",
+      "other": "Otros",
+      "startDate": "Fecha Inicio",
+      "endDate": "Fecha Fin",
+      "reason": "Motivo / Justificación",
+      "reasonPlaceholder": "Describe brevemente el motivo...",
+      "attachments": "Documentos Adjuntos",
+      "submit": "Enviar Solicitud",
+      "sending": "Procesando...",
       "mockBalance": "Saldo simulado",
       "balance": {
         "vacation": "Vacaciones",
@@ -756,47 +757,43 @@
         "days": "día(s)",
         "hours": "hora(s)",
         "demoRule": "Regla demo: 1 día = 8 horas para permisos."
-      },
-      "requestType": "Tipo de solicitud",
-      "vacation": "Vacaciones",
-      "permission": "Permiso",
-      "start": "Inicio",
-      "end": "Fin",
-      "duration": "Duración",
-      "attachments": {
-        "label": "Adjuntos",
-        "optional": "Opcional",
-        "selected": "Seleccionados ({{count}})",
-        "remove": "Quitar",
-        "none": "No hay archivos seleccionados."
-      },
-      "reason": {
-        "label": "Motivo",
-        "optional": "Opcional",
-        "placeholder": "Ej.: asuntos personales"
-      },
-      "review": {
-        "title": "Por favor revisa:"
-      },
-      "submit": "Enviar"
+      }
     },
-
     "history": {
-      "title": "Reciente",
-      "subtitle": "Tus solicitudes recientes (simuladas).",
+      "title": "Historial de Solicitudes",
+      "subtitle": "Tus solicitudes recientes.",
+      "empty": "Aún no tienes solicitudes registradas.",
       "total": "Total: {{count}}",
-      "empty": "Aún no hay solicitudes."
+      "table": {
+        "type": "Tipo",
+        "period": "Periodo",
+        "dates": "Periodo",
+        "days": "Días",
+        "status": "Estado",
+        "attachments": "Adjuntos",
+        "created": "Fecha Registro"
+      }
     },
-
-    "table": {
-      "type": "Tipo",
-      "period": "Periodo",
-      "days": "Días",
-      "status": "Estado",
-      "attachments": "Adjuntos",
-      "created": "Creado"
+    "balance": {
+      "title": "Mis Saldos (Días)",
+      "vacationDays": "Vacaciones",
+      "available": "Disponibles",
+      "used": "Gozados",
+      "pending": "En Proceso"
     },
-
+    "status": {
+      "PENDING": "Pendiente",
+      "APPROVED": "Aprobado",
+      "REJECTED": "Rechazado",
+      "pending": "Pendiente",
+      "approved": "Aprobado",
+      "rejected": "Rechazado"
+    },
+    "messages": {
+      "success": "Solicitud enviada exitosamente.",
+      "error": "Error al procesar la solicitud. Inténtalo de nuevo.",
+      "invalidDates": "La fecha de fin no puede ser menor a la de inicio."
+    },
     "notes": {
       "title": "Notas",
       "items": {
@@ -805,13 +802,6 @@
         "constraints": "Sin cambios de backend. Sin cambios de estado global."
       }
     },
-
-    "status": {
-      "pending": "Pendiente",
-      "approved": "Aprobado",
-      "rejected": "Rechazado"
-    },
-
     "validation": {
       "startRequired": "La fecha de inicio es obligatoria.",
       "endRequired": "La fecha de fin es obligatoria.",
@@ -821,6 +811,35 @@
       "insufficientPermission": "Saldo insuficiente: tienes {{count}} hora(s) disponible(s)."
     }
   },
+  "employeeTasks": {
+    "title": "Mis Tareas",
+    "subtitle": "Gestiona tus actividades asignadas y reporta tu progreso diario.",
+    "filters": {
+      "status": "Filtrar por Estado",
+      "all": "Todas las tareas",
+      "pending": "Pendientes",
+      "completed": "Completadas",
+      "date": "Vencimiento",
+      "any": "Cualquier fecha",
+      "overdue": "Vencidas",
+      "today": "Para hoy",
+      "next7days": "Próximos 7 días"
+    },
+    "card": {
+      "dueDate": "Vence: {{date}}",
+      "progress": "Progreso",
+      "markAsCompleted": "Marcar completada",
+      "reopen": "Reabrir tarea",
+      "comments": "Comentarios ({{count}})",
+      "noDescription": "Sin descripción detallada."
+    },
+    "status": {
+      "Pending": "Pendiente",
+      "In Progress": "En Progreso",
+      "Completed": "Completada",
+      "Cancelled": "Cancelada"
+    }
+  },
   "employeeDashboard": {
     "welcome": "Hola {{name}}",
     "welcomeSubtitle": "Este es el resumen de tu actividad y desempeño.",
@@ -828,6 +847,27 @@
     "markAttendance": "Registrar Asistencia",
     "requestLeave": "Solicitar Permiso",
     "viewTasks": "Ver Mis Tareas",
+    "performance": {
+      "title": "Mi Desempeño",
+      "subtitle": "Análisis de indicadores clave (KPIs) y objetivos individuales.",
+      "period": "Periodo",
+      "backDashboard": "Volver al Panel",
+      "empty": "No hay indicadores registrados para el periodo seleccionado.",
+      "emptyHint": "Selecciona otro mes en el filtro superior.",
+      "error": "Error al conectar con el servicio de KPIs.",
+      "semaforo": {
+        "green": "Nivel Óptimo",
+        "yellow": "En Alerta",
+        "red": "Nivel Crítico",
+        "unknown": "Sin categorizar"
+      },
+      "kpis": {
+        "attendance": { "title": "Días Asistidos" },
+        "hours": { "title": "Cumplimiento de Horas" },
+        "punctuality": { "title": "Tasa de Puntualidad" },
+        "requests": { "title": "Estado de Solicitudes" }
+      }
+    },
     "charts": {
       "attendance": {
         "title": "Registro de Asistencia",

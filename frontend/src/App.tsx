@@ -55,7 +55,7 @@ import MisTareasPage from './pages/employee/TasksPage';
 import DocumentosEmpleado from './pages/employee/DocumentsPage';
 import PerfilEmpleado from './pages/employee/ProfilePage';
 import DashboardEmployee from './pages/employee/DashboardPage';
-import EmployeePerformancePage from './employee/EmployeePerformancePage';
+import PerformancePage from './pages/employee/PerformancePage';
 
 // Páginas Auditor
 import DashboardAuditor from './pages/auditor/DashboardPage';
@@ -265,7 +265,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/empleado/asistencia" element={<MiAsistenciaPage />} />
             <Route path="/empleado/solicitudes" element={<MisSolicitudesPage />} />
             <Route path="/empleado/tareas" element={<MisTareasPage />} />
-            <Route path="/empleado/desempeno" element={<EmployeePerformancePage />} />
+            <Route path="/empleado/desempeno" element={<PerformancePage />} />
             <Route path="/empleado/documentos" element={<DocumentosEmpleado />} />
             <Route path="/empleado/perfil" element={<PerfilEmpleado />} />
           </>
