@@ -26,7 +26,6 @@ class EmpresaViewSet(viewsets.ModelViewSet):
 	Gestión de Empresas (Tenants).
 	
 	[SEGURIDAD] Solo SuperAdmin puede crear/editar empresas.
-	[OPTIMIZACIÓN] Usa prefetch_related para obtener usuarios y roles eficientemente.
 	"""
 	queryset = Empresa.objects.all().order_by("-fecha_creacion").prefetch_related(
 		"empresa_usuarios__usuario__roles",

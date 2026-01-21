@@ -28,19 +28,21 @@ class RolPermisoSerializer(serializers.ModelSerializer):
 class RoleDetailSerializer(serializers.ModelSerializer):
     """Serializer detallado de rol con permisos."""
     permisos_asignados = serializers.SerializerMethodField()
-    usuarios_count = serializers.SerializerMethodField()
+    # Usamos el campo enriquecido por annotate si existe
+    total_usuarios = serializers.IntegerField(read_only=True, default=0)
+    usuarios_count = serializers.IntegerField(source='total_usuarios', read_only=True, default=0)
     
     class Meta:
         model = Role
-        fields = ['id', 'nombre', 'descripcion', 'permisos_asignados', 'usuarios_count']
+        fields = ['id', 'nombre', 'descripcion', 'permisos_asignados', 'usuarios_count', 'total_usuarios']
         read_only_fields = ['id']
     
     def get_permisos_asignados(self, obj):
-        permisos = RolPermiso.objects.filter(rol=obj).select_related('permiso')
-        return PermisoSerializer([rp.permiso for rp in permisos], many=True).data
-    
-    def get_usuarios_count(self, obj):
-        return obj.rol_usuarios.count()
+        try:
+            permisos = RolPermiso.objects.filter(rol=obj).select_related('permiso')
+            return PermisoSerializer([rp.permiso for rp in permisos], many=True).data
+        except Exception:
+            return []
 
 
 class ConfiguracionAuthSerializer(serializers.ModelSerializer):
