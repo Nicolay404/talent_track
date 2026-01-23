@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { 
   CheckSquare, Loader2, AlertCircle, 
-  Search, RefreshCw
+  Search, RefreshCw, Folder
 } from "lucide-react";
 import {
   DndContext,
@@ -14,7 +14,7 @@ import {
   TouchSensor,
 } from "@dnd-kit/core";
 import { toast } from "react-toastify";
-import tasksService, { Task } from "../../services/employee/tasks.service";
+import tasksService, { Task, Project } from "../../services/employee/tasks.service";
 import { KanbanColumn } from "../../components/kanban/KanbanColumn";
 
 type ColumnId = "PENDIENTE" | "EN_PROGRESO" | "COMPLETADA";
@@ -28,6 +28,8 @@ interface Columns {
 const TasksPage = () => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProject, setSelectedProject] = useState<string>("all");
   const [columns, setColumns] = useState<Columns>({
     PENDIENTE: [],
     EN_PROGRESO: [],
@@ -35,7 +37,6 @@ const TasksPage = () => {
   });
 
   // Sensores para Drag & Drop (Mouse y Touch)
-  // Se agrega un pequeño delay al Touch para permitir el scroll natural
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
@@ -45,10 +46,19 @@ const TasksPage = () => {
     })
   );
 
+  const fetchProjects = useCallback(async () => {
+    try {
+      const data = await tasksService.getProjects();
+      setProjects(data);
+    } catch (err) {
+      console.error("Error fetching projects:", err);
+    }
+  }, []);
+
   const fetchTasks = useCallback(async () => {
     setLoading(true);
     try {
-      const tasks = await tasksService.getMyTasks();
+      const tasks = await tasksService.getMyTasks(selectedProject);
       
       const newColumns: Columns = {
         PENDIENTE: [],
@@ -74,7 +84,11 @@ const TasksPage = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedProject]);
+
+  useEffect(() => {
+    fetchProjects();
+  }, [fetchProjects]);
 
   useEffect(() => {
     fetchTasks();
@@ -156,17 +170,17 @@ const TasksPage = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-slate-50 overflow-hidden font-sans">
+    <div className="flex flex-col h-screen bg-slate-50 dark:bg-slate-950 overflow-hidden font-sans">
       {/* Top Header - Estilo Jira */}
-      <div className="bg-white border-b border-slate-200 px-8 py-5">
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 py-5">
         <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">
               <span>Proyectos</span>
               <span>/</span>
               <span>TalentTrack Tasks</span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-3">
               <div className="p-2 bg-blue-600 rounded-lg text-white">
                 <CheckSquare size={20} />
               </div>
@@ -174,19 +188,34 @@ const TasksPage = () => {
             </h1>
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Filtro de Proyecto - Solicitado por el usuario */}
+            <div className="relative flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg border-2 border-transparent focus-within:border-blue-500/50 transition-all shadow-inner px-3">
+              <Folder className="w-4 h-4 text-slate-400 dark:text-slate-500 mr-2" />
+              <select
+                value={selectedProject}
+                onChange={(e) => setSelectedProject(e.target.value)}
+                className="bg-transparent py-2 text-sm text-slate-700 dark:text-slate-300 font-medium focus:outline-none min-w-[180px] cursor-pointer"
+              >
+                <option value="all" className="dark:bg-slate-900">📁 Todos los Proyectos</option>
+                {projects.map(p => (
+                  <option key={p.id} value={p.id} className="dark:bg-slate-900">{p.nombre}</option>
+                ))}
+              </select>
+            </div>
+
             <div className="relative group">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 group-focus-within:text-blue-500 transition-colors" />
+              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 group-focus-within:text-blue-500 transition-colors" />
               <input 
                 type="text" 
-                placeholder="Filtrar tareas..." 
-                className="pl-9 pr-4 py-2 bg-slate-100 border-transparent border-2 focus:border-blue-500/50 focus:bg-white rounded-lg text-sm focus:outline-none transition-all w-64 shadow-inner"
+                placeholder="Buscar tarea..." 
+                className="pl-9 pr-4 py-2 bg-slate-100 dark:bg-slate-800 border-transparent border-2 focus:border-blue-500/50 focus:bg-white dark:focus:bg-slate-900 rounded-lg text-sm text-slate-800 dark:text-slate-200 focus:outline-none transition-all w-48 shadow-inner placeholder-slate-400"
               />
             </div>
             <button 
               onClick={fetchTasks}
               disabled={loading}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:border-slate-300 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-800 transition-all shadow-sm active:scale-95 disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 transition-all shadow-sm active:scale-95 disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               Actualizar
@@ -196,17 +225,17 @@ const TasksPage = () => {
       </div>
 
       {/* Kanban Board Container */}
-      <div className="flex-1 overflow-x-auto p-8 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent">
+      <div className="flex-1 overflow-x-auto p-8 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800 scrollbar-track-transparent">
         <div className="max-w-[1600px] mx-auto h-full min-h-[500px]">
           {loading && Object.values(columns).every(c => c.length === 0) ? (
-            <div className="flex flex-col items-center justify-center h-[60vh] gap-4 text-slate-400">
+            <div className="flex flex-col items-center justify-center h-[60vh] gap-4 text-slate-400 dark:text-slate-600">
               <div className="relative">
                 <Loader2 className="w-12 h-12 animate-spin text-blue-500" />
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-2 h-2 bg-blue-500 rounded-full animate-ping" />
                 </div>
               </div>
-              <p className="font-semibold text-slate-600 animate-pulse">Sincronizando tablero...</p>
+              <p className="font-semibold text-slate-600 dark:text-slate-400 animate-pulse">Sincronizando tablero...</p>
             </div>
           ) : (
             <DndContext
@@ -238,13 +267,13 @@ const TasksPage = () => {
           )}
 
           {!loading && Object.values(columns).every(c => c.length === 0) && (
-            <div className="flex flex-col items-center justify-center h-[50vh] gap-5 border-2 border-dashed border-slate-200 rounded-3xl bg-white/50">
-              <div className="p-4 bg-slate-100 rounded-full text-slate-400">
+            <div className="flex flex-col items-center justify-center h-[50vh] gap-5 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl bg-white/50 dark:bg-slate-900/50">
+              <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full text-slate-400 dark:text-slate-600">
                 <AlertCircle size={40} />
               </div>
               <div className="text-center max-w-sm">
-                <p className="font-bold text-slate-600 text-xl mb-1">Tu bandeja está limpia</p>
-                <p className="text-slate-500 text-sm">No tienes tareas asignadas por el momento. ¡Buen trabajo!</p>
+                <p className="font-bold text-slate-600 dark:text-slate-300 text-xl mb-1">Tu bandeja está limpia</p>
+                <p className="text-slate-500 dark:text-slate-400 text-sm">No tienes tareas asignadas por el momento. ¡Buen trabajo!</p>
               </div>
             </div>
           )}

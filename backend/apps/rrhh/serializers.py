@@ -54,7 +54,7 @@ class EmpleadoSerializer(serializers.ModelSerializer):
             'fecha_nacimiento', 'fecha_ingreso', 'fecha_salida', 'estado', 
             'puesto', 'sucursal', 'manager', 'empresa_id', 'documento', 
             'codigo_empleado', 'puesto_data', 'departamento_id', 
-            'fecha_contratacion', 'salario', 'roles'
+            'fecha_contratacion', 'salario', 'roles', 'foto_url'
         ]
         read_only_fields = ['id']
         extra_kwargs = {

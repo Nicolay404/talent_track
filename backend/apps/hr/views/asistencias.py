@@ -36,105 +36,156 @@ class AsistenciasViewSet(viewsets.ViewSet):
         except (Empleado.DoesNotExist, ValueError):
             return None
 
-    def _save_photo(self, photo_file, user_id):
-        # Asegura que la carpeta media/asistencias/ existe
-        asistencias_dir = os.path.join(settings.MEDIA_ROOT, 'asistencias')
-        os.makedirs(asistencias_dir, exist_ok=True)
+    def _save_photo(self, photo_file, empleado):
+        """Guarda la foto en una estructura de carpetas por empleado."""
+        # Estructura: media/asistencias/{empleado_id}/
+        folder_name = str(empleado.id)
+        relative_dir = os.path.join('asistencias', folder_name)
+        full_dir = os.path.join(settings.MEDIA_ROOT, relative_dir)
+        
+        os.makedirs(full_dir, exist_ok=True)
 
-        # Nombre único: asistencia_USER_ID_FECHA.jpg
+        # Nombre único: asistencia_FECHA.jpg
         ext = os.path.splitext(photo_file.name)[1] or '.jpg'
         timestamp = timezone.now().strftime('%Y%m%d_%H%M%S')
-        filename = f"asistencia_{user_id}_{timestamp}_{uuid.uuid4().hex[:6]}{ext}"
+        filename = f"asistencia_{timestamp}_{uuid.uuid4().hex[:6]}{ext}"
         
-        # Guardado físico en el servidor
-        filepath = f"asistencias/{filename}"
-        full_path = os.path.join(settings.MEDIA_ROOT, 'asistencias', filename)
+        # Guardado físico
+        relative_path = os.path.join(relative_dir, filename).replace('\\', '/')
+        full_path = os.path.join(full_dir, filename)
         
         with open(full_path, 'wb+') as destination:
             for chunk in photo_file.chunks():
                 destination.write(chunk)
         
-        return filepath
+        return relative_path
 
     @action(detail=False, methods=['post'], url_path='registrar')
     def registrar_asistencia(self, request):
         """
-        Endpoint unificado para registrar entrada o salida con foto.
-        Optimizado para recibir fecha_hora exacta desde el frontend y validar Geocerca robustamente.
+        Endpoint unificado para registrar entrada o salida con foto y coordenadas GPS.
         """
-        if 'foto' not in request.FILES:
-            return Response({"error": "La foto es obligatoria"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            if 'foto' not in request.FILES:
+                return Response({"error": "La foto es obligatoria"}, status=status.HTTP_400_BAD_REQUEST)
+            
+            foto = request.FILES['foto']
+            data = request.data
+            
+            # 1. Obtención de Empleado
+            emp_id = data.get('employee_id')
+            empleado = self._get_empleado(request, emp_id)
+            
+            if not empleado:
+                return Response({"error": "Empleado no encontrado o no tiene permisos para esta empresa."}, status=status.HTTP_404_NOT_FOUND)
+
+            # 2. Manejo de Fecha/Hora Robustamente
+            from django.utils.dateparse import parse_datetime
+            from django.utils.timezone import is_aware, make_aware, get_current_timezone
+            
+            fecha_registro = data.get('fecha_hora')
+            print(f"DEBUG: fecha_registro recibida={fecha_registro}")
+            
+            if fecha_registro:
+                try:
+                    fecha_final = parse_datetime(fecha_registro)
+                    if not fecha_final:
+                        fecha_final = timezone.now()
+                    elif not is_aware(fecha_final):
+                        fecha_final = make_aware(fecha_final, get_current_timezone())
+                except Exception as e:
+                    print(f"Error parseando fecha: {e}")
+                    fecha_final = timezone.now()
+            else:
+                fecha_final = timezone.now()
+
+            # 3. Determinación de Tipo (Entrada/Salida)
+            ultimo_evento = EventoAsistencia.objects.filter(empleado=empleado).order_by('-registrado_el').first()
+            tipo = TipoEventoAsistencia.CHECK_IN
+            if ultimo_evento and ultimo_evento.tipo == TipoEventoAsistencia.CHECK_IN:
+                tipo = TipoEventoAsistencia.CHECK_OUT
+
+            # 4. Coordenadas GPS con validación Decimal
+            def to_decimal(val):
+                if val in [None, '', 'null', 'undefined', 0, '0', '0.0']:
+                    return None
+                try:
+                    from decimal import Decimal
+                    return Decimal(str(val))
+                except:
+                    return None
+
+            lat = to_decimal(data.get('gps_lat'))
+            lng = to_decimal(data.get('gps_lng'))
+
+            # 5. Guardar Foto con estructura física
+            foto_path = self._save_photo(foto, empleado)
+
+            # 6. Guardar en Base de Datos
+            evento = EventoAsistencia.objects.create(
+                empresa_id=empleado.empresa_id,
+                empleado=empleado,
+                tipo=tipo,
+                registrado_el=fecha_final,
+                fuente=FuenteMarcacion.APP,
+                gps_lat=lat,
+                gps_lng=lng,
+                foto=foto_path,
+                foto_url=f"{settings.MEDIA_URL}{foto_path}",
+                dentro_geocerca=True
+            )
+
+            return Response({
+                "message": f"Registro de {tipo} exitoso",
+                "id": str(evento.id),
+                "tipo": tipo,
+                "registrado_el": evento.registrado_el.isoformat(),
+                "foto_url": evento.foto_url,
+                "coordenadas": f"{lat},{lng}" if lat else "No disponible"
+            }, status=status.HTTP_201_CREATED)
+            
+        except Exception as e:
+            import traceback
+            error_msg = traceback.format_exc()
+            print(error_msg)
+            return Response({"error": str(e), "trace": error_msg[:200]}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    @action(detail=False, methods=['get'], url_path='descargar-reporte')
+    def descargar_reporte(self, request):
+        """Genera un CSV con el historial completo del empleado."""
+        import csv
+        from django.http import HttpResponse
         
-        foto = request.FILES['foto']
-        data = request.data
-        
-        # 1. Obtención de Empleado
-        emp_id = data.get('employee_id')
+        emp_id = request.query_params.get('employee_id')
         empleado = self._get_empleado(request, emp_id)
         
         if not empleado:
-            return Response({"error": "Empleado no encontrado para este usuario."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": "Empleado no encontrado"}, status=status.HTTP_404_NOT_FOUND)
 
-        # 2. Manejo de Fecha/Hora Sincronizada
-        # Prioridad: 1. fecha_hora del payload, 2. timezone.now()
-        fecha_registro = data.get('fecha_hora')
-        if fecha_registro:
-            try:
-                from django.utils.dateparse import parse_datetime
-                fecha_final = parse_datetime(fecha_registro)
-                if not fecha_final:
-                    fecha_final = timezone.now()
-            except Exception:
-                fecha_final = timezone.now()
-        else:
-            fecha_final = timezone.now()
-
-        # 3. Determinación de Tipo (CHECK_IN o CHECK_OUT)
-        ultimo_evento = EventoAsistencia.objects.filter(empleado=empleado).order_by('-registrado_el').first()
-        tipo = TipoEventoAsistencia.CHECK_IN
-        if ultimo_evento and ultimo_evento.tipo == TipoEventoAsistencia.CHECK_IN:
-            tipo = TipoEventoAsistencia.CHECK_OUT
-
-        # 4. Validación de Geocerca (Robustez)
-        dentro_geocerca = False
-        try:
-            # Aquí iría la lógica de geocerca (ej: geopy.distance o similar)
-            # Como es una BD nueva, envolvemos en try para evitar el Error 500 si falla la librería o datos
-            # Por ahora marcamos como True si el frontend envía coordenadas para no bloquear en dev
-            if data.get('gps_lat') and data.get('gps_lng'):
-                dentro_geocerca = True
-        except Exception as e:
-            print(f"DEBUG GEOCERCA ERROR: {str(e)}")
-            dentro_geocerca = False
-
-        # 5. Guardar Archivo y Registro
-        foto_path = self._save_photo(foto, empleado.id)
-
-        evento = EventoAsistencia.objects.create(
-            empresa_id=empleado.empresa_id,
-            empleado=empleado,
-            tipo=tipo,
-            registrado_el=fecha_final,
-            fuente=FuenteMarcacion.APP,
-            gps_lat=data.get('gps_lat'),
-            gps_lng=data.get('gps_lng'),
-            foto=foto_path,
-            foto_url=f"{settings.MEDIA_URL}{foto_path}",
-            # Supongamos que el modelo tiene este campo o lo manejamos vía lógica
-            # dentro_geocerca=dentro_geocerca 
-        )
-
-        return Response({
-            "message": f"{tipo} registrado correctamente",
-            "id": evento.id,
-            "registrado_el": evento.registrado_el,
-            "foto_url": evento.foto_url
-        }, status=status.HTTP_201_CREATED)
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="asistencia_{empleado.codigo_empleado}.csv"'
+        
+        writer = csv.writer(response)
+        writer.writerow(['Fecha', 'Tipo', 'Hora', 'Fuente', 'Latitud', 'Longitud', 'Foto URL'])
+        
+        eventos = EventoAsistencia.objects.filter(empleado=empleado).order_by('-registrado_el')
+        for ev in eventos:
+            writer.writerow([
+                ev.registrado_el.strftime('%Y-%m-%d'),
+                ev.tipo,
+                ev.registrado_el.strftime('%H:%M:%S'),
+                ev.fuente,
+                ev.gps_lat,
+                ev.gps_lng,
+                ev.foto_url
+            ])
+            
+        return response
 
     @action(detail=False, methods=['get'], url_path='historial-reciente')
     def historial_reciente(self, request):
         """
-        Retorna los últimos 5 registros de asistencia procesados.
+        Retorna los últimos 5 registros de asistencia procesados con ISO datetime completo.
         """
         emp_id = request.query_params.get('employee_id')
         empleado = self._get_empleado(request, emp_id)
@@ -151,8 +202,8 @@ class AsistenciasViewSet(viewsets.ViewSet):
             if ev.tipo == TipoEventoAsistencia.CHECK_IN:
                 if current_entry:
                     rows.append({
-                        "fecha": current_entry.registrado_el.date(),
-                        "hora_entrada": current_entry.registrado_el.time(),
+                        "fecha": current_entry.registrado_el.date().isoformat(),
+                        "hora_entrada": current_entry.registrado_el.isoformat(),
                         "hora_salida": None,
                         "horas_trabajadas": None,
                         "ubicacion": f"{current_entry.gps_lat},{current_entry.gps_lng}" if current_entry.gps_lat else "N/A",
@@ -164,9 +215,9 @@ class AsistenciasViewSet(viewsets.ViewSet):
                     delta = ev.registrado_el - current_entry.registrado_el
                     hours = delta.total_seconds() / 3600.0
                     rows.append({
-                        "fecha": current_entry.registrado_el.date(),
-                        "hora_entrada": current_entry.registrado_el.time(),
-                        "hora_salida": ev.registrado_el.time(),
+                        "fecha": current_entry.registrado_el.date().isoformat(),
+                        "hora_entrada": current_entry.registrado_el.isoformat(),
+                        "hora_salida": ev.registrado_el.isoformat(),
                         "horas_trabajadas": round(hours, 2),
                         "ubicacion": f"{current_entry.gps_lat},{current_entry.gps_lng}" if current_entry.gps_lat else "N/A",
                         "tipo": "Completado"
@@ -175,9 +226,9 @@ class AsistenciasViewSet(viewsets.ViewSet):
         
         if current_entry:
             rows.append({
-                "fecha": current_entry.registrado_el.date(),
-                "hora_entrada": current_entry.registrado_el.time(),
-                "hora_salida": None,
+                "fecha": current_entry.registrado_el.date().isoformat(),
+                "hora_entrada": current_entry.registrado_el.isoformat(),
+                "hora_salida": "Activo",
                 "horas_trabajadas": None,
                 "ubicacion": f"{current_entry.gps_lat},{current_entry.gps_lng}" if current_entry.gps_lat else "N/A",
                 "tipo": "En curso"

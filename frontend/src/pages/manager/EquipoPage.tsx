@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Mail, Phone, Calendar, TrendingUp, Award, Search, Filter } from 'lucide-react';
+import { Users, Mail, Phone, Calendar, TrendingUp, Award, Search, Filter, MapPin, Briefcase, Shield, Clock } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
 import { serviciosAPI } from '../../services/serviciosAPI';
 import { User, KPI } from '../../types';
 
@@ -223,6 +224,132 @@ const EquipoPage: React.FC = () => {
           </div>
         </Card>
       )}
+
+      {/* Modal de Detalles del Miembro */}
+      <Modal
+        isOpen={!!miembroSeleccionado}
+        onClose={() => establecerMiembroSeleccionado(null)}
+        title="Detalles del Empleado"
+        size="lg"
+      >
+        {miembroSeleccionado && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-3xl font-bold overflow-hidden shrink-0">
+                {(miembroSeleccionado as any).foto_url ? (
+                  <img src={(miembroSeleccionado as any).foto_url} alt={(miembroSeleccionado as any).nombre_completo} className="w-full h-full object-cover" />
+                ) : (
+                  (miembroSeleccionado as any).nombres?.charAt(0) || 'U'
+                )}
+              </div>
+              <div className="text-center sm:text-left flex-1">
+                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
+                  {(miembroSeleccionado as any).nombre_completo || `${(miembroSeleccionado as any).nombres} ${(miembroSeleccionado as any).apellidos}`}
+                </h3>
+                <div className="flex flex-wrap justify-center sm:justify-start gap-2 mb-3">
+                  <span className="px-3 py-1 bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-400 text-xs font-semibold rounded-full flex items-center gap-1.5">
+                    <Briefcase size={12} />
+                    {(miembroSeleccionado as any).cargo || 'Empleado'}
+                  </span>
+                  <span className={`px-3 py-1 text-xs font-semibold rounded-full flex items-center gap-1.5 ${
+                    (miembroSeleccionado as any).estado === 'ACTIVO'
+                      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                      : 'bg-slate-100 text-slate-700 dark:bg-slate-900/30 dark:text-slate-400'
+                  }`}>
+                    {(miembroSeleccionado as any).estado === 'ACTIVO' ? 'Activo' : (miembroSeleccionado as any).estado || 'Inactivo'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Información de Contacto</h4>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                      <Mail size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Correo Electrónico</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white font-mono break-all">{miembroSeleccionado.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                      <Phone size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Teléfono</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">{(miembroSeleccionado as any).telefono || 'No registrado'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                      <MapPin size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Ubicación</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">{(miembroSeleccionado as any).direccion || 'No registrado'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Información Laboral</h4>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                      <Calendar size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Fecha de Ingreso</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        {(miembroSeleccionado as any).fecha_ingreso 
+                          ? new Date((miembroSeleccionado as any).fecha_ingreso).toLocaleDateString('es-EC', { 
+                              day: 'numeric',
+                              month: 'long', 
+                              year: 'numeric' 
+                            }) 
+                          : 'No registrada'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                      <Shield size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">ID Empleado</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white font-mono">{(miembroSeleccionado as any).codigo_empleado || miembroSeleccionado.id.slice(0, 8)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">
+                      <Clock size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Último Acceso</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        {miembroSeleccionado.ultimo_acceso 
+                          ? new Date(miembroSeleccionado.ultimo_acceso).toLocaleString('es-EC') 
+                          : 'Nunca'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-4">
+              <Button onClick={() => establecerMiembroSeleccionado(null)}>
+                Cerrar
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

@@ -2,7 +2,7 @@
 import apiClient from "../apiClient";
 
 export interface AsistenciaRegistro {
-  employee_id: number;
+  employee_id: string | number;
   fecha: string; // YYYY-MM-DD
   fecha_hora?: string; // ISO String para precisión exacta
   hora_entrada?: string; // HH:MM

@@ -1,4 +1,6 @@
 from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
 from apps.hr.models import Tarea
@@ -34,6 +36,17 @@ class TareaViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(Q(asignado_a=user) | Q(creado_por=user))
 
         return queryset.select_related('proyecto', 'asignado_a', 'creado_por')
+
+    @action(detail=False, methods=['get'], url_path='me')
+    def me(self, request):
+        """
+        Retorna las tareas asignadas específicamente al usuario actual.
+        Soporta filtrado por proyecto via query param ?proyecto=UUID
+        """
+        queryset = self.get_queryset().filter(asignado_a=request.user)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         user = self.request.user

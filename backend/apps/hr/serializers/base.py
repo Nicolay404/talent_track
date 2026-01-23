@@ -81,8 +81,24 @@ class SolicitudAusenciaSerializer(serializers.ModelSerializer):
             "dias_solicitados",
             "estado",
             "razon",
+            "motivo"
         ]
         read_only_fields = ["id"]
+
+    def validate(self, data):
+        """Validaciones de negocio para solicitudes."""
+        fecha_inicio = data.get('fecha_inicio')
+        fecha_fin = data.get('fecha_fin')
+
+        if fecha_inicio and fecha_fin:
+            if fecha_inicio > fecha_fin:
+                raise serializers.ValidationError("La fecha de inicio no puede ser posterior a la fecha de fin.")
+            
+            from datetime import date
+            if fecha_inicio < date.today():
+                raise serializers.ValidationError("No puedes solicitar vacaciones para fechas pasadas.")
+
+        return data
 
     def get_user(self, obj):
         empleado = getattr(obj, "empleado", None)
@@ -98,6 +114,14 @@ class SolicitudAusenciaSerializer(serializers.ModelSerializer):
         if tipo is None:
             return "Ausencia"
         return getattr(tipo, "nombre", "Ausencia")
+
+    def get_dias_solicitados(self, obj):
+        if obj.dias_habiles:
+            return obj.dias_habiles
+        return (obj.fecha_fin - obj.fecha_inicio).days + 1
+
+    def get_razon(self, obj):
+        return obj.motivo
 
     def get_dias_solicitados(self, obj):
         # Se usa el campo de dominio `dias_habiles`

@@ -54,8 +54,18 @@ export default function RequestsPage() {
     setMessage(null);
 
     // Validación básica de fechas
-    if (new Date(formData.fecha_fin) < new Date(formData.fecha_inicio)) {
+    const start = new Date(formData.fecha_inicio);
+    const end = new Date(formData.fecha_fin);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (end < start) {
       setMessage({ type: 'error', text: "La fecha de fin no puede ser menor a la de inicio." });
+      return;
+    }
+
+    if (start < today) {
+      setMessage({ type: 'error', text: "No puedes solicitar vacaciones antes de la fecha actual." });
       return;
     }
 
@@ -104,7 +114,7 @@ export default function RequestsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl p-6 space-y-8 animate-fade-in">
+    <div className="mx-auto max-w-5xl p-6 space-y-8 animate-fade-in text-slate-900 dark:text-slate-100 min-h-screen">
       
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-6">
@@ -116,17 +126,17 @@ export default function RequestsPage() {
           <p className="text-slate-500 mt-1">Solicita vacaciones o permisos y revisa el estado de tus trámites.</p>
         </div>
 
-        {/* Tabs de Navegación */}
-        <div className="flex bg-slate-100 p-1 rounded-xl">
+        {/* Tabs de Navegación */ }
+        <div className="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
           <button
             onClick={() => setActiveTab("new")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'new' ? 'bg-white text-red-600 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-700'}`}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'new' ? 'bg-white dark:bg-slate-800 text-red-600 dark:text-red-400 shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
           >
             Nueva Solicitud
           </button>
           <button
             onClick={() => setActiveTab("history")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'history' ? 'bg-white text-red-600 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-700'}`}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'history' ? 'bg-white dark:bg-slate-800 text-red-600 dark:text-red-400 shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
           >
             Historial
           </button>

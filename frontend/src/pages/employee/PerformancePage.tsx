@@ -54,47 +54,56 @@ export default function PerformancePage() {
   };
 
   // Render seguro de gráficas vacías
-  const renderEmptyState = () => (
-    <div className="h-[300px] flex flex-col items-center justify-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-        <AlertCircle className="h-8 w-8 mb-2 opacity-50" />
-        <p>{t('employeeDashboard.performance.empty')}</p>
+  const renderEmptyState = (title: string, icon: React.ReactNode) => (
+    <div className="h-[300px] flex flex-col items-center justify-center text-slate-400 dark:text-slate-600 bg-slate-50/50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 transition-all hover:bg-slate-50 dark:hover:bg-slate-900">
+        <div className="p-4 bg-white dark:bg-slate-800 rounded-full shadow-sm mb-4">
+            {icon}
+        </div>
+        <p className="font-semibold text-slate-600 dark:text-slate-400">{title}</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">No hay datos disponibles para este periodo</p>
     </div>
   );
 
   return (
-    <div className="mx-auto max-w-6xl p-6 space-y-8 animate-fade-in">
+    <div className="mx-auto max-w-6xl p-6 space-y-8 animate-fade-in bg-slate-50 dark:bg-slate-950 min-h-screen">
       
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
         <div>
-           <button onClick={() => navigate('/empleado/dashboard')} className="text-xs font-bold text-slate-400 hover:text-slate-600 mb-2 flex items-center gap-1 transition-colors">
+           <button onClick={() => navigate('/empleado/dashboard')} className="text-xs font-bold text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 mb-2 flex items-center gap-1 transition-colors">
               <ArrowLeft size={12} /> {t('employeeDashboard.performance.backDashboard')}
            </button>
-           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <TrendingUp className="text-red-600" />
+           <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-3">
+            <div className="p-2 bg-red-500/10 rounded-lg">
+                <TrendingUp className="text-red-600 dark:text-red-400" />
+            </div>
             {t('employeeDashboard.performance.title')}
            </h1>
-           <p className="text-slate-500 mt-1">{t('employeeDashboard.performance.subtitle')}</p>
+           <p className="text-slate-500 dark:text-slate-400 mt-1">{t('employeeDashboard.performance.subtitle')}</p>
         </div>
 
-        <div className="flex items-center gap-2 bg-white border border-slate-200 px-4 py-2 rounded-lg shadow-sm">
-            <Calendar size={16} className="text-slate-400" />
-            <span className="text-sm font-bold text-slate-700">Enero 2026</span>
+        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 py-2 rounded-lg shadow-sm">
+            <Calendar size={16} className="text-slate-400 dark:text-slate-500" />
+            <span className="text-sm font-bold text-slate-700 dark:text-slate-200">Enero 2026</span>
         </div>
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-20"><Loader2 className="animate-spin text-slate-400 h-10 w-10"/></div>
+        <div className="flex flex-col items-center justify-center py-20 gap-4">
+            <Loader2 className="animate-spin text-blue-500 h-10 w-10"/>
+            <p className="text-slate-400 dark:text-slate-500 font-medium anim-pulse">Cargando indicadores...</p>
+        </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-8">
             
             {/* Gráfica 1: Asistencia */}
-            <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-                <h3 className="font-bold text-slate-700 mb-6 flex items-center gap-2">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
+                <h3 className="font-bold text-slate-700 dark:text-slate-200 mb-6 flex items-center gap-2">
+                    <div className="w-2 h-6 bg-blue-500 rounded-full" />
                     {t('employeeDashboard.performance.kpis.attendance.title')}
                 </h3>
                 
-                {!attendanceData || attendanceData.length === 0 ? renderEmptyState() : (
+                {!attendanceData || attendanceData.length === 0 ? renderEmptyState("Asistencia Semanal", <Calendar size={24} className="text-blue-500" />) : (
                     <div className="h-64 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={attendanceData}>
@@ -113,43 +122,46 @@ export default function PerformancePage() {
             </div>
 
             {/* Gráfica 2: Puntualidad */}
-            <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-                <h3 className="font-bold text-slate-700 mb-6 flex items-center gap-2">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm transition-all hover:shadow-md">
+                <h3 className="font-bold text-slate-700 dark:text-slate-200 mb-6 flex items-center gap-2">
+                    <div className="w-2 h-6 bg-emerald-500 rounded-full" />
                     {t('employeeDashboard.performance.kpis.punctuality.title')}
                 </h3>
 
-                {!punctualityData || punctualityData.length === 0 ? renderEmptyState() : (
-                    <div className="h-64 w-full flex items-center justify-center">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={punctualityData}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={60}
-                                    outerRadius={100}
-                                    paddingAngle={5}
-                                    dataKey="value"
-                                >
-                                    {punctualityData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
-                                    ))}
-                                </Pie>
-                                <Tooltip />
-                            </PieChart>
-                        </ResponsiveContainer>
-                    </div>
-                )}
-                
-                {/* Leyenda manual */}
-                <div className="flex justify-center gap-6 mt-4">
-                    {punctualityData.map((item, idx) => (
-                        <div key={idx} className="flex items-center gap-2 text-sm text-slate-600">
-                            <div className="w-3 h-3 rounded-full" style={{backgroundColor: item.color}} />
-                            <span>{item.name} ({item.value}%)</span>
+                {!punctualityData || punctualityData.length === 0 ? renderEmptyState("Tasa de Puntualidad", <TrendingUp size={24} className="text-emerald-500" />) : (
+                    <>
+                        <div className="h-64 w-full flex items-center justify-center">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={punctualityData}
+                                        cx="50%"
+                                        cy="50%"
+                                        innerRadius={60}
+                                        outerRadius={100}
+                                        paddingAngle={5}
+                                        dataKey="value"
+                                    >
+                                        {punctualityData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip />
+                                </PieChart>
+                            </ResponsiveContainer>
                         </div>
-                    ))}
-                </div>
+                        
+                        {/* Leyenda manual */}
+                        <div className="flex justify-center gap-6 mt-4">
+                            {punctualityData.map((item, idx) => (
+                                <div key={idx} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                                    <div className="w-3 h-3 rounded-full" style={{backgroundColor: item.color}} />
+                                    <span>{item.name} ({item.value}%)</span>
+                                </div>
+                            ))}
+                        </div>
+                    </>
+                )}
             </div>
 
         </div>

@@ -128,7 +128,8 @@ export default function AttendancePage() {
   const loadHistory = async () => {
     setHistoryConfig(prev => ({ ...prev, loading: true }));
     try {
-      const data = await AttendanceService.getHistorialReciente(0);
+      const empId = usuario?.empleado_id || "0";
+      const data = await AttendanceService.getHistorialReciente(empId as any);
       setHistoryConfig({ loading: false, data });
 
       if (data && data.length > 0) {
@@ -222,16 +223,15 @@ export default function AttendancePage() {
     setLoading(true);
     try {
       const now = new Date();
-      const empId = usuario?.empleado_id ? parseInt(usuario.empleado_id) : 0;
+      const empId = usuario?.empleado_id || "0";
 
       const payload: AsistenciaRegistro = {
-        employee_id: empId,
+        employee_id: empId as any,
         fecha: now.toISOString().split('T')[0],
         fecha_hora: now.toISOString(),
         gps_lat: location ? parseFloat(location.coords.latitude.toFixed(6)) : 0,
         gps_lng: location ? parseFloat(location.coords.longitude.toFixed(6)) : 0,
         imagen: capturedImage,
-        [isCheckingOut ? 'hora_salida' : 'hora_entrada']: now.toISOString()
       };
 
       if (isCheckingOut) {
@@ -252,26 +252,52 @@ export default function AttendancePage() {
     }
   };
 
+  const handleDownloadReport = async () => {
+    try {
+      setLoading(true);
+      const empId = usuario?.empleado_id || "0";
+      const response = await axios.get(`${axios.defaults.baseURL || 'http://localhost:8000'}/api/hr/asistencias/descargar-reporte/`, {
+        params: { employee_id: empId },
+        responseType: 'blob',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('tt_access')}`
+        }
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `reporte_asistencia_${usuario?.username || 'empleado'}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setBanner({ kind: "error", title: "Error al descargar", description: "No se pudo generar el reporte CSV." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-6xl p-6 md:p-10 space-y-8 animate-fade-in">
+    <div className="mx-auto max-w-6xl p-6 md:p-10 space-y-8 animate-fade-in bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-900 dark:text-slate-100">
       {/* Notificaciones */}
       {banner && <Banner {...banner} onClose={() => setBanner(null)} />}
 
       {/* Header Estilizado */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
         <div>
           <div className="flex items-center gap-3 mb-2">
             <div className="bg-red-600 p-2 rounded-lg text-white">
               <Zap size={20} />
             </div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Mi Asistencia</h1>
+            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">Mi Asistencia</h1>
           </div>
-          <p className="text-slate-500 font-medium">Reloj de control biométrico con ubicación en tiempo real.</p>
+          <p className="text-slate-500 dark:text-slate-400 font-medium">Reloj de control biométrico con ubicación en tiempo real.</p>
         </div>
-        <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${location ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-400'
+        <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${location ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400'
           }`}>
           <MapPin size={16} className={location ? 'animate-pulse' : ''} />
-          {gpsLoading ? "Sincronizando GPS..." : location ? "Ubicación Confirmada" : "GPS Desactivado"}
+          {gpsLoading ? "Sincronizando GPS..." : location ? `Ubicación: ${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}` : "GPS Desactivado"}
         </div>
       </div>
 
@@ -279,16 +305,16 @@ export default function AttendancePage() {
 
         {/* Panel Izquierdo: Biometría (Col 5) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden transition-all hover:shadow-md">
-            <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
-              <h3 className="font-bold text-slate-800 flex items-center gap-2">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden transition-all hover:shadow-md">
+            <div className="p-6 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <UserCheck size={18} className="text-red-600" />
                 Marcar Asistencia
               </h3>
               {isCheckingOut && (
                 <div className="flex flex-col items-end">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Desde las</span>
-                  <span className="text-sm font-black text-blue-600">{formatTimeLocal(sessionStartTime)}</span>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500">Desde las</span>
+                  <span className="text-sm font-black text-blue-600 dark:text-blue-400">{formatTimeLocal(sessionStartTime)}</span>
                 </div>
               )}
             </div>
@@ -296,7 +322,7 @@ export default function AttendancePage() {
             <div className="p-6">
               <DigitalClock />
               {/* Contenedor de Cámara Profesional */}
-              <div className="relative group rounded-xl bg-slate-900 aspect-video flex items-center justify-center border-4 border-white shadow-inner overflow-hidden">
+              <div className="relative group rounded-xl bg-slate-900 dark:bg-black aspect-video flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-inner overflow-hidden">
 
                 {loading || cameraLoading ? (
                   <div className="flex flex-col items-center gap-4">
@@ -350,14 +376,14 @@ export default function AttendancePage() {
                     <button
                       onClick={startCamera}
                       disabled={gpsLoading || loading}
-                      className="w-full bg-slate-900 hover:bg-black text-white py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-lg disabled:opacity-50"
+                      className="w-full bg-slate-900 dark:bg-slate-100 hover:bg-black dark:hover:bg-white text-white dark:text-slate-900 py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-lg disabled:opacity-50"
                     >
                       <Camera size={20} />
                       Activar Cámara
                     </button>
                   ) : (
                     <div className="flex gap-4">
-                      <button onClick={() => startCamera()} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-4 rounded-xl font-bold transition-all">
+                      <button onClick={() => startCamera()} className="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 py-4 rounded-xl font-bold transition-all">
                         Repetir
                       </button>
                       <button
@@ -379,8 +405,8 @@ export default function AttendancePage() {
           </div>
 
           {/* Hint de Política */}
-          <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3 italic text-xs text-amber-800 leading-relaxed shadow-sm">
-            <AlertCircle size={16} className="shrink-0" />
+          <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 rounded-xl flex gap-3 italic text-xs text-amber-800 dark:text-amber-400 leading-relaxed shadow-sm">
+            <AlertCircle size={16} className="shrink-0 text-amber-500" />
             Toda marcación fuera del rango de geocerca de la oficina será marcada para revisión manual por RRHH. Asegúrate de estar en tu zona autorizada.
           </div>
         </div>
@@ -475,7 +501,7 @@ export default function AttendancePage() {
             </div>
 
             <div className="p-4 bg-slate-50/50 border-t border-slate-50 text-center">
-              <button onClick={() => navigate('/empleado/reportes')} className="text-xs font-bold text-slate-500 hover:text-red-600 transition-colors underline underline-offset-4">
+              <button onClick={handleDownloadReport} className="text-xs font-bold text-slate-500 hover:text-red-600 transition-colors underline underline-offset-4">
                 Descargar Reporte Completo de Asistencia
               </button>
             </div>

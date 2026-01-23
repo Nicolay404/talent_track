@@ -27,10 +27,10 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({ task }) => {
 
   const getPriorityColor = (priority: string) => {
     const p = priority?.toLowerCase();
-    if (p === 'high' || p === 'alta') return 'bg-red-50 text-red-600 ring-red-500/20';
-    if (p === 'medium' || p === 'media') return 'bg-amber-50 text-amber-600 ring-amber-500/20';
-    if (p === 'low' || p === 'baja') return 'bg-emerald-50 text-emerald-600 ring-emerald-500/20';
-    return 'bg-slate-50 text-slate-600 ring-slate-500/20';
+    if (p === 'high' || p === 'alta') return 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 ring-red-500/20';
+    if (p === 'medium' || p === 'media') return 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 ring-amber-500/20';
+    if (p === 'low' || p === 'baja') return 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 ring-emerald-500/20';
+    return 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 ring-slate-500/20';
   };
 
   const getPriorityLabel = (priority: string) => {
@@ -47,7 +47,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({ task }) => {
       style={style}
       {...attributes}
       {...listeners}
-      className={`bg-white p-4 rounded-lg shadow-sm border border-slate-200 cursor-grab active:cursor-grabbing hover:shadow-md hover:border-slate-300 transition-all ${
+      className={`bg-white dark:bg-slate-900 p-4 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all ${
         isDragging ? 'shadow-xl ring-2 ring-blue-500/50' : ''
       }`}
     >
@@ -62,11 +62,11 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({ task }) => {
           }`} />
         </div>
 
-        <h3 className="font-medium text-slate-800 leading-snug">
+        <h3 className="font-medium text-slate-800 dark:text-slate-200 leading-snug">
           {task.title}
         </h3>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-1">
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-1">
           <Calendar className="w-3.5 h-3.5" />
           <span>
             {task.dueDate 
