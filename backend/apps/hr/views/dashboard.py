@@ -7,7 +7,7 @@ from ..models.empleado import Empleado, EstadoEmpleado
 from ..models.ausencia import SolicitudAusencia, EstadoSolicitud
 from ..models.onboarding import OnboardingProceso, EstadoOnboarding
 from ..models.asistencia import JornadaCalculada
-from apps.rrhh.models import Tarea
+from ..models.tarea import Tarea
 
 
 @api_view(['GET'])

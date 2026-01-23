@@ -11,7 +11,8 @@ import { Task, User } from '../../types';
 const TareasPage: React.FC = () => {
   const [tareas, establecerTareas] = useState<Task[]>([]);
   const [tareasFiltradas, establecerTareasFiltradas] = useState<Task[]>([]);
-  const [teamMembers, setTeamMembers] = useState<User[]>([]);
+  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [proyectos, setProyectos] = useState<any[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
   const [filtroEstado, establecerFiltroEstado] = useState<'todas' | 'pendiente' | 'en_progreso' | 'completada'>('todas');
   const [cargando, establecerCargando] = useState(true);
@@ -22,6 +23,7 @@ const TareasPage: React.FC = () => {
     title: string;
     description: string;
     assignedTo: string;
+    proyectoId: string;
     dueDate: string;
     priority: 'baja' | 'media' | 'alta';
   };
@@ -30,6 +32,7 @@ const TareasPage: React.FC = () => {
     title: '',
     description: '',
     assignedTo: '',
+    proyectoId: '',
     dueDate: '',
     priority: 'media',
   });
@@ -45,19 +48,27 @@ const TareasPage: React.FC = () => {
   const cargarTareas = useCallback(async () => {
     try {
       establecerCargando(true);
-      const datos = await serviciosAPI.tareas.listarTareas();
-      establecerTareas(datos);
-      // Cargar miembros del equipo (filtrado por rol empleado)
-      try {
-        const usuarios = (await serviciosAPI.usuarios.listarUsuarios()) as User[];
-        const rolesAsignables = ['empleado', 'manager'];
-        const equipo = usuarios.filter((u) => u.roles?.some((r: any) => rolesAsignables.includes(r.nombre)));
-        setTeamMembers(equipo);
-      } catch (e) {
-        console.warn('No se pudieron cargar miembros del equipo:', e);
-      }
+      
+      // 1. Obtener mi perfil para saber mi ID de empleado (Manager)
+      const miPerfil = await serviciosAPI.empleados.obtenerMiPerfil();
+      
+      // 2. Cargar datos en paralelo
+      const [datosTareas, datosProyectos, equipo] = await Promise.all([
+        serviciosAPI.tareas.listarTareas(),
+        serviciosAPI.proyectos.listarProjects() || Promise.resolve([]), // Fallback
+        serviciosAPI.empleados.listarEmpleados({ manager_id: miPerfil.id }),
+      ]);
+      
+      // En el backend el endpoint es listarProyectos, corrijo la llamada
+      const actualProyectos = await serviciosAPI.proyectos.listarProyectos();
+
+      establecerTareas(datosTareas);
+      setProyectos(actualProyectos);
+      setTeamMembers(equipo);
+      
     } catch (error) {
       console.error('Error al cargar tareas:', error);
+      toast.error('Error al cargar datos del equipo');
     } finally {
       establecerCargando(false);
     }
@@ -80,8 +91,7 @@ const TareasPage: React.FC = () => {
     }
 
     if (filtroEstado !== 'todas') {
-      const estadoMapeo: Record<string, string> = { 'pendiente': 'Pending', 'en_progreso': 'In Progress', 'completada': 'Completed' };
-      resultado = resultado.filter((tarea) => tarea.status === estadoMapeo[filtroEstado]);
+      resultado = resultado.filter((tarea) => tarea.status === filtroEstado);
     }
 
     establecerTareasFiltradas(resultado);
@@ -105,8 +115,9 @@ const TareasPage: React.FC = () => {
       title: tarea.title || '',
       description: tarea.description || '',
       assignedTo: tarea.assignedTo || '',
+      proyectoId: (tarea as any).proyecto || '',
       dueDate: tarea.dueDate ? tarea.dueDate.split('T')[0] : '',
-      priority: tarea.priority === 'High' ? 'alta' : tarea.priority === 'Medium' ? 'media' : 'baja',
+      priority: (tarea.priority as any) || 'media',
     });
     establecerModalAbierto(true);
   };
@@ -117,49 +128,47 @@ const TareasPage: React.FC = () => {
 
   const guardarTarea = async () => {
     try {
-      const prioridadMapeo: Record<string, string> = { 'baja': 'Low', 'media': 'Medium', 'alta': 'High' };
-      // Convertir fecha DD/MM/YYYY a YYYY-MM-DD si es necesario
-      let dueDate = formulario.dueDate;
-      if (dueDate && dueDate.includes('/')) {
-        const partes = dueDate.split('/');
-        if (partes.length === 3) {
-          dueDate = `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
-        }
-      }
-      const payload = {
-        ...formulario,
-        assignedTo: formulario.assignedTo ? formulario.assignedTo : null,
-        dueDate: dueDate || undefined,
-        priority: prioridadMapeo[formulario.priority] as 'Low' | 'Medium' | 'High'
+      const payload: any = {
+        titulo: formulario.title,
+        descripcion: formulario.description,
+        asignado_a: formulario.assignedTo || null,
+        proyecto: formulario.proyectoId || null,
+        fecha_vencimiento: formulario.dueDate || null,
+        prioridad: formulario.priority,
       };
+
       if (tareaSeleccionada) {
         await serviciosAPI.tareas.actualizarTarea(tareaSeleccionada.id, payload);
+        toast.success('Tarea actualizada con éxito');
       } else {
         await serviciosAPI.tareas.crearTarea(payload);
+        toast.success('Tarea creada exitosamente');
       }
+
       establecerModalAbierto(false);
       establecerTareaSeleccionada(null);
       cargarTareas();
     } catch (error) {
       console.error('Error al guardar tarea:', error);
-      alert('Error al guardar la tarea');
+      toast.error('Error al guardar la tarea');
     }
   };
 
   const completarTarea = async (id: string) => {
     try {
-      await serviciosAPI.tareas.completarTarea(id);
+      await serviciosAPI.tareas.actualizarTarea(id, { estado: 'completada' });
+      toast.success('Tarea completada');
       cargarTareas();
     } catch (error) {
       console.error('Error al completar tarea:', error);
-      alert('Error al completar la tarea');
+      toast.error('Error al completar la tarea');
     }
   };
 
   const calcularEstadisticas = () => {
-    const pendientes = tareas.filter((t) => t.status === 'Pending').length;
-    const enProgreso = tareas.filter((t) => t.status === 'In Progress').length;
-    const completadas = tareas.filter((t) => t.status === 'Completed').length;
+    const pendientes = tareas.filter((t) => t.status === 'pendiente').length;
+    const enProgreso = tareas.filter((t) => t.status === 'en_progreso').length;
+    const completadas = tareas.filter((t) => t.status === 'completada').length;
 
     return { pendientes, enProgreso, completadas, total: tareas.length };
   };
@@ -168,10 +177,13 @@ const TareasPage: React.FC = () => {
 
   const obtenerColorPrioridad = (prioridad?: string) => {
     switch (prioridad) {
+      case 'alta':
       case 'High':
         return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
+      case 'media':
       case 'Medium':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
+      case 'baja':
       case 'Low':
         return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
       default:
@@ -181,10 +193,13 @@ const TareasPage: React.FC = () => {
 
   const obtenerColorEstado = (estado?: string) => {
     switch (estado) {
+      case 'completada':
       case 'Completed':
         return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
+      case 'en_progreso':
       case 'In Progress':
         return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
+      case 'pendiente':
       case 'Pending':
         return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400';
       default:
@@ -481,7 +496,14 @@ const TareasPage: React.FC = () => {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
                         <div className="flex items-center justify-between gap-3 mb-2">
-                          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tarea.title}</h3>
+                          <div>
+                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tarea.title}</h3>
+                            {(tarea as any).proyecto_data && (
+                              <span className="text-xs font-medium text-brand-600 dark:text-brand-400">
+                                Proy: {(tarea as any).proyecto_data.nombre}
+                              </span>
+                            )}
+                          </div>
                           <div className="flex items-center gap-2">
                             <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorPrioridad(tarea.priority)}`}>
                               {tarea.priority?.charAt(0).toUpperCase() + (tarea.priority?.slice(1) || '')}
@@ -591,14 +613,25 @@ const TareasPage: React.FC = () => {
               onChange={(e) => manejarCambioFormulario('assignedTo', e.target.value)}
             >
               <option value="">-- Sin asignar --</option>
-              {opcionesAsignacion.length === 0 && (
-                <option value="" disabled>
-                  No hay miembros disponibles
-                </option>
-              )}
-              {opcionesAsignacion.map((u) => (
+              {teamMembers.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.label} — {u.roleLabel}
+                  {u.nombres} {u.apellidos} — {u.cargo || 'Empleado'}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Proyecto (Opcional)</label>
+            <select
+              className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+              value={formulario.proyectoId}
+              onChange={(e) => manejarCambioFormulario('proyectoId', e.target.value)}
+            >
+              <option value="">-- Sin proyecto --</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nombre}
                 </option>
               ))}
             </select>

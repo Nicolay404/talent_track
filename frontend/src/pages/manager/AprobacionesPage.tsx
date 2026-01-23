@@ -28,11 +28,12 @@ const AprobacionesPage: React.FC = () => {
   const cargarSolicitudes = async () => {
     try {
       establecerCargando(true);
-      // TODO: Endpoint específico para solicitudes de mi equipo
+      // Cargar solicitudes reales del módulo HR
       const datos = await serviciosAPI.solicitudes.listarSolicitudes();
       establecerSolicitudes(datos);
     } catch (error) {
       console.error('Error al cargar solicitudes:', error);
+      toast.error('Error al cargar solicitudes');
     } finally {
       establecerCargando(false);
     }
@@ -51,7 +52,12 @@ const AprobacionesPage: React.FC = () => {
     }
 
     if (filtroEstado !== 'todas') {
-      resultado = resultado.filter((sol) => sol.estado === filtroEstado);
+      const mapeo: Record<string, string> = {
+        'pendiente': 'PENDIENTE',
+        'aprobado': 'APROBADO',
+        'rechazado': 'RECHAZADO'
+      };
+      resultado = resultado.filter((sol) => sol.estado === mapeo[filtroEstado]);
     }
 
     establecerSolicitudesFiltradas(resultado);
@@ -129,12 +135,12 @@ const AprobacionesPage: React.FC = () => {
   const estadisticas = calcularEstadisticas();
 
   const obtenerColorEstado = (estado: string) => {
-    switch (estado) {
-      case 'aprobado':
+    switch (estado?.toUpperCase()) {
+      case 'APROBADO':
         return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
-      case 'rechazado':
+      case 'RECHAZADO':
         return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
-      case 'pendiente':
+      case 'PENDIENTE':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
       default:
         return 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400';
@@ -272,10 +278,10 @@ const AprobacionesPage: React.FC = () => {
                   <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                     {solicitud.tipo_solicitud || 'Solicitud de Permiso'}
                   </h3>
-                  <span className={`px-3 py-1 text-xs rounded-full ${obtenerColorEstado(solicitud.estado || 'pendiente')}`}>
-                    {solicitud.estado === 'aprobado'
+                  <span className={`px-3 py-1 text-xs rounded-full ${obtenerColorEstado(solicitud.estado || 'PENDIENTE')}`}>
+                    {solicitud.estado === 'APROBADO'
                       ? 'Aprobado'
-                      : solicitud.estado === 'rechazado'
+                      : solicitud.estado === 'RECHAZADO'
                       ? 'Rechazado'
                       : 'Pendiente'}
                   </span>
@@ -310,7 +316,7 @@ const AprobacionesPage: React.FC = () => {
                 </div>
               </div>
 
-              {solicitud.estado === 'pendiente' && (
+              {solicitud.estado === 'PENDIENTE' && (
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto" onClick={(e) => e.stopPropagation()}>
                   <Button
                     variant="outline"
@@ -385,7 +391,7 @@ const AprobacionesPage: React.FC = () => {
               </p>
             </div>
 
-            {solicitudSeleccionada.estado === 'pendiente' && (
+            {solicitudSeleccionada.estado === 'PENDIENTE' && (
               <>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
@@ -411,14 +417,14 @@ const AprobacionesPage: React.FC = () => {
               </>
             )}
 
-            {solicitudSeleccionada.estado !== 'pendiente' && (
+            {solicitudSeleccionada.estado !== 'PENDIENTE' && (
               <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
                 <span
                   className={`inline-flex items-center gap-2 px-3 py-1 text-sm font-semibold rounded-full ${obtenerColorEstado(
-                    solicitudSeleccionada.estado || 'pendiente'
+                    solicitudSeleccionada.estado || 'PENDIENTE'
                   )}`}
                 >
-                  {solicitudSeleccionada.estado === 'aprobado' ? (
+                  {solicitudSeleccionada.estado === 'APROBADO' ? (
                     <>
                       <CheckCircle size={16} /> Aprobado
                     </>

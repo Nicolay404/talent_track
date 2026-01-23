@@ -10,6 +10,9 @@ from .views import (
     ResultadoIndicadorViewSet,
     OnboardingViewSet,
     EvaluacionViewSet,
+    ProyectoViewSet,
+    TareaViewSet,
+    EmpleadoViewSet,
 )
 from .views.kpi import IndicadorDesempenoViewSet
 from .views.contrato import PlantillaContratoViewSet
@@ -17,9 +20,10 @@ from .views.documento import DocumentoEmpleadoViewSet
 from .views.dashboard import rrhh_dashboard_stats, employee_dashboard_stats
 from .views.asistencia_admin import asistencia_admin_stats
 from apps.hr.views.asistencia_movil import AsistenciaMovilViewSet
-from apps.rrhh.views import TareaViewSet
 
 router = DefaultRouter()
+router.register(r"empleados", EmpleadoViewSet, basename="empleados-hr")
+router.register(r"solicitudes-ausencia", SolicitudAusenciaViewSet, basename="solicitud-ausencia-hr")
 router.register(r"asistencia", JornadaAsistenciaViewSet, basename="asistencia-hr")
 router.register(r"solicitudes", SolicitudAusenciaViewSet, basename="solicitud-hr")
 router.register(r"tareas", TareaViewSet, basename="tareas-hr")
@@ -31,6 +35,7 @@ router.register(r"resultados-kpi", ResultadoIndicadorViewSet, basename="resultad
 router.register(r"kpis", ResultadoIndicadorViewSet, basename="kpis-hr")
 router.register(r"onboarding", OnboardingViewSet, basename="onboarding")
 router.register(r"evaluaciones", EvaluacionViewSet, basename="evaluaciones")
+router.register(r"proyectos", ProyectoViewSet, basename="proyectos")
 router.register(r"definiciones-kpi", IndicadorDesempenoViewSet, basename="definiciones-kpi")
 router.register(r"plantillas-contrato", PlantillaContratoViewSet, basename="plantillas-contrato")
 router.register(r"documentos-empleado", DocumentoEmpleadoViewSet, basename="documentos-empleado")

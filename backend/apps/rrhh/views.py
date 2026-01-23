@@ -14,7 +14,7 @@ from django.db.models import Q, Count, F
 from django.db.models.functions import TruncDate, ExtractMonth, ExtractDay
 from datetime import datetime, date, timedelta
 
-from .models import RegistroAsistencia, SolicitudAusencia, Tarea, Documento
+from .models import RegistroAsistencia, SolicitudAusencia, Documento
 from django.db import connection, transaction
 from django.core.exceptions import ValidationError
 from apps.hr.models import Empleado, Puesto
@@ -25,7 +25,7 @@ from apps.core.models_extended import AlertaCritica
 from apps.users.permissions import IsEmpresaOperativa
 from .serializers import (
     EmpleadoSerializer, RegistroAsistenciaSerializer, 
-    SolicitudAusenciaSerializer, TareaSerializer, DocumentoSerializer
+    SolicitudAusenciaSerializer, DocumentoSerializer
 )
 
 # [CLEAN CODE - Semana 11] Logger profesional
@@ -583,128 +583,6 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
         
         serializer = self.get_serializer(solicitud)
         return Response(serializer.data)
-
-
-class TareaViewSet(viewsets.ModelViewSet):
-    """ViewSet para gestionar tareas."""
-    
-    queryset = Tarea.objects.all().order_by('-creado_el')
-    serializer_class = TareaSerializer
-    permission_classes = [IsAuthenticated]
-    
-    def get_queryset(self):
-        """Aislamiento de datos: Filtrar por empresa o permitir acceso global a superadmin."""
-        user = self.request.user
-        queryset = super().get_queryset()
-        
-        is_superadmin = user.roles.filter(nombre='superadmin').exists() or user.is_superuser
-        
-        # Filtro de Multitenancy base
-        if not is_superadmin:
-            if user.empresa_id:
-                queryset = queryset.filter(empresa_id=user.empresa_id)
-            else:
-                return queryset.none()
-
-        # Filtros adicionales de query params
-        estado = self.request.query_params.get('estado')
-        prioridad = self.request.query_params.get('prioridad')
-        asignado_a = self.request.query_params.get('asignadoA')
-        
-        # Filtro de Visibilidad por Rol (Solo si no es superadmin)
-        if not is_superadmin:
-            if not user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
-                # Colaboradores solo ven lo asignado a ellos o creado por ellos
-                queryset = queryset.filter(
-                    Q(asignado_a=user) | Q(creado_por=user)
-                )
-        
-        # Aplicar filtros adicionales si existen
-        if estado:
-            estado_map = {
-                'Pending': Tarea.ESTADO_PENDIENTE,
-                'In Progress': Tarea.ESTADO_EN_PROGRESO,
-                'Completed': Tarea.ESTADO_COMPLETADA,
-                'Cancelled': Tarea.ESTADO_CANCELADA,
-            }
-            estado_filtrado = estado_map.get(estado, estado)
-            queryset = queryset.filter(estado=estado_filtrado)
-        
-        if prioridad:
-            prioridad_map = {
-                'Low': Tarea.PRIORIDAD_BAJA,
-                'Medium': Tarea.PRIORIDAD_MEDIA,
-                'High': Tarea.PRIORIDAD_ALTA,
-            }
-            prioridad_filtrada = prioridad_map.get(prioridad, prioridad)
-            queryset = queryset.filter(prioridad=prioridad_filtrada)
-        
-        if asignado_a:
-            queryset = queryset.filter(asignado_a_id=asignado_a)
-        
-        return queryset.select_related('asignado_a', 'creado_por')
-    
-    def perform_create(self, serializer):
-        """Inyectar automáticamente la empresa y el creador."""
-        user = self.request.user
-        empresa_id = user.empresa_id
-
-        if not empresa_id and not user.is_superuser:
-            raise ValidationError('No se ha detectado una empresa válida vinculada a tu usuario.')
-
-        # Si el superadmin crea una tarea sin empresa_id, fallará por integridad de BD.
-        # Aquí forzamos que siempre se guarde la empresa del usuario actual.
-        serializer.save(creado_por=user, empresa_id=empresa_id)
-    
-    @action(detail=True, methods=['post'])
-    def completar(self, request, pk=None):
-        """Marcar tarea como completada."""
-        tarea = self.get_object()
-        
-        if tarea.estado == Tarea.ESTADO_COMPLETADA:
-            return Response(
-                {'error': 'La tarea ya está completada'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-            
-        tarea.estado = Tarea.ESTADO_COMPLETADA
-        tarea.completada_el = timezone.now()
-        tarea.progreso = 100
-        tarea.save()
-        
-        return Response({'status': 'tarea completada'})
-
-    @action(detail=False, methods=['get'])
-    def me(self, request):
-        """Devuelve las tareas asignadas al usuario logueado o perfil vinculado."""
-        try:
-            user = request.user
-            # Intentar obtener el empleado vinculado por email y empresa
-            from apps.hr.models.empleado import Empleado
-            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
-            
-            # Las tareas en Tarea.modelo están asignadas a User (asignado_a)
-            # pero filtramos por empresa para seguridad.
-            queryset = self.get_queryset().filter(asignado_a=user)
-            serializer = self.get_serializer(queryset, many=True)
-            return Response(serializer.data)
-        except Exception as e:
-            logger.error(f"Error en TareaViewSet.me: {str(e)}")
-            return Response([], status=status.HTTP_200_OK)
-    
-    @action(detail=True, methods=['post'])
-    def iniciar(self, request, pk=None):
-        """Marcar tarea como en progreso."""
-        tarea = self.get_object()
-        
-        if tarea.estado != Tarea.ESTADO_PENDIENTE:
-            return Response(
-                {'error': f'La tarea ya está en estado {tarea.estado}'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        tarea.estado = Tarea.ESTADO_EN_PROGRESO
-        tarea.save()
 
 
 class AnalyticsViewSet(viewsets.ViewSet):

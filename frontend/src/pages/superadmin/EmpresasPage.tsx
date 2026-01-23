@@ -130,8 +130,20 @@ const EmpresasPage: React.FC = () => {
     );
   }
 
-  const iniciarSesionComo = (empresa: Company) => {
-    toast.info(`Iniciar sesión como admin de ${empresa.name} estará disponible en una próxima iteración (impersonación segura).`);
+  const iniciarSesionComo = async (empresa: Company) => {
+    try {
+      const data = await serviciosAPI.empresas.impersonar(empresa.id);
+      localStorage.setItem('tt_access', data.access);
+      localStorage.setItem('tt_refresh', data.refresh);
+      localStorage.setItem('tt_active_role', data.role);
+      toast.success(`Sesión iniciada como administrador de ${empresa.name}`);
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 500);
+    } catch (e: any) {
+      console.error('Error al impersonar:', e);
+      toast.error(e?.response?.data?.detail || 'No se pudo iniciar sesión como administrador.');
+    }
   };
 
   return (
@@ -235,7 +247,7 @@ const EmpresasPage: React.FC = () => {
             {/* Uso de licencia y plan de suscripción */}
             <div className="mb-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/30 border border-slate-200 dark:border-slate-800">
               {(() => {
-                const totalUsuarios = (empresa.employeesCount || 0) + (empresa.adminsCount || 0) + (empresa.auditorsCount || 0);
+                const totalUsuarios = (empresa.employeesCount || 0) + (empresa.adminsCount || 0) + (empresa.managersCount || 0) + (empresa.auditorsCount || 0);
                 const planKey: PlanKey = (empresa.plan as PlanKey) || 'PRUEBA';
                 const planConfig = PLAN_LIMITS[planKey] || PLAN_LIMITS.PRUEBA;
                 const max = planConfig.maxUsers || totalUsuarios || 1;
@@ -324,6 +336,7 @@ const EmpresasPage: React.FC = () => {
         onClose={cerrarModal}
         title={modoEdicion ? 'Editar Empresa' : 'Nueva Empresa'}
         size="xl"
+        closeOnBackdropClick={false}
       >
         <FormularioEmpresa
           empresa={empresaSeleccionada}

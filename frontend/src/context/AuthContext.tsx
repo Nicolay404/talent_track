@@ -29,7 +29,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [usuario, establecerUsuario] = useState<UsuarioAutenticado | null>(null);
   const [tokenAcceso, establecerTokenAcceso] = useState<string | null>(null);
   const [rolActivo, establecerRolActivoEstado] = useState<string | null>(null);
-  const [cargando, establecerCargando] = useState(false);
+  const [cargando, establecerCargando] = useState(() => {
+    // Si hay un token en localStorage, empezamos en estado cargando
+    return typeof window !== 'undefined' && !!localStorage.getItem('tt_access');
+  });
 
   // Cargar datos de localStorage al iniciar
   useEffect(() => {

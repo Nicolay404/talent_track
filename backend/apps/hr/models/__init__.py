@@ -49,3 +49,5 @@ from .historial import (
 	HistorialPuesto,
 	MotivoMovimiento,
 )
+from .proyecto import Proyecto, EstadoProyecto
+from .tarea import Tarea

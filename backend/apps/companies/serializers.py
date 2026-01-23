@@ -36,6 +36,7 @@ class EmpresaSerializer(serializers.ModelSerializer):
 
     employeesCount = serializers.SerializerMethodField()
     adminsCount = serializers.SerializerMethodField()
+    managersCount = serializers.SerializerMethodField()
     auditorsCount = serializers.SerializerMethodField()
     creada_el = serializers.DateTimeField(source="fecha_creacion", read_only=True)
 
@@ -58,6 +59,7 @@ class EmpresaSerializer(serializers.ModelSerializer):
             "creada_el",
             "employeesCount",
             "adminsCount",
+            "managersCount",
             "auditorsCount",
         ]
         read_only_fields = [
@@ -66,6 +68,7 @@ class EmpresaSerializer(serializers.ModelSerializer):
             "creada_el",
             "employeesCount",
             "adminsCount",
+            "managersCount",
             "auditorsCount",
         ]
 
@@ -81,41 +84,32 @@ class EmpresaSerializer(serializers.ModelSerializer):
             validated_data.pop(campo, None)
         return super().update(instance, validated_data)
 
-    def get_employeesCount(self, obj):
-        """Contar empleados asociados a la empresa por rol."""
-        from apps.users.models import Role
+    def _count_by_roles(self, obj, roles):
+        """Helper para contar usuarios vinculados a una empresa con ciertos roles."""
         return (
             EmpresaUsuario.objects.filter(
                 empresa=obj,
-                usuario__roles__nombre=Role.ROLE_EMPLEADO,
+                usuario__roles__nombre__in=roles,
             )
             .distinct()
             .count()
         )
+
+    def get_employeesCount(self, obj):
+        """Contar empleados asociados a la empresa (robusto)."""
+        return self._count_by_roles(obj, ["empleado", "EMPLEADO", "Employee"])
 
     def get_adminsCount(self, obj):
-        """Contar admins RRHH asociados a la empresa."""
-        from apps.users.models import Role
-        return (
-            EmpresaUsuario.objects.filter(
-                empresa=obj,
-                usuario__roles__nombre=Role.ROLE_ADMIN_RRHH,
-            )
-            .distinct()
-            .count()
-        )
+        """Contar admins RRHH asociados a la empresa (robusto)."""
+        return self._count_by_roles(obj, ["admin_rrhh", "ADMIN_RRHH", "HR ADMIN", "Administrator"])
+
+    def get_managersCount(self, obj):
+        """Contar managers asociados a la empresa (robusto)."""
+        return self._count_by_roles(obj, ["manager", "MANAGER", "Gerente"])
 
     def get_auditorsCount(self, obj):
-        """Contar auditores asociados a la empresa."""
-        from apps.users.models import Role
-        return (
-            EmpresaUsuario.objects.filter(
-                empresa=obj,
-                usuario__roles__nombre=Role.ROLE_AUDITOR,
-            )
-            .distinct()
-            .count()
-        )
+        """Contar auditores asociados a la empresa (robusto)."""
+        return self._count_by_roles(obj, ["auditor", "AUDITOR", "Auditor"])
 
 
 class EmpresaDetalleSerializer(EmpresaSerializer):
@@ -139,12 +133,11 @@ class EmpresaDetalleSerializer(EmpresaSerializer):
         ]
 
     def get_total_empleados(self, obj):
-        """Contar usuarios/empleados activos de la empresa."""
-        from apps.users.models import EstadoUsuario, Role
+        """Contar todos los usuarios activos vinculados a la empresa."""
+        from apps.users.models import EstadoUsuario
         return (
             obj.empresa_usuarios.filter(
-                usuario__estado=EstadoUsuario.ACTIVO,
-                usuario__roles__nombre=Role.ROLE_EMPLEADO,
+                usuario__estado=EstadoUsuario.ACTIVO
             )
             .distinct()
             .count()
@@ -152,18 +145,7 @@ class EmpresaDetalleSerializer(EmpresaSerializer):
 
     def get_total_admins(self, obj):
         """Contar administradores (admin_rrhh/manager) activos de la empresa."""
-        from apps.users.models import EstadoUsuario, Role
-        return (
-            obj.empresa_usuarios.filter(
-                usuario__estado=EstadoUsuario.ACTIVO,
-                usuario__roles__nombre__in=[
-                    Role.ROLE_ADMIN_RRHH,
-                    Role.ROLE_MANAGER,
-                ],
-            )
-            .distinct()
-            .count()
-        )
+        return self._count_by_roles(obj, ["admin_rrhh", "ADMIN_RRHH", "HR ADMIN", "Administrator", "manager", "MANAGER", "Gerente"])
 
     def get_administradores(self, obj):
         """Listado resumido de administradores para pestaña de seguridad.

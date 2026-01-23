@@ -6,7 +6,6 @@ from .views import (
     EmpleadoViewSet, 
     RegistroAsistenciaViewSet, 
     SolicitudAusenciaViewSet, 
-    TareaViewSet, 
     DocumentoViewSet,
     AnalyticsViewSet
 )
@@ -34,7 +33,6 @@ router = DefaultRouter()
 router.register('empleados', EmpleadoViewSet, basename='empleado')
 router.register('asistencia', RegistroAsistenciaViewSet, basename='asistencia')
 router.register('solicitudes', SolicitudAusenciaViewSet, basename='solicitud')
-router.register('tareas', TareaViewSet, basename='tarea')
 
 # --- Analítica y Reportes (Aquí estaba el conflicto) ---
 router.register('analytics', AnalyticsViewSet, basename='analytics')

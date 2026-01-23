@@ -227,6 +227,7 @@ export default function AttendancePage() {
       const payload: AsistenciaRegistro = {
         employee_id: empId,
         fecha: now.toISOString().split('T')[0],
+        fecha_hora: now.toISOString(),
         gps_lat: location ? parseFloat(location.coords.latitude.toFixed(6)) : 0,
         gps_lng: location ? parseFloat(location.coords.longitude.toFixed(6)) : 0,
         imagen: capturedImage,
@@ -366,7 +367,7 @@ export default function AttendancePage() {
                           }`}
                       >
                         {loading ? <Loader2 className="animate-spin" /> : <UserCheck size={20} />}
-                        {isCheckingOut ? "REGISTRAR SALIDA" : "INICIAR JORNADA"}
+                        {isCheckingOut ? "REGISTRAR SALIDA" : "MARCAR ASISTENCIA"}
                       </button>
                     </div>
                   )}

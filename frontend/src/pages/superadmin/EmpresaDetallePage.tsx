@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { Building2, ArrowLeft, Users, Shield, Activity } from 'lucide-react';
+import { Building2, ArrowLeft, Users, Shield, Activity, Sparkles, AlertCircle } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
 import { serviciosAPI } from '../../services/serviciosAPI';
 import { CompanyDetail } from '../../types';
 import { PLAN_LIMITS, PlanKey } from '../../constants/planes';
@@ -15,6 +16,8 @@ const EmpresaDetallePage: React.FC = () => {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tabActiva, setTabActiva] = useState<'resumen' | 'licencia' | 'administradores'>('resumen');
+  const [modalPlanAbierto, setModalPlanAbierto] = useState(false);
+  const [planSeleccionado, setPlanSeleccionado] = useState<PlanKey>('PRUEBA');
 
   useEffect(() => {
     const cargarEmpresa = async () => {
@@ -42,9 +45,43 @@ const EmpresaDetallePage: React.FC = () => {
     cargarEmpresa();
   }, [id]);
 
-  const iniciarSesionComo = () => {
-    if (!empresa) return;
-    toast.info(`Iniciar sesión como admin de ${empresa.name || empresa.razon_social} estará disponible en una próxima iteración (impersonación segura).`);
+  const iniciarSesionComo = async () => {
+    if (!id || !empresa) return;
+    try {
+      const data = await serviciosAPI.empresas.impersonar(id);
+      localStorage.setItem('tt_access', data.access);
+      localStorage.setItem('tt_refresh', data.refresh);
+      localStorage.setItem('tt_active_role', data.role);
+      toast.success(`Sesión iniciada como administrador de ${empresa.name || empresa.razon_social}`);
+      // Pequeña pausa para asegurar que el storage se guardó
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 500);
+    } catch (e: any) {
+      console.error('Error al impersonar:', e);
+      toast.error(e?.response?.data?.detail || 'No se pudo iniciar sesión como administrador de esta empresa.');
+    }
+  };
+
+  const abrirModalPlan = () => {
+    if (empresa?.plan) {
+      setPlanSeleccionado(empresa.plan as PlanKey);
+    }
+    setModalPlanAbierto(true);
+  };
+
+  const actualizarPlan = async () => {
+    if (!id || !planSeleccionado) return;
+    try {
+      await serviciosAPI.empresas.cambiarPlan(id, planSeleccionado);
+      toast.success('Plan de suscripción actualizado correctamente.');
+      setModalPlanAbierto(false);
+      // Recargar datos
+      const datos = await serviciosAPI.empresas.obtenerEmpresa(id);
+      setEmpresa(datos as CompanyDetail);
+    } catch (e: any) {
+      toast.error('Error al actualizar el plan.');
+    }
   };
 
   const renderPlanBadge = () => {
@@ -194,13 +231,18 @@ const EmpresaDetallePage: React.FC = () => {
 
         {tabActiva === 'licencia' && (
           <Card>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between text-sm">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium text-slate-900 dark:text-white">Uso de licencia</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{totalEmpleados} / {maxUsers} usuarios</p>
                 </div>
-                {renderPlanBadge()}
+                <div className="flex items-center gap-2">
+                  {renderPlanBadge()}
+                  <Button size="sm" variant="outline" onClick={abrirModalPlan} className="gap-2">
+                    <Sparkles size={14} className="text-amber-500" /> Mejorar Plan
+                  </Button>
+                </div>
               </div>
               <div className="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                 <div
@@ -329,6 +371,61 @@ const EmpresaDetallePage: React.FC = () => {
       </div>
 
       {renderContenido()}
+
+      {/* Modal Cambio de Plan */}
+      <Modal
+        isOpen={modalPlanAbierto}
+        onClose={() => setModalPlanAbierto(false)}
+        title="Actualizar Plan de Suscripción"
+        size="md"
+      >
+        <div className="space-y-4">
+          <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg flex gap-3">
+            <AlertCircle className="text-amber-600 shrink-0" size={20} />
+            <p className="text-sm text-amber-800 dark:text-amber-400">
+              Cambiar el plan afectará inmediatamente los límites de usuarios y funcionalidades disponibles para la empresa.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {(Object.keys(PLAN_LIMITS) as PlanKey[]).map((key) => {
+              const config = PLAN_LIMITS[key];
+              const isSelected = planSeleccionado === key;
+
+              return (
+                <div
+                  key={key}
+                  onClick={() => setPlanSeleccionado(key)}
+                  className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                    isSelected
+                      ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/10'
+                      : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-bold text-slate-900 dark:text-white">{config.label}</span>
+                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-brand-600 bg-brand-600' : 'border-slate-300'}`}>
+                      {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Límite: {config.maxUsers === 0 ? 'Ilimitado' : `${config.maxUsers} usuarios`}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <Button variant="outline" onClick={() => setModalPlanAbierto(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={actualizarPlan}>
+              Confirmar Cambio
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

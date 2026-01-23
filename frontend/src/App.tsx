@@ -39,6 +39,7 @@ import ContratosRRHHPage from './pages/rrhh/ContratosPage';
 import DashboardManager from './pages/manager/DashboardPage';
 import EquipoPage from './pages/manager/EquipoPage';
 import TareasPage from './pages/manager/TareasPage';
+import ProyectosPage from './pages/manager/ProyectosPage';
 import AprobacionesPage from './pages/manager/AprobacionesPage';
 import DesempenoManager from './pages/manager/DesempenoPage';
 import DocumentosManager from './pages/manager/DocumentosPage';
@@ -164,6 +165,7 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'team') navegar('/manager/equipo');
         else if (pestana === 'tickets') navegar('/manager/tickets');
         else if (pestana === 'tasks') navegar('/manager/tareas');
+        else if (pestana === 'proyectos') navegar('/manager/proyectos');
         else if (pestana === 'approvals') navegar('/manager/aprobaciones');
         else if (pestana === 'kpis') navegar('/manager/kpis');
         else if (pestana === 'performance') navegar('/manager/desempeno');
@@ -246,6 +248,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/manager" element={<Navigate to="/manager/dashboard" replace />} />
             <Route path="/manager/equipo" element={<EquipoPage />} />
             <Route path="/manager/tareas" element={<TareasPage />} />
+            <Route path="/manager/proyectos" element={<ProyectosPage />} />
             <Route path="/manager/tickets" element={<TicketsPage />} />
             <Route path="/manager/aprobaciones" element={<AprobacionesPage />} />
             <Route path="/manager/desempeno" element={<DesempenoManager />} />

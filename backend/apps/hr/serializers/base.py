@@ -84,35 +84,20 @@ class SolicitudAusenciaSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id"]
 
-    def to_representation(self, instance):  # type: ignore[override]
-        data = super().to_representation(instance)
-        # Adaptar el estado al formato esperado por el frontend
-        mapping = {
-            EstadoSolicitud.PENDIENTE: "pendiente",
-            EstadoSolicitud.APROBADO: "aprobado",
-            EstadoSolicitud.RECHAZADO: "rechazado",
-            EstadoSolicitud.CANCELADO: "cancelado",
-        }
-        estado_raw = instance.estado
-        data["estado"] = mapping.get(estado_raw, (estado_raw or "").lower())
-        return data
-
     def get_user(self, obj):
         empleado = getattr(obj, "empleado", None)
         if empleado is None:
-            return None
-        codigo = getattr(empleado, "codigo_empleado", None)
-        return codigo or str(empleado.id)
+            return "Empleado Desconocido"
+        return f"{empleado.nombres} {empleado.apellidos}"
 
     def get_fecha_solicitud(self, obj):
-        # No hay campo explícito de fecha de solicitud; se usa fecha_inicio
-        return obj.fecha_inicio
+        return obj.creado_el.date() if obj.creado_el else obj.fecha_inicio
 
     def get_tipo_solicitud(self, obj):
         tipo = getattr(obj, "tipo_ausencia", None)
         if tipo is None:
-            return None
-        return getattr(tipo, "nombre", None)
+            return "Ausencia"
+        return getattr(tipo, "nombre", "Ausencia")
 
     def get_dias_solicitados(self, obj):
         # Se usa el campo de dominio `dias_habiles`

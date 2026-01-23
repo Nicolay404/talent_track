@@ -23,10 +23,11 @@ const EquipoPage: React.FC = () => {
   const cargarMiembrosEquipo = async () => {
     try {
       establecerCargando(true);
-      // TODO: Cuando tengamos endpoint de equipo, usar serviciosAPI.equipo.listarMiembros()
-      const datos = await serviciosAPI.usuarios.listarUsuarios();
-      // Filtrar solo empleados activos (simulando equipo del manager)
-      const equipo = datos.filter(u => u.is_active && u.roles.some(r => r.nombre === 'empleado'));
+      // 1. Obtener mi perfil para saber mi ID de empleado (Manager)
+      const miPerfil = await serviciosAPI.empleados.obtenerMiPerfil();
+      
+      // 2. Cargar mi equipo real filtrado por manager_id
+      const equipo = await serviciosAPI.empleados.listarEmpleados({ manager_id: miPerfil.id });
       establecerMiembrosEquipo(equipo);
     } catch (error) {
       console.error('Error al cargar miembros del equipo:', error);
@@ -43,11 +44,11 @@ const EquipoPage: React.FC = () => {
 
     const terminoBusqueda = busqueda.toLowerCase();
     const resultado = miembrosEquipo.filter(
-      (miembro) =>
-        miembro.username?.toLowerCase().includes(terminoBusqueda) ||
+      (miembro: any) =>
+        miembro.nombre_completo?.toLowerCase().includes(terminoBusqueda) ||
         miembro.email?.toLowerCase().includes(terminoBusqueda) ||
-        miembro.first_name?.toLowerCase().includes(terminoBusqueda) ||
-        miembro.last_name?.toLowerCase().includes(terminoBusqueda)
+        miembro.nombres?.toLowerCase().includes(terminoBusqueda) ||
+        miembro.apellidos?.toLowerCase().includes(terminoBusqueda)
     );
     establecerMiembrosFiltrados(resultado);
   };
@@ -146,29 +147,31 @@ const EquipoPage: React.FC = () => {
           <Card key={miembro.id} className="hover:shadow-lg transition-shadow">
             <div className="flex flex-col items-center text-center">
               {/* Avatar */}
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-2xl font-bold mb-4">
-                {miembro.first_name?.charAt(0) || miembro.username?.charAt(0) || 'U'}
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-2xl font-bold mb-4 overflow-hidden">
+                {(miembro as any).foto_url ? (
+                  <img src={(miembro as any).foto_url} alt={(miembro as any).nombre_completo} className="w-full h-full object-cover" />
+                ) : (
+                  (miembro as any).nombres?.charAt(0) || 'U'
+                )}
               </div>
 
               {/* Información */}
               <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">
-                {miembro.first_name && miembro.last_name
-                  ? `${miembro.first_name} ${miembro.last_name}`
-                  : miembro.username}
+                {(miembro as any).nombre_completo}
               </h3>
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                {miembro.position || 'Empleado'}
+                {(miembro as any).cargo || 'Empleado'}
               </p>
 
               {/* Estado */}
               <span
                 className={`px-3 py-1 text-xs rounded-full mb-4 ${
-                  miembro.is_active
+                  (miembro as any).estado === 'ACTIVO'
                     ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
                     : 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400'
                 }`}
               >
-                {miembro.is_active ? 'Activo' : 'Inactivo'}
+                {(miembro as any).estado === 'ACTIVO' ? 'Activo' : (miembro as any).estado || 'Inactivo'}
               </span>
 
               {/* Contacto */}
@@ -179,17 +182,17 @@ const EquipoPage: React.FC = () => {
                     <span className="truncate">{miembro.email}</span>
                   </div>
                 )}
-                {miembro.telefono && (
+                {(miembro as any).telefono && (
                   <div className="flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                     <Phone size={14} />
-                    <span>{miembro.telefono}</span>
+                    <span>{(miembro as any).telefono}</span>
                   </div>
                 )}
-                {miembro.fecha_contratacion && (
+                {(miembro as any).fecha_ingreso && (
                   <div className="flex items-center justify-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                     <Calendar size={14} />
                     <span>
-                      Desde {new Date(miembro.fecha_contratacion).toLocaleDateString('es-EC', { 
+                      Desde {new Date((miembro as any).fecha_ingreso).toLocaleDateString('es-EC', { 
                         month: 'short', 
                         year: 'numeric' 
                       })}

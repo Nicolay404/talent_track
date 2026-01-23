@@ -10,6 +10,7 @@ from apps.hr.models import (
     EstadoSolicitud,
     TipoAusencia,
     CatalogoTipoContrato,
+    Empleado,
 )
 from apps.hr.serializers import (
     JornadaAsistenciaSerializer,
@@ -17,7 +18,38 @@ from apps.hr.serializers import (
     TipoAusenciaSerializer,
     CatalogoTipoContratoSerializer,
 )
+from apps.hr.serializers.empleado import EmpleadoSerializer
 from apps.users.permissions import IsSuperAdminOrEmpresaAdmin, IsSuperAdminOrEmpresaAdminOrManager
+
+
+class EmpleadoViewSet(viewsets.ModelViewSet):
+    """ViewSet para la gestión de empleados en el módulo HR."""
+    serializer_class = EmpleadoSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        empresa_id = getattr(user, 'empresa_id', None)
+        if not empresa_id:
+            return Empleado.objects.none()
+        
+        queryset = Empleado.objects.filter(empresa_id=empresa_id)
+        
+        # Filtro por manager (Portal del Manager)
+        manager_id = self.request.query_params.get('manager_id')
+        if manager_id:
+            queryset = queryset.filter(manager_id=manager_id)
+            
+        return queryset.select_related('puesto', 'sucursal')
+
+    @action(detail=False, methods=['get'])
+    def mi_perfil(self, request):
+        """Busca el empleado asociado al usuario logueado."""
+        empleado = self.get_queryset().filter(usuario=request.user).first()
+        if not empleado:
+            return Response({"error": "No existe un perfil de empleado para este usuario"}, status=404)
+        serializer = self.get_serializer(empleado)
+        return Response(serializer.data)
 
 
 class JornadaAsistenciaViewSet(viewsets.ReadOnlyModelViewSet):

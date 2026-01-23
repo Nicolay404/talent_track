@@ -3,9 +3,12 @@ from .base import (
     SolicitudAusenciaViewSet,
     TipoAusenciaViewSet,
     CatalogoTipoContratoViewSet,
+    EmpleadoViewSet,
 )
 from .asistencia_movil import AsistenciaMovilViewSet
 from .asistencias import AsistenciasViewSet
 from .kpi import IndicadorDesempenoViewSet, ResultadoIndicadorViewSet
 from .onboarding import OnboardingViewSet
 from .desempeno import EvaluacionViewSet
+from .proyecto import ProyectoViewSet
+from .tarea import TareaViewSet

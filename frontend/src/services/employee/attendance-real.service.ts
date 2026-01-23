@@ -4,6 +4,7 @@ import apiClient from "../apiClient";
 export interface AsistenciaRegistro {
   employee_id: number;
   fecha: string; // YYYY-MM-DD
+  fecha_hora?: string; // ISO String para precisión exacta
   hora_entrada?: string; // HH:MM
   hora_salida?: string;
   gps_lat: number;
@@ -28,6 +29,10 @@ const AttendanceService = {
     const formData = new FormData();
     formData.append("employee_id", data.employee_id.toString());
     formData.append("fecha", data.fecha);
+
+    if (data.fecha_hora) {
+      formData.append("fecha_hora", data.fecha_hora);
+    }
     
     // GPS: Limitamos a 6 decimales para DRF
     if (data.gps_lat !== undefined && data.gps_lat !== null) {

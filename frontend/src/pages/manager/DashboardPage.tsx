@@ -12,6 +12,7 @@ const DashboardManager: React.FC = () => {
     solicitudes_pendientes: 0,
   });
   const [cargando, setCargando] = useState(true);
+  const [productivityData] = useState([]); // Datos de productividad (se pueden cargar de la API de KPIs en el futuro)
 
   useEffect(() => {
     cargarDatos();
@@ -19,20 +20,25 @@ const DashboardManager: React.FC = () => {
 
   const cargarDatos = async () => {
     try {
-      // Cargar datos del equipo y tareas
-      const [usuarios, tareas, solicitudes] = await Promise.all([
-        serviciosAPI.usuarios.listarUsuarios(),
+      // 1. Obtener mi perfil para saber mi ID de empleado (Manager)
+      const miPerfil = await serviciosAPI.empleados.obtenerMiPerfil();
+      const managerId = miPerfil.id;
+
+      // 2. Cargar datos reales en paralelo
+      const [miEquipo, tareas, solicitudes] = await Promise.all([
+        serviciosAPI.empleados.listarEmpleados({ manager_id: managerId }),
         serviciosAPI.tareas.listarTareas(),
-        serviciosAPI.solicitudes.listarSolicitudes({ estado: 'pendiente' }),
+        serviciosAPI.solicitudes.listarSolicitudes({ estado: 'PENDIENTE' }),
       ]);
 
-      // Filtrar empleados del equipo
-      const miEquipo = usuarios.filter((u: any) => 
-        u.roles?.some((r: any) => r.nombre === 'empleado')
+      // Filtrar tareas por estado real del backend
+      const tareasPendientes = tareas.filter((t: any) => 
+        ['PENDIENTE', 'REVISAR', 'TODO', 'IN_PROGRESS'].includes(t.estado)
       );
-
-      const tareasPendientes = tareas.filter((t: any) => t.status === 'Pending' || t.status === 'In Progress');
-      const tareasCompletadas = tareas.filter((t: any) => t.status === 'Completed');
+      
+      const tareasCompletadas = tareas.filter((t: any) => 
+        ['COMPLETADA', 'DONE', 'FINALIZADA'].includes(t.estado)
+      );
 
       setEstadisticas({
         miembros_equipo: miEquipo.length,
@@ -57,16 +63,6 @@ const DashboardManager: React.FC = () => {
       </div>
     );
   }
-
-  // Datos de ejemplo para el gráfico de productividad
-  const productivityData = [
-    { month: 'Ago', productivity: 70, tasks: 40 },
-    { month: 'Sep', productivity: 75, tasks: 50 },
-    { month: 'Oct', productivity: 80, tasks: 60 },
-    { month: 'Nov', productivity: 82, tasks: 55 },
-    { month: 'Dic', productivity: 85, tasks: 70 },
-    { month: 'Ene', productivity: 88, tasks: 65 },
-  ];
 
   const tarjetasEstadisticas = [
     {
@@ -191,19 +187,25 @@ const DashboardManager: React.FC = () => {
 
       {/* Gráfico de Productividad */}
       <Card title="Tendencia de Productividad">
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={productivityData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="productivity" fill="#10B981" />
-              <Bar dataKey="tasks" fill="#3B82F6" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        {productivityData && productivityData.length > 0 ? (
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={productivityData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="productivity" fill="#10B981" />
+                <Bar dataKey="tasks" fill="#3B82F6" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center h-64 bg-slate-50 dark:bg-slate-800/50 rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-700">
+            <p className="text-slate-500 dark:text-slate-400">Sin datos suficientes para mostrar el gráfico</p>
+          </div>
+        )}
       </Card>
     </div>
   );

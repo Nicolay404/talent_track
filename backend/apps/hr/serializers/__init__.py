@@ -15,3 +15,5 @@ from .asistencia_movil import (
 from .kpi import IndicadorDesempenoSerializer, ResultadoIndicadorSerializer
 from .onboarding import OnboardingProcesoSerializer
 from .desempeno import EvaluacionSerializer
+from .tarea import TareaSerializer
+from .proyecto import ProyectoSerializer

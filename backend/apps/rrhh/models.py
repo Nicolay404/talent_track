@@ -131,125 +131,6 @@ class SolicitudAusencia(models.Model):
         return f"{self.empleado} - {self.tipo_solicitud} - {self.estado}"
 
 
-class Tarea(models.Model):
-    """
-    Modelo de tareas.
-    
-    [CLEAN CODE - Semana 11] 
-    Nombres de campos en español para consistencia con el resto del proyecto.
-    Los db_column mantienen compatibilidad con la base de datos.
-    """
-    
-    # [CLEAN CODE] Constantes para valores, evita 'magic strings'
-    PRIORIDAD_BAJA = 'baja'
-    PRIORIDAD_MEDIA = 'media'
-    PRIORIDAD_ALTA = 'alta'
-    
-    PRIORIDAD_CHOICES = [
-        (PRIORIDAD_BAJA, 'Baja'),
-        (PRIORIDAD_MEDIA, 'Media'),
-        (PRIORIDAD_ALTA, 'Alta'),
-    ]
-    
-    ESTADO_PENDIENTE = 'pendiente'
-    ESTADO_EN_PROGRESO = 'en_progreso'
-    ESTADO_COMPLETADA = 'completada'
-    ESTADO_CANCELADA = 'cancelada'
-    
-    ESTADO_CHOICES = [
-        (ESTADO_PENDIENTE, 'Pendiente'),
-        (ESTADO_EN_PROGRESO, 'En Progreso'),
-        (ESTADO_COMPLETADA, 'Completada'),
-        (ESTADO_CANCELADA, 'Cancelada'),
-    ]
-    
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    empresa = models.ForeignKey(
-        'companies.Empresa',
-        on_delete=models.CASCADE,
-        related_name='tareas',
-        db_column='empresa_id'
-    )
-    # [CLEAN CODE] Campos renombrados a español
-    titulo = models.CharField(max_length=255, default='Sin título', db_column='titulo')
-    descripcion = models.TextField(blank=True, null=True, db_column='descripcion')
-    asignado_a = models.ForeignKey(
-        'users.User',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='tareas_asignadas',
-        db_column='asignado_a_id'
-    )
-    creado_por = models.ForeignKey(
-        'users.User',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='tareas_creadas',
-        db_column='creado_por_id'
-    )
-    prioridad = models.CharField(
-        max_length=20, 
-        choices=PRIORIDAD_CHOICES, 
-        default=PRIORIDAD_MEDIA, 
-        db_column='prioridad'
-    )
-    estado = models.CharField(
-        max_length=20, 
-        choices=ESTADO_CHOICES, 
-        default=ESTADO_PENDIENTE, 
-        db_column='estado'
-    )
-    progreso = models.IntegerField(default=0, db_column='progreso')
-    fecha_vencimiento = models.DateField(null=True, blank=True, db_column='fecha_vencimiento')
-    creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
-    actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
-    
-    # Propiedades para mantener compatibilidad temporal con código existente
-    # TODO: Remover estas propiedades después de actualizar el frontend
-    @property
-    def title(self):
-        return self.titulo
-    
-    @property
-    def description(self):
-        return self.descripcion
-    
-    @property
-    def assignedTo(self):
-        return self.asignado_a
-    
-    @property
-    def createdBy(self):
-        return self.creado_por
-    
-    @property
-    def priority(self):
-        return self.prioridad
-    
-    @property
-    def status(self):
-        return self.estado
-    
-    @property
-    def dueDate(self):
-        return self.fecha_vencimiento
-
-    class Meta:
-        db_table = 'tarea'
-        indexes = [
-            models.Index(fields=['empresa', 'estado'], name='idx_tarea_emp_estado'),
-            models.Index(fields=['asignado_a'], name='idx_tarea_asignado'),
-        ]
-        # [CLEAN CODE] Nombre legible en el admin
-        verbose_name = 'Tarea'
-        verbose_name_plural = 'Tareas'
-
-    def __str__(self):
-        return self.titulo
-
-
 class Documento(models.Model):
     """Modelo de documentos."""
     
@@ -317,7 +198,7 @@ from .models_extended import (
 )
 
 __all__ = [
-    'Empleado', 'RegistroAsistencia', 'SolicitudAusencia', 'Tarea', 'Documento',
+    'Empleado', 'RegistroAsistencia', 'SolicitudAusencia', 'Documento',
     'CalendarioLaboral', 'FeriadoInstitucional', 
     'IndicadorDesempeno', 'KPIEmpleado', 'PlantillaContrato',
     'ValidacionFichaje', 'IntegracionAPI', 'DocumentoInstitucional',

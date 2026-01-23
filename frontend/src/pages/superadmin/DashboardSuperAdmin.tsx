@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownRight, Users, Building2, AlertCircle, Sparkles, Filter, TrendingUp } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -47,18 +48,21 @@ const TarjetaEstadistica: React.FC<PropiedadesTarjetaEstadistica> = ({
 );
 
 const DashboardSuperAdmin: React.FC = () => {
+  const navigate = useNavigate();
   const [rangoTiempo, establecerRangoTiempo] = useState('Esta Semana');
   const [estadisticas, establecerEstadisticas] = useState<any>(null);
   const [cargando, establecerCargando] = useState(true);
 
   useEffect(() => {
     cargarEstadisticas();
-  }, []);
+  }, [rangoTiempo]);
 
   const cargarEstadisticas = async () => {
     try {
       establecerCargando(true);
-      const datos = await serviciosAPI.dashboard.obtenerEstadisticas();
+      // Pasar el rango de tiempo como parámetro (aunque el backend todavía no lo procese totalmente, 
+      // dejamos la estructura lista)
+      const datos = await serviciosAPI.dashboard.obtenerEstadisticas({ rango: rangoTiempo });
       establecerEstadisticas(datos);
     } catch (error) {
       console.error('Error al cargar estadísticas:', error);
@@ -114,6 +118,7 @@ const DashboardSuperAdmin: React.FC = () => {
             </ul>
             <Button 
               size="sm" 
+              onClick={() => navigate('/superadmin/auditoria')}
               className="mt-4 !bg-white !text-purple-700 hover:!bg-gray-100 border-none shadow-sm"
             >
               Ver Análisis Detallado
@@ -162,7 +167,12 @@ const DashboardSuperAdmin: React.FC = () => {
             <option>Este Mes</option>
             <option>Este Trimestre</option>
           </select>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="gap-2"
+            onClick={cargarEstadisticas}
+          >
             <Filter size={16} /> Filtrar
           </Button>
         </div>

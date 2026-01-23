@@ -332,6 +332,57 @@ EL EMPLEADOR                                EL TRABAJADOR
 			status=status.HTTP_201_CREATED,
 		)
 
+	@action(detail=True, methods=["post"], permission_classes=[IsSuperAdmin])
+	def impersonar(self, request, pk=None):
+		"""Generar un token de acceso para el administrador principal de la empresa."""
+		empresa = self.get_object()
+		# Buscar el primer admin_rrhh o manager
+		admin_link = EmpresaUsuario.objects.filter(
+			empresa=empresa,
+			usuario__roles__nombre__in=["admin_rrhh", "ADMIN_RRHH", "HR ADMIN", "manager", "MANAGER"]
+		).first()
+		
+		if not admin_link:
+			return Response(
+				{"detail": "No se encontró un administrador para esta empresa para impersonar."},
+				status=status.HTTP_404_NOT_FOUND
+			)
+			
+		user = admin_link.usuario
+		from rest_framework_simplejwt.tokens import RefreshToken
+		refresh = RefreshToken.for_user(user)
+		
+		return Response({
+			"access": str(refresh.access_token),
+			"refresh": str(refresh),
+			"user_id": str(user.id),
+			"email": user.email,
+			"role": admin_link.rol_principal.nombre if admin_link.rol_principal else "admin_rrhh"
+		})
+
+	@action(detail=True, methods=["post"], permission_classes=[IsSuperAdmin])
+	def cambiar_plan(self, request, pk=None):
+		"""Actualizar el plan de suscripción de la empresa."""
+		empresa = self.get_object()
+		nuevo_plan = request.data.get("plan")
+		if nuevo_plan not in Empresa.PlanSuscripcion.values:
+			return Response({"detail": f"Plan '{nuevo_plan}' no es válido."}, status=status.HTTP_400_BAD_REQUEST)
+			
+		empresa.plan = nuevo_plan
+		empresa.save(update_fields=["plan"])
+		
+		LogAuditoria.objects.create(
+			empresa_id=empresa.id,
+			usuario_id=request.user.id,
+			accion="CAMBIAR_PLAN",
+			entidad="Empresa",
+			entidad_id=str(empresa.id),
+			detalles={"nuevo_plan": nuevo_plan},
+			ip=request.META.get("REMOTE_ADDR"),
+		)
+		
+		return Response({"detail": f"Plan actualizado a {nuevo_plan}", "plan": nuevo_plan})
+
 
 class UnidadOrganizacionalViewSet(viewsets.ModelViewSet):
 	queryset = UnidadOrganizacional.objects.all().order_by("nombre")

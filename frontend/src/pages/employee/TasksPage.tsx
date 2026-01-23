@@ -17,7 +17,7 @@ import { toast } from "react-toastify";
 import tasksService, { Task } from "../../services/employee/tasks.service";
 import { KanbanColumn } from "../../components/kanban/KanbanColumn";
 
-type ColumnId = 'PENDIENTE' | 'EN_PROGRESO' | 'COMPLETADA';
+type ColumnId = "PENDIENTE" | "EN_PROGRESO" | "COMPLETADA";
 
 interface Columns {
   PENDIENTE: Task[];
@@ -84,48 +84,53 @@ const TasksPage = () => {
     const { active, over } = event;
     if (!over) return;
 
-    const taskId = active.id as string;
-    const overId = over.id as string;
+    const taskId = active.id.toString();
+    const overId = over.id.toString();
 
     let sourceCol: ColumnId | null = null;
     let targetCol: ColumnId | null = null;
     let taskToMove: Task | null = null;
 
-    // Localizar origen
-    (Object.keys(columns) as ColumnId[]).forEach(colId => {
+    // Localizar origen y tarea
+    const colIds = Object.keys(columns) as ColumnId[];
+    
+    for (const colId of colIds) {
       const found = columns[colId].find(t => t.id.toString() === taskId);
       if (found) {
         sourceCol = colId;
         taskToMove = found;
+        break;
       }
-    });
+    }
 
     // Localizar destino (puede ser el ID de la columna o el ID de otra tarea)
     if (overId in columns) {
       targetCol = overId as ColumnId;
     } else {
-      (Object.keys(columns) as ColumnId[]).forEach(colId => {
+      for (const colId of colIds) {
         if (columns[colId].some(t => t.id.toString() === overId)) {
           targetCol = colId;
+          break;
         }
-      });
+      }
     }
 
     if (!sourceCol || !targetCol || !taskToMove || sourceCol === targetCol) return;
 
     // --- Optimistic UI Update ---
     const prevColumns = { ...columns };
-    const newColumns = { ...columns };
     
-    // Remover de la columna original
-    newColumns[sourceCol] = newColumns[sourceCol].filter(t => t.id.toString() !== taskId);
+    // Clonación profunda de las columnas involucradas para evitar mutaciones directas
+    const newColumns: Columns = {
+      ...columns,
+      [sourceCol]: columns[sourceCol].filter(t => t.id.toString() !== taskId),
+    };
     
     // Calcular nuevo progreso y estado
     const newProgress = targetCol === 'PENDIENTE' ? 0 : targetCol === 'EN_PROGRESO' ? 50 : 100;
     const updatedTask: Task = { 
       ...taskToMove, 
       progress: newProgress,
-      // Actualizamos status para consistencia visual interna si se repinta rápido
       status: targetCol === 'PENDIENTE' ? 'Pending' : targetCol === 'EN_PROGRESO' ? 'In Progress' : 'Completed'
     };
 
