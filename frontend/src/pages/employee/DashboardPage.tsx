@@ -32,6 +32,7 @@ import apiClient from '../../services/apiClient';
 interface ChartDataItem {
   name: string;
   value: number;
+  [key: string]: string | number;
 }
 
 interface StatsResponse {

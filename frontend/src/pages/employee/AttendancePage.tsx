@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useRef } from "react";
-import { 
-  Camera, 
-  MapPin, 
-  History, 
-  CheckCircle, 
-  Loader2, 
-  AlertCircle, 
+import {
+  Camera,
+  MapPin,
+  History,
+  CheckCircle,
+  Loader2,
+  AlertCircle,
   RefreshCw,
   UserCheck,
   Zap
@@ -14,36 +14,24 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import AttendanceService, { HistorialItem, AsistenciaRegistro } from "../../services/employee/attendance-real.service";
 import { useAuth } from "../../context/AuthContext";
+import DigitalClock from "../../components/common/DigitalClock";
+
 
 // Utilidad para formatear hora local desde UTC ISO String
-const formatLocalTime = (isoString?: string | null) => {
-  if (!isoString || isoString === "Activo") return isoString || "--:--";
+const formatTimeLocal = (dateString: string | null | undefined) => {
+  if (!dateString) return '--:--';
+  // Parche por si la fecha viene con espacios en vez de T
+  const safeDate = dateString.replace(' ', 'T');
   try {
-    // Si ya viene con formato HH:mm corto, devolver tal cual
-    if (isoString.length === 5 && isoString.includes(":")) return isoString;
-    
-    // Normalizar formato: "YYYY-MM-DD HH:mm:ss" -> "YYYY-MM-DDTHH:mm:ssZ"
-    let sanitized = isoString.trim();
-    if (!sanitized.includes('T') && sanitized.includes(' ')) {
-      sanitized = sanitized.replace(' ', 'T');
-    }
-    // Si no tiene indicación de zona, forzar UTC (Z)
-    if (!sanitized.endsWith('Z') && !sanitized.includes('+') && !sanitized.includes('-')) {
-      sanitized += 'Z';
-    }
-    
-    const date = new Date(sanitized);
-    if (isNaN(date.getTime())) return isoString;
-    
-    return new Intl.DateTimeFormat(navigator.language, {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).format(date);
-  } catch (e) {
-    return isoString;
-  }
+    const date = new Date(safeDate);
+    if (isNaN(date.getTime())) return '--:--';
+
+    return date.toLocaleTimeString('es-EC', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+  } catch { return '--:--'; }
 };
+
 
 type BannerKind = "success" | "error" | "info" | "warning";
 type BannerState = { kind: BannerKind; title: string; description?: string };
@@ -62,7 +50,7 @@ function Banner({ kind, title, description, onClose }: BannerState & { onClose?:
       {kind === 'success' && <CheckCircle className="h-5 w-5 mt-0.5 shrink-0" />}
       {kind === 'info' && <RefreshCw className="h-5 w-5 mt-0.5 shrink-0 animate-spin" />}
       {kind === 'warning' && <AlertCircle className="h-5 w-5 mt-0.5 shrink-0" />}
-      
+
       <div className="min-w-0 flex-1">
         <p className="font-bold leading-6">{title}</p>
         {description ? <p className="mt-1 text-sm opacity-90">{description}</p> : null}
@@ -80,11 +68,11 @@ export default function AttendancePage() {
   const { usuario } = useAuth();
   const navigate = useNavigate();
   const user = usuario;
-  
+
   const [loading, setLoading] = useState(false);
-  const [historyConfig, setHistoryConfig] = useState<{ loading: boolean; data: HistorialItem[] }>({ 
-    loading: false, 
-    data: [] 
+  const [historyConfig, setHistoryConfig] = useState<{ loading: boolean; data: HistorialItem[] }>({
+    loading: false,
+    data: []
   });
   const [banner, setBanner] = useState<BannerState | null>(null);
 
@@ -110,10 +98,10 @@ export default function AttendancePage() {
   useEffect(() => {
     if ("geolocation" in navigator) {
       const locationTimeout = setTimeout(() => {
-          if (gpsLoading) {
-              setGpsLoading(false);
-              setBanner({ kind: "warning", title: "Ubicación con baja precisión", description: "Continuando con la mejor ubicación disponible." });
-          }
+        if (gpsLoading) {
+          setGpsLoading(false);
+          setBanner({ kind: "warning", title: "Ubicación con baja precisión", description: "Continuando con la mejor ubicación disponible." });
+        }
       }, 5000);
 
       navigator.geolocation.getCurrentPosition(
@@ -144,13 +132,13 @@ export default function AttendancePage() {
       setHistoryConfig({ loading: false, data });
 
       if (data && data.length > 0) {
-          const hoy = new Date().toISOString().split('T')[0];
-          const masReciente = data[0];
-          const hasActiveSession = masReciente.fecha === hoy && 
-                                  (!masReciente.hora_salida || masReciente.hora_salida === "Activo");
-          
-          setIsCheckingOut(hasActiveSession);
-          setSessionStartTime(hasActiveSession ? masReciente.hora_entrada : null);
+        const hoy = new Date().toISOString().split('T')[0];
+        const masReciente = data[0];
+        const hasActiveSession = masReciente.fecha === hoy &&
+          (!masReciente.hora_salida || masReciente.hora_salida === "Activo");
+
+        setIsCheckingOut(hasActiveSession);
+        setSessionStartTime(hasActiveSession ? masReciente.hora_entrada : null);
       }
     } catch (err) {
       setHistoryConfig(prev => ({ ...prev, loading: false }));
@@ -166,24 +154,24 @@ export default function AttendancePage() {
 
       stopCameraInternal();
 
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
           facingMode: "user",
           width: { ideal: 1280 },
           height: { ideal: 720 }
-        } 
+        }
       });
-      
+
       setCameraStream(stream);
       setIsCapturing(true);
-      
+
       setTimeout(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.play().catch(e => console.error(e));
         }
       }, 100);
-      
+
     } catch (err: any) {
       setBanner({ kind: "error", title: "Cámara no disponible", description: "Asegúrate de conceder permisos y que no esté en uso por otra app." });
       setIsCapturing(false);
@@ -227,39 +215,39 @@ export default function AttendancePage() {
   const handleRegister = async () => {
     if (gpsLoading) return;
     if (!capturedImage) {
-        setBanner({ kind: "warning", title: "Foto necesaria", description: "Utilizamos reconocimiento facial básico para validar tu identidad." });
-        return;
+      setBanner({ kind: "warning", title: "Foto necesaria", description: "Utilizamos reconocimiento facial básico para validar tu identidad." });
+      return;
     }
 
     setLoading(true);
     try {
-        const now = new Date();
-        const empId = usuario?.empleado_id ? parseInt(usuario.empleado_id) : 0;
-        
-        const payload: AsistenciaRegistro = {
-            employee_id: empId, 
-            fecha: now.toISOString().split('T')[0],
-            gps_lat: location ? parseFloat(location.coords.latitude.toFixed(6)) : 0,
-            gps_lng: location ? parseFloat(location.coords.longitude.toFixed(6)) : 0,
-            imagen: capturedImage,
-            [isCheckingOut ? 'hora_salida' : 'hora_entrada']: now.toISOString()
-        };
+      const now = new Date();
+      const empId = usuario?.empleado_id ? parseInt(usuario.empleado_id) : 0;
 
-        if (isCheckingOut) {
-            await AttendanceService.registrarSalida(payload);
-            setBanner({ kind: "success", title: "¡Jornada finalizada!", description: "Has registrado tu salida correctamente." });
-        } else {
-            await AttendanceService.registrarEntrada(payload);
-            setBanner({ kind: "success", title: "¡Bienvenido!", description: "Entrada registrada correctamente." });
-        }
+      const payload: AsistenciaRegistro = {
+        employee_id: empId,
+        fecha: now.toISOString().split('T')[0],
+        gps_lat: location ? parseFloat(location.coords.latitude.toFixed(6)) : 0,
+        gps_lng: location ? parseFloat(location.coords.longitude.toFixed(6)) : 0,
+        imagen: capturedImage,
+        [isCheckingOut ? 'hora_salida' : 'hora_entrada']: now.toISOString()
+      };
 
-        setCapturedImage(null);
-        setCapturedPreview(null);
-        await loadHistory();
+      if (isCheckingOut) {
+        await AttendanceService.registrarSalida(payload);
+        setBanner({ kind: "success", title: "¡Jornada finalizada!", description: "Has registrado tu salida correctamente." });
+      } else {
+        await AttendanceService.registrarEntrada(payload);
+        setBanner({ kind: "success", title: "¡Bienvenido!", description: "Entrada registrada correctamente." });
+      }
+
+      setCapturedImage(null);
+      setCapturedPreview(null);
+      await loadHistory();
     } catch (err: any) {
-        setBanner({ kind: "error", title: "Error de conexión", description: "No se pudo sincronizar con el servidor. Reintenta en unos segundos." });
+      setBanner({ kind: "error", title: "Error de conexión", description: "No se pudo sincronizar con el servidor. Reintenta en unos segundos." });
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   };
 
@@ -267,218 +255,230 @@ export default function AttendancePage() {
     <div className="mx-auto max-w-6xl p-6 md:p-10 space-y-8 animate-fade-in">
       {/* Notificaciones */}
       {banner && <Banner {...banner} onClose={() => setBanner(null)} />}
-      
+
       {/* Header Estilizado */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-                <div className="bg-red-600 p-2 rounded-lg text-white">
-                    <Zap size={20} />
-                </div>
-                <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Mi Asistencia</h1>
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="bg-red-600 p-2 rounded-lg text-white">
+              <Zap size={20} />
             </div>
-            <p className="text-slate-500 font-medium">Reloj de control biométrico con ubicación en tiempo real.</p>
+            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Mi Asistencia</h1>
           </div>
-          <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${
-              location ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-400'
+          <p className="text-slate-500 font-medium">Reloj de control biométrico con ubicación en tiempo real.</p>
+        </div>
+        <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${location ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-400'
           }`}>
-             <MapPin size={16} className={location ? 'animate-pulse' : ''} />
-             {gpsLoading ? "Sincronizando GPS..." : location ? "Ubicación Confirmada" : "GPS Desactivado"}
-          </div>
+          <MapPin size={16} className={location ? 'animate-pulse' : ''} />
+          {gpsLoading ? "Sincronizando GPS..." : location ? "Ubicación Confirmada" : "GPS Desactivado"}
+        </div>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
-      
+
         {/* Panel Izquierdo: Biometría (Col 5) */}
         <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden transition-all hover:shadow-md">
-                <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
-                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                        <UserCheck size={18} className="text-red-600" />
-                        {isCheckingOut ? "Finalizar Jornada" : "Iniciar Jornada"}
-                    </h3>
-                    {isCheckingOut && (
-                        <div className="flex flex-col items-end">
-                            <span className="text-[10px] uppercase font-bold text-slate-400">Desde las</span>
-                            <span className="text-sm font-black text-blue-600">{formatLocalTime(sessionStartTime)}</span>
-                        </div>
-                    )}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden transition-all hover:shadow-md">
+            <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                <UserCheck size={18} className="text-red-600" />
+                Marcar Asistencia
+              </h3>
+              {isCheckingOut && (
+                <div className="flex flex-col items-end">
+                  <span className="text-[10px] uppercase font-bold text-slate-400">Desde las</span>
+                  <span className="text-sm font-black text-blue-600">{formatTimeLocal(sessionStartTime)}</span>
                 </div>
+              )}
+            </div>
 
-                <div className="p-6">
-                    {/* Contenedor de Cámara Profesional */}
-                    <div className="relative group rounded-xl bg-slate-900 aspect-video flex items-center justify-center border-4 border-white shadow-inner overflow-hidden">
-                        
-                        {loading || cameraLoading ? (
-                            <div className="flex flex-col items-center gap-4">
-                                <Loader2 className="h-12 w-12 animate-spin text-white opacity-50" />
-                                <span className="text-xs font-bold text-slate-400 tracking-widest uppercase">
-                                    {loading ? "Segurizando datos..." : "Iniciando Lente..."}
-                                </span>
-                            </div>
-                        ) : isCapturing ? (
-                            <div className="relative w-full h-full">
-                                <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover scale-x-[-1]" />
-                                {/* Face Overlay Visual */}
-                                <div className="absolute inset-0 border-[40px] border-black/40 pointer-events-none">
-                                    <div className="w-full h-full border-2 border-white/50 rounded-[20%] relative">
-                                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-64 border-2 border-dashed border-emerald-400/80 rounded-full animate-pulse" />
-                                    </div>
-                                </div>
-                                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-3">
-                                    <button onClick={stopCamera} className="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-4 py-2 rounded-lg text-sm font-bold transition-all">
-                                        Cancelar
-                                    </button>
-                                    <button onClick={capturePhoto} className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg text-sm font-bold shadow-lg transition-all scale-105 active:scale-95">
-                                        Identificar Rostro
-                                    </button>
-                                </div>
-                            </div>
-                        ) : capturedPreview ? (
-                            <div className="relative w-full h-full">
-                                <img src={capturedPreview} alt="Selfie" className="w-full h-full object-cover scale-x-[-1]" />
-                                <div className="absolute top-4 right-4 bg-emerald-500 text-white p-1 rounded-full shadow-lg">
-                                    <CheckCircle size={20} />
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex flex-col items-center gap-6 text-center px-10">
-                                <div className="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center border-2 border-slate-700">
-                                    <Camera className="h-10 w-10 text-slate-500" />
-                                </div>
-                                <div>
-                                    <p className="text-white font-bold">Captura Biométrica</p>
-                                    <p className="text-slate-400 text-xs mt-2 leading-relaxed">Posiciona tu rostro frente a la cámara para validar el acceso.</p>
-                                </div>
-                            </div>
-                        )}
+            <div className="p-6">
+              <DigitalClock />
+              {/* Contenedor de Cámara Profesional */}
+              <div className="relative group rounded-xl bg-slate-900 aspect-video flex items-center justify-center border-4 border-white shadow-inner overflow-hidden">
+
+                {loading || cameraLoading ? (
+                  <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="h-12 w-12 animate-spin text-white opacity-50" />
+                    <span className="text-xs font-bold text-slate-400 tracking-widest uppercase">
+                      {loading ? "Segurizando datos..." : "Iniciando Lente..."}
+                    </span>
+                  </div>
+                ) : isCapturing ? (
+                  <div className="relative w-full h-full">
+                    <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover scale-x-[-1]" />
+                    {/* Face Overlay Visual */}
+                    <div className="absolute inset-0 border-[40px] border-black/40 pointer-events-none">
+                      <div className="w-full h-full border-2 border-white/50 rounded-[20%] relative">
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-64 border-2 border-dashed border-emerald-400/80 rounded-full animate-pulse" />
+                      </div>
                     </div>
+                    <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-3">
+                      <button onClick={stopCamera} className="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-4 py-2 rounded-lg text-sm font-bold transition-all">
+                        Cancelar
+                      </button>
+                      <button onClick={capturePhoto} className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg text-sm font-bold shadow-lg transition-all scale-105 active:scale-95">
+                        Identificar Rostro
+                      </button>
+                    </div>
+                  </div>
+                ) : capturedPreview ? (
+                  <div className="relative w-full h-full">
+                    <img src={capturedPreview} alt="Selfie" className="w-full h-full object-cover scale-x-[-1]" />
+                    <div className="absolute top-4 right-4 bg-emerald-500 text-white p-1 rounded-full shadow-lg">
+                      <CheckCircle size={20} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-6 text-center px-10">
+                    <div className="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center border-2 border-slate-700">
+                      <Camera className="h-10 w-10 text-slate-500" />
+                    </div>
+                    <div>
+                      <p className="text-white font-bold">Captura Biométrica</p>
+                      <p className="text-slate-400 text-xs mt-2 leading-relaxed">Posiciona tu rostro frente a la cámara para validar el acceso.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
 
-                    {/* Botones de Acción */}
-                    {!isCapturing && (
-                        <div className="mt-8 space-y-4">
-                            {!capturedPreview ? (
-                                <button 
-                                    onClick={startCamera}
-                                    disabled={gpsLoading || loading}
-                                    className="w-full bg-slate-900 hover:bg-black text-white py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-lg disabled:opacity-50"
-                                >
-                                    <Camera size={20} />
-                                    Activar Cámara
-                                </button>
-                            ) : (
-                                <div className="flex gap-4">
-                                    <button onClick={() => startCamera()} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-4 rounded-xl font-bold transition-all">
-                                        Repetir
-                                    </button>
-                                    <button 
-                                        onClick={handleRegister} 
-                                        disabled={loading}
-                                        className={`flex-[2] py-4 rounded-xl font-black text-white shadow-xl transition-all transform active:scale-95 flex items-center justify-center gap-3 ${
-                                            isCheckingOut ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'
-                                        }`}
-                                    >
-                                        {loading ? <Loader2 className="animate-spin" /> : <UserCheck size={20} />}
-                                        {isCheckingOut ? "REGISTRAR SALIDA" : "INICIAR JORNADA"}
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    
-                    <canvas ref={canvasRef} className="hidden" />
+              {/* Botones de Acción */}
+              {!isCapturing && (
+                <div className="mt-8 space-y-4">
+                  {!capturedPreview ? (
+                    <button
+                      onClick={startCamera}
+                      disabled={gpsLoading || loading}
+                      className="w-full bg-slate-900 hover:bg-black text-white py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-lg disabled:opacity-50"
+                    >
+                      <Camera size={20} />
+                      Activar Cámara
+                    </button>
+                  ) : (
+                    <div className="flex gap-4">
+                      <button onClick={() => startCamera()} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-4 rounded-xl font-bold transition-all">
+                        Repetir
+                      </button>
+                      <button
+                        onClick={handleRegister}
+                        disabled={loading}
+                        className={`flex-[2] py-4 rounded-xl font-black text-white shadow-xl transition-all transform active:scale-95 flex items-center justify-center gap-3 ${isCheckingOut ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'
+                          }`}
+                      >
+                        {loading ? <Loader2 className="animate-spin" /> : <UserCheck size={20} />}
+                        {isCheckingOut ? "REGISTRAR SALIDA" : "INICIAR JORNADA"}
+                      </button>
+                    </div>
+                  )}
                 </div>
-            </div>
+              )}
 
-            {/* Hint de Política */}
-            <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3 italic text-xs text-amber-800 leading-relaxed shadow-sm">
-                <AlertCircle size={16} className="shrink-0" />
-                Toda marcación fuera del rango de geocerca de la oficina será marcada para revisión manual por RRHH. Asegúrate de estar en tu zona autorizada.
+              <canvas ref={canvasRef} className="hidden" />
             </div>
+          </div>
+
+          {/* Hint de Política */}
+          <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex gap-3 italic text-xs text-amber-800 leading-relaxed shadow-sm">
+            <AlertCircle size={16} className="shrink-0" />
+            Toda marcación fuera del rango de geocerca de la oficina será marcada para revisión manual por RRHH. Asegúrate de estar en tu zona autorizada.
+          </div>
         </div>
 
         {/* Panel Derecho: Historial (Col 7) */}
         <div className="lg:col-span-7 space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col h-full min-h-[500px]">
-                <div className="p-6 border-b border-slate-50 bg-white flex justify-between items-center">
-                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                        <History size={18} className="text-slate-400" />
-                        Historial Reciente
-                    </h3>
-                    <button onClick={loadHistory} className="text-slate-400 hover:text-red-600 transition-colors p-1">
-                        <RefreshCw size={16} className={historyConfig.loading ? 'animate-spin' : ''} />
-                    </button>
-                </div>
-
-                <div className="flex-1 overflow-x-auto">
-                    {historyConfig.loading && historyConfig.data.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400">
-                            <Loader2 className="animate-spin" size={32} />
-                            <p className="text-sm font-medium">Buscando registros...</p>
-                        </div>
-                    ) : historyConfig.data.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-300 py-20">
-                            <History size={48} className="opacity-20" />
-                            <p className="text-sm font-medium font-mono tracking-widest">NO HAY DATOS EN ESTE PERIODO</p>
-                        </div>
-                    ) : (
-                        <table className="w-full text-left border-collapse">
-                            <thead>
-                                <tr className="bg-slate-50/80 text-[10px] uppercase tracking-widest text-slate-500 font-bold border-b border-slate-100">
-                                    <th className="px-6 py-4">Fecha</th>
-                                    <th className="px-6 py-4">Entrada</th>
-                                    <th className="px-6 py-4">Salida</th>
-                                    <th className="px-6 py-4">Total Horas</th>
-                                    <th className="px-6 py-4">Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-50">
-                                {historyConfig.data.map((item, idx) => {
-                                    const workedHours = Number(item.horas_trabajadas || 0);
-                                    const isComplete = workedHours >= 8;
-                                    
-                                    return (
-                                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors text-sm group">
-                                            <td className="px-6 py-4 font-bold text-slate-700">{item.fecha}</td>
-                                            <td className="px-6 py-4 font-medium text-slate-600">
-                                                {formatLocalTime(item.hora_entrada)}
-                                            </td>
-                                            <td className="px-6 py-4 font-medium text-slate-600">
-                                                {item.hora_salida === "Activo" ? (
-                                                    <span className="text-blue-600 animate-pulse font-black">En curso...</span>
-                                                ) : formatLocalTime(item.hora_salida)}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <span className={`px-3 py-1 rounded-full text-xs font-black ring-1 ring-inset ${
-                                                    isComplete 
-                                                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-700/10' 
-                                                        : 'bg-red-50 text-red-700 ring-red-700/10'
-                                                }`}>
-                                                    {item.horas_trabajadas || "--"}h
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-2">
-                                                    <div className={`w-2 h-2 rounded-full ${isComplete ? 'bg-emerald-500' : 'bg-amber-400 opacity-50'}`} />
-                                                    <span className="text-[11px] font-bold text-slate-400 group-hover:text-slate-600 transition-colors">
-                                                        {isComplete ? "CUMPLIDO" : "PENDIENTE"}
-                                                    </span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    )}
-                </div>
-                
-                <div className="p-4 bg-slate-50/50 border-t border-slate-50 text-center">
-                    <button onClick={() => navigate('/empleado/reportes')} className="text-xs font-bold text-slate-500 hover:text-red-600 transition-colors underline underline-offset-4">
-                        Descargar Reporte Completo de Asistencia
-                    </button>
-                </div>
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col h-full min-h-[500px]">
+            <div className="p-6 border-b border-slate-50 bg-white flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                <History size={18} className="text-slate-400" />
+                Historial Reciente
+              </h3>
+              <button onClick={loadHistory} className="text-slate-400 hover:text-red-600 transition-colors p-1">
+                <RefreshCw size={16} className={historyConfig.loading ? 'animate-spin' : ''} />
+              </button>
             </div>
+
+            <div className="flex-1 overflow-x-auto">
+              {historyConfig.loading && historyConfig.data.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400">
+                  <Loader2 className="animate-spin" size={32} />
+                  <p className="text-sm font-medium">Buscando registros...</p>
+                </div>
+              ) : historyConfig.data.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-300 py-20">
+                  <History size={48} className="opacity-20" />
+                  <p className="text-sm font-medium font-mono tracking-widest">NO HAY DATOS EN ESTE PERIODO</p>
+                </div>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50/80 text-[10px] uppercase tracking-widest text-slate-500 font-bold border-b border-slate-100">
+                      <th className="px-6 py-4">Fecha</th>
+                      <th className="px-6 py-4">Entrada</th>
+                      <th className="px-6 py-4">Salida</th>
+                      <th className="px-6 py-4">Total Horas</th>
+                      <th className="px-6 py-4">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {historyConfig.data.map((item, idx) => {
+                      const workedHours = Number(item.horas_trabajadas || 0);
+                      const isComplete = workedHours >= 8;
+
+                      return (
+                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors text-sm group">
+                          <td className="px-6 py-4 font-bold text-slate-700">{item.fecha}</td>
+                          <td className="px-6 py-4 font-medium text-slate-600">
+                            {item.hora_entrada
+                              ? new Date(item.hora_entrada).toLocaleTimeString('es-EC', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                              })
+                              : '--:--'}
+                          </td>
+                          <td className="px-6 py-4 font-medium text-slate-600">
+                            {item.hora_salida === "Activo" ? (
+                              <span className="text-blue-600 animate-pulse font-black">En curso...</span>
+                            ) : item.hora_salida
+                              ? new Date(item.hora_salida).toLocaleTimeString('es-EC', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                                hour12: false
+                              })
+                              : '--:--'}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className={`px-3 py-1 rounded-full text-xs font-black ring-1 ring-inset ${isComplete
+                              ? 'bg-emerald-50 text-emerald-700 ring-emerald-700/10'
+                              : 'bg-red-50 text-red-700 ring-red-700/10'
+                              }`}>
+                              {item.horas_trabajadas || "--"}h
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2">
+                              <div className={`w-2 h-2 rounded-full ${isComplete ? 'bg-emerald-500' : 'bg-amber-400 opacity-50'}`} />
+                              <span className="text-[11px] font-bold text-slate-400 group-hover:text-slate-600 transition-colors">
+                                {isComplete ? "CUMPLIDO" : "PENDIENTE"}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="p-4 bg-slate-50/50 border-t border-slate-50 text-center">
+              <button onClick={() => navigate('/empleado/reportes')} className="text-xs font-bold text-slate-500 hover:text-red-600 transition-colors underline underline-offset-4">
+                Descargar Reporte Completo de Asistencia
+              </button>
+            </div>
+          </div>
         </div>
 
       </div>
