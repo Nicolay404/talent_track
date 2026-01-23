@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 from apps.users.models import Role, UserRole
 from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
-from apps.rrhh.models_extended import DefinicionKPI, PlantillaContrato
+from apps.rrhh.models_extended import IndicadorDesempeno, PlantillaContrato
 from .models import Empresa, UnidadOrganizacional, EstadoEmpresa, EmpresaUsuario
 from .serializers import (
 	EmpresaSerializer,
@@ -163,7 +163,7 @@ class EmpresaViewSet(viewsets.ModelViewSet):
 		]
 
 		for datos in kpis_base:
-			DefinicionKPI.objects.update_or_create(
+			IndicadorDesempeno.objects.update_or_create(
 				empresa=empresa,
 				codigo=datos["codigo"],
 				defaults=datos,
@@ -339,12 +339,18 @@ class UnidadOrganizacionalViewSet(viewsets.ModelViewSet):
 	permission_classes = [IsSuperAdminOrEmpresaAdmin]
 
 	def get_queryset(self):
+		"""Aislamiento Multitenancy para Unidades Organizacionales."""
 		user = self.request.user
 		qs = super().get_queryset()
-		if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+		
+		# SuperAdmin tiene visibilidad global
+		if user.is_superuser or user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
 			return qs
+		
+		# Admin de Empresa / Manager ven las unidades de su tenant
 		if user.empresa_id:
 			return qs.filter(empresa_id=user.empresa_id)
+		
 		return qs.none()
 
 	def create(self, request, *args, **kwargs):

@@ -148,6 +148,16 @@ class Role(models.Model):
     # Descripción funcional de los permisos que otorga este rol
     descripcion = models.TextField(null=True, blank=True, db_column="descripcion")
 
+    # [MULTITENANCY] Empresa a la que pertenece el rol. 
+    # Null=True permite roles globales/estándar.
+    empresa = models.ForeignKey(
+        'companies.Empresa', 
+        on_delete=models.CASCADE, 
+        null=True, 
+        blank=True,
+        db_column='empresa_id'
+    )
+
     # Permisos granulares asociados al rol mediante tabla intermedia RolPermiso
     permisos = models.ManyToManyField(
         "Permiso",
@@ -157,12 +167,12 @@ class Role(models.Model):
 
     class Meta:
         db_table = "rol"
-        # En el esquema legacy actual no existe columna empresa_id;
-        # mantenemos unicidad solo por nombre.
-        unique_together = ("nombre",)
+        # Permitir mismo nombre de rol en diferentes empresas, 
+        # pero único dentro de la misma empresa o a nivel global.
+        unique_together = ("nombre", "empresa")
 
     def __str__(self):  # pragma: no cover
-        return self.nombre
+        return f"{self.nombre} ({self.empresa or 'Global'})"
 
 
 class UserRole(models.Model):

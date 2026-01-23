@@ -1,7 +1,7 @@
 import uuid
 from django.db import transaction
 from rest_framework import serializers
-from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from .models import RegistroAsistencia, SolicitudAusencia, Tarea, Documento
 from apps.hr.models import Empleado
 from apps.users.serializers import UserSerializer
 from apps.users.models import User
@@ -189,12 +189,12 @@ class RegistroAsistenciaSerializer(serializers.ModelSerializer):
         return data
 
 
-class SolicitudPermisoSerializer(serializers.ModelSerializer):
+class SolicitudAusenciaSerializer(serializers.ModelSerializer):
     empleado_data = EmpleadoSerializer(source='empleado', read_only=True)
     aprobado_por_data = UserSerializer(source='aprobado_por', read_only=True)
     
     class Meta:
-        model = SolicitudPermiso
+        model = SolicitudAusencia
         fields = [
             'id', 'empleado', 'empleado_data', 'tipo_solicitud',
             'fecha_solicitud', 'fecha_inicio', 'fecha_fin',

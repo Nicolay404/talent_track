@@ -79,7 +79,7 @@ class RegistroAsistencia(models.Model):
         return f"{self.empleado} - {self.fecha}"
 
 
-class SolicitudPermiso(models.Model):
+class SolicitudAusencia(models.Model):
     """Modelo de solicitud de permisos o vacaciones (LEGACY)."""
     
     TIPO_CHOICES = [
@@ -201,6 +201,7 @@ class Tarea(models.Model):
         default=ESTADO_PENDIENTE, 
         db_column='estado'
     )
+    progreso = models.IntegerField(default=0, db_column='progreso')
     fecha_vencimiento = models.DateField(null=True, blank=True, db_column='fecha_vencimiento')
     creado_el = models.DateTimeField(default=timezone.now, editable=False, db_column='creado_el')
     actualizado_el = models.DateTimeField(auto_now=True, db_column='actualizado_el')
@@ -309,16 +310,16 @@ ya no forman parte del dominio actual y se han desactivado.
 # NOTA: Empleado, Contrato, TipoAusencia están en hr.models, NO importar desde aquí
 from .models_extended import (
     CalendarioLaboral, FeriadoInstitucional, 
-    DefinicionKPI, KPIEmpleado, PlantillaContrato,
+    IndicadorDesempeno, KPIEmpleado, PlantillaContrato,
     ValidacionFichaje, IntegracionAPI, DocumentoInstitucional,
     VersionDocumento, PoliticaDepartamento, AceptacionDocumento,
     CumplimientoDocumental, SincronizacionLog, ErrorIntegracion
 )
 
 __all__ = [
-    'Empleado', 'RegistroAsistencia', 'SolicitudPermiso', 'Tarea', 'Documento',
+    'Empleado', 'RegistroAsistencia', 'SolicitudAusencia', 'Tarea', 'Documento',
     'CalendarioLaboral', 'FeriadoInstitucional', 
-    'DefinicionKPI', 'KPIEmpleado', 'PlantillaContrato',
+    'IndicadorDesempeno', 'KPIEmpleado', 'PlantillaContrato',
     'ValidacionFichaje', 'IntegracionAPI', 'DocumentoInstitucional',
     'VersionDocumento', 'PoliticaDepartamento', 'AceptacionDocumento',
     'CumplimientoDocumental', 'SincronizacionLog', 'ErrorIntegracion'

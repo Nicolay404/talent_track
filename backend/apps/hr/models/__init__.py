@@ -4,7 +4,7 @@ from .desempeno import Evaluacion, EstadoEvaluacion
 from .contrato import Contrato, TipoContrato, PlantillaContrato
 from .catalogo_contrato import CatalogoTipoContrato
 from .puesto import Puesto
-from .kpi import DefinicionKPI, FrecuenciaKPI
+from .kpi import IndicadorDesempeno, FrecuenciaKPI
 from .documento import DocumentoEmpleado, TipoDocumento
 from .ausencia import (
 	TipoAusencia,
@@ -24,8 +24,7 @@ from .asistencia import (
 	DispositivoEmpleado,
 )
 from .kpi import (
-	KPI,
-	ResultadoKPI,
+	ResultadoIndicador,
 	UnidadKPI,
 	ClasificacionKPI,
 	PlantillaKPI,

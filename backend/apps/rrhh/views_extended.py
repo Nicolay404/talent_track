@@ -21,7 +21,7 @@ from .models_extended import (
     TipoAusencia,
     CalendarioLaboral,
     FeriadoInstitucional,
-    DefinicionKPI,
+    IndicadorDesempeno,
     KPIEmpleado,
     PlantillaContrato,
     Contrato,
@@ -36,7 +36,7 @@ from .serializers_extended import (
     TipoAusenciaSerializer,
     CalendarioLaboralSerializer,
     FeriadoInstitucionalSerializer,
-    DefinicionKPISerializer,
+    IndicadorDesempenoSerializer,
     KPIEmpleadoSerializer,
     PlantillaContratoSerializer,
     ContratoSerializer,
@@ -172,10 +172,10 @@ class FeriadoInstitucionalViewSet(viewsets.ModelViewSet):
         ])
 
 
-class DefinicionKPIViewSet(viewsets.ModelViewSet):
+class IndicadorDesempenoViewSet(viewsets.ModelViewSet):
     """ViewSet para definición de KPIs globales."""
-    queryset = DefinicionKPI.objects.all()
-    serializer_class = DefinicionKPISerializer
+    queryset = IndicadorDesempeno.objects.all()
+    serializer_class = IndicadorDesempenoSerializer
     permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
@@ -201,7 +201,7 @@ class DefinicionKPIViewSet(viewsets.ModelViewSet):
             cat = kpi.categoria or 'General'
             if cat not in categorias:
                 categorias[cat] = []
-            categorias[cat].append(DefinicionKPISerializer(kpi).data)
+            categorias[cat].append(IndicadorDesempenoSerializer(kpi).data)
         
         return Response(categorias)
     
@@ -209,8 +209,8 @@ class DefinicionKPIViewSet(viewsets.ModelViewSet):
     def tipos(self, request):
         """Obtener tipos y frecuencias de KPIs."""
         return Response({
-            'tipos': [{'codigo': t[0], 'nombre': t[1]} for t in DefinicionKPI.TIPO_CHOICES],
-            'frecuencias': [{'codigo': f[0], 'nombre': f[1]} for f in DefinicionKPI.FRECUENCIA_CHOICES],
+            'tipos': [{'codigo': t[0], 'nombre': t[1]} for t in IndicadorDesempeno.TIPO_CHOICES],
+            'frecuencias': [{'codigo': f[0], 'nombre': f[1]} for f in IndicadorDesempeno.FRECUENCIA_CHOICES],
         })
 
 

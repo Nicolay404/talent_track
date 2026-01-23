@@ -3,14 +3,14 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 import logging
 import traceback
-from ..models.kpi import DefinicionKPI, ResultadoKPI
-from ..serializers.kpi import DefinicionKPISerializer, ResultadoKPISerializer
+from ..models.kpi import IndicadorDesempeno, ResultadoIndicador
+from ..serializers.kpi import IndicadorDesempenoSerializer, ResultadoIndicadorSerializer
 
 logger = logging.getLogger(__name__)
 
-class DefinicionKPIViewSet(viewsets.ModelViewSet):
-    queryset = DefinicionKPI.objects.all()
-    serializer_class = DefinicionKPISerializer
+class IndicadorDesempenoViewSet(viewsets.ModelViewSet):
+    queryset = IndicadorDesempeno.objects.all()
+    serializer_class = IndicadorDesempenoSerializer
 
     def get_queryset(self):
         user = self.request.user
@@ -39,13 +39,13 @@ class DefinicionKPIViewSet(viewsets.ModelViewSet):
                 )
 
             # 1. Creación directa (Bypass validation)
-            kpi = DefinicionKPI.objects.create(
+            kpi = IndicadorDesempeno.objects.create(
                 empresa_id=empresa_id,
                 nombre=data.get('nombre'),
                 descripcion=data.get('descripcion', ''),
-                unidad_medida=data.get('unidad_medida', '%'),
+                unidad_medida=data.get('unidad_medida', 'NUMERO'),
                 frecuencia=data.get('frecuencia', 'MENSUAL'),
-                meta_por_defecto=data.get('meta_por_defecto', 0.0)
+                meta_optima=data.get('meta_optima', 0.0)
             )
 
             print(f" [ÉXITO] KPI '{kpi.nombre}' creado para empresa {empresa_id}")
@@ -56,7 +56,7 @@ class DefinicionKPIViewSet(viewsets.ModelViewSet):
         except Exception as e:
             error_msg = str(e)
             print(f" [ERROR CRÍTICO] {error_msg}")
-            logger.error(f"Error en DefinicionKPIViewSet.create: {error_msg}")
+            logger.error(f"Error en IndicadorDesempenoViewSet.create: {error_msg}")
             logger.error(traceback.format_exc())
             return Response(
                 {"error": "No se pudo crear la definición del KPI", "detalle": error_msg},
@@ -64,14 +64,14 @@ class DefinicionKPIViewSet(viewsets.ModelViewSet):
             )
 
 
-class ResultadoKPIViewSet(viewsets.ModelViewSet):
-    queryset = ResultadoKPI.objects.all()
-    serializer_class = ResultadoKPISerializer
+class ResultadoIndicadorViewSet(viewsets.ModelViewSet):
+    queryset = ResultadoIndicador.objects.all()
+    serializer_class = ResultadoIndicadorSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        qs = ResultadoKPI.objects.select_related("definicion", "empleado")
+        qs = ResultadoIndicador.objects.select_related("indicador", "empleado")
 
         # Filtro opcional por periodo (ej: 2026-01)
         periodo = self.request.query_params.get("periodo")
@@ -101,6 +101,6 @@ class ResultadoKPIViewSet(viewsets.ModelViewSet):
         if not empleado:
             return Response([])
             
-        qs = ResultadoKPI.objects.filter(empleado=empleado).select_related("definicion")
+        qs = ResultadoIndicador.objects.filter(empleado=empleado).select_related("indicador")
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)

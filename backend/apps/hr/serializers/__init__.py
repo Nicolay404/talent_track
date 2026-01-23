@@ -12,6 +12,6 @@ from .asistencia_movil import (
 )
 
 # Nuevos serializers de KPIs
-from .kpi import DefinicionKPISerializer, ResultadoKPISerializer
+from .kpi import IndicadorDesempenoSerializer, ResultadoIndicadorSerializer
 from .onboarding import OnboardingProcesoSerializer
 from .desempeno import EvaluacionSerializer

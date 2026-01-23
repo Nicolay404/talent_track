@@ -6,7 +6,7 @@ from .models_extended import (
     TipoAusencia,
     CalendarioLaboral,
     FeriadoInstitucional,
-    DefinicionKPI,
+    IndicadorDesempeno,
     KPIEmpleado,
     PlantillaContrato,
     Contrato,
@@ -60,11 +60,11 @@ class CalendarioLaboralSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'creado_el']
 
 
-class DefinicionKPISerializer(serializers.ModelSerializer):
+class IndicadorDesempenoSerializer(serializers.ModelSerializer):
     """Serializer para definición de KPIs."""
     
     class Meta:
-        model = DefinicionKPI
+        model = IndicadorDesempeno
         fields = [
             'id', 'empresa', 'codigo', 'nombre', 'descripcion', 'tipo',
             'unidad', 'formula', 'variables', 'meta_default', 'peso_default',

@@ -96,9 +96,9 @@ class TipoSucursal(models.TextChoices):
 
 
 class Sucursal(models.Model):
-    """Unidad organizativa física o lógica (Sucursal / Departamento / Área)."""
+    """Unidad organizativa (Refactorizado a UUID para consistencia global)."""
 
-    id = models.BigAutoField(primary_key=True)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # Empresa a la que pertenece esta unidad (Multitenancy)
     empresa_id = models.UUIDField()
     # Nombre de la unidad (ej: 'Oficina Central', 'RRHH')

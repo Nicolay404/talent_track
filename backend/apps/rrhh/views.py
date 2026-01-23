@@ -14,7 +14,7 @@ from django.db.models import Q, Count, F
 from django.db.models.functions import TruncDate, ExtractMonth, ExtractDay
 from datetime import datetime, date, timedelta
 
-from .models import RegistroAsistencia, SolicitudPermiso, Tarea, Documento
+from .models import RegistroAsistencia, SolicitudAusencia, Tarea, Documento
 from django.db import connection, transaction
 from django.core.exceptions import ValidationError
 from apps.hr.models import Empleado, Puesto
@@ -25,7 +25,7 @@ from apps.core.models_extended import AlertaCritica
 from apps.users.permissions import IsEmpresaOperativa
 from .serializers import (
     EmpleadoSerializer, RegistroAsistenciaSerializer, 
-    SolicitudPermisoSerializer, TareaSerializer, DocumentoSerializer
+    SolicitudAusenciaSerializer, TareaSerializer, DocumentoSerializer
 )
 
 # [CLEAN CODE - Semana 11] Logger profesional
@@ -39,16 +39,30 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
     permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
+        """Aislamiento de datos: Filtrar por empresa o permitir acceso global a superadmin."""
         user = self.request.user
         queryset = super().get_queryset()
         
-        if user.roles.filter(nombre='superadmin').exists():
-            return queryset.none()
+        # Superadministrador ve todos los registros de todos los tenants
+        if user.is_superuser or user.roles.filter(nombre='superadmin').exists():
+            return queryset
         
+        # Usuarios regulares (Admin RRHH, Manager, Empleado) filtrados por su empresa
         if user.empresa_id:
             return queryset.filter(empresa_id=user.empresa_id)
         
+        # Si no hay empresa y no es superadmin, denegación implícita de acceso
         return queryset.none()
+
+    def perform_create(self, serializer):
+        """Inyectar la empresa del usuario automáticamente."""
+        user = self.request.user
+        if not user.empresa_id and not user.is_superuser:
+            raise ValidationError("El usuario no pertenece a ninguna empresa válida.")
+        
+        # Guardamos inyectando el ID de empresa del usuario autenticado
+        # (Si es superadmin y no tiene empresa, fallará si el modelo requiere empresa_id)
+        serializer.save(empresa_id=user.empresa_id)
 
     def create(self, request, *args, **kwargs):
         """
@@ -414,45 +428,39 @@ class RegistroAsistenciaViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
 
-class SolicitudPermisoViewSet(viewsets.ModelViewSet):
+class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
     """ViewSet para gestionar solicitudes de permisos."""
     
-    queryset = SolicitudPermiso.objects.all()
-    serializer_class = SolicitudPermisoSerializer
+    queryset = SolicitudAusencia.objects.all()
+    serializer_class = SolicitudAusenciaSerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Filtrar solicitudes por usuario y empresa."""
+        """Aislamiento de datos: Filtrar por empresa o permitir acceso global a superadmin."""
         user = self.request.user
         queryset = super().get_queryset()
         
-        # Superadmin no filtra por empresa si no tiene empresa_id
-        is_superadmin = user.roles.filter(nombre='superadmin').exists()
+        is_superadmin = user.is_superuser or user.roles.filter(nombre='superadmin').exists()
         
-        # Filtros de query params
-        estado = self.request.query_params.get('estado')
-        tipo = self.request.query_params.get('tipo')
-        
-        # Multitenancy
-        # Si no es superadmin, aplicar multitenancy estricto
+        # Filtro de Multitenancy base
         if not is_superadmin:
-            if getattr(user, 'empresa_id', None):
+            if user.empresa_id:
                 queryset = queryset.filter(empleado__empresa_id=user.empresa_id)
             else:
                 return queryset.none()
 
-        # Filtro por roles
-        # Admin RRHH y managers ven todas las de su empresa
-        if user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
-            pass
-        # Empleados solo ven los suyos
-        elif hasattr(user, 'empleado'):
-            queryset = queryset.filter(empleado=user.empleado)
-        # Búsqueda por email si no tiene atributo 'empleado' (vínculo dinámico)
-        else:
-            queryset = queryset.filter(empleado__email=user.email)
+        # Filtros adicionales de query params
+        estado = self.request.query_params.get('estado')
+        tipo = self.request.query_params.get('tipo')
         
-        # Aplicar filtros adicionales
+        # Filtro de Visibilidad por Rol (Solo si no es superadmin)
+        if not is_superadmin:
+            if not user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+                # Colaboradores solo ven sus propias solicitudes
+                # Buscamos por email para mayor robustez
+                queryset = queryset.filter(empleado__email=user.email)
+        
+        # Aplicar filtros adicionales si existen
         if estado:
             queryset = queryset.filter(estado=estado)
         
@@ -463,11 +471,14 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='me')
     def me(self, request):
-        """Devuelve las solicitudes del empleado logueado."""
+        """Devuelve las solicitudes del empleado logueado (Aislado por empresa)."""
         try:
             user = request.user
+            if not user.empresa_id:
+                return Response([], status=status.HTTP_200_OK)
+
             from apps.hr.models.empleado import Empleado
-            # Búsqueda robusta del perfil del empleado vinculado
+            # Búsqueda estrictamente dentro de la empresa del usuario
             empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
             
             if not empleado:
@@ -477,12 +488,24 @@ class SolicitudPermisoViewSet(viewsets.ModelViewSet):
             serializer = self.get_serializer(queryset, many=True)
             return Response(serializer.data)
         except Exception as e:
-            logger.error(f"Error en SolicitudPermisoViewSet.me: {str(e)}")
+            logger.error(f"Error en SolicitudAusenciaViewSet.me: {str(e)}")
             return Response([], status=status.HTTP_200_OK)
     
     def perform_create(self, serializer):
-        # 1. Obtenemos el usuario que está haciendo la petición
+        """Inyectar automáticamente el empleado del usuario actual y validar tenant."""
         user = self.request.user
+        if not user.empresa_id and not user.is_superuser:
+            raise ValidationError("Acceso denegado: El usuario no tiene perfil de empresa.")
+
+        # Identificar al empleado vinculado al usuario
+        from apps.hr.models.empleado import Empleado
+        empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+        
+        if not empleado and not user.is_superuser:
+            raise ValidationError("No se encontró un perfil de empleado para tu usuario en esta empresa.")
+
+        # Guardamos la solicitud vinculada al empleado detectado
+        serializer.save(empleado=empleado)
 
         # 2. Intentamos buscar su perfil de empleado asociado
         # (Ajusta 'empleado' si en tu modelo User el related_name es 'empleado_profile')
@@ -570,36 +593,33 @@ class TareaViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Filtrar tareas por usuario y empresa."""
+        """Aislamiento de datos: Filtrar por empresa o permitir acceso global a superadmin."""
         user = self.request.user
         queryset = super().get_queryset()
         
-        # Superadmin no filtra por empresa si no tiene empresa_id
-        is_superadmin = user.roles.filter(nombre='superadmin').exists()
+        is_superadmin = user.roles.filter(nombre='superadmin').exists() or user.is_superuser
         
-        # Si no es superadmin, aplicar multitenancy estricto
+        # Filtro de Multitenancy base
         if not is_superadmin:
-            if getattr(user, 'empresa_id', None):
+            if user.empresa_id:
                 queryset = queryset.filter(empresa_id=user.empresa_id)
             else:
                 return queryset.none()
 
-        # Filtros de query params
+        # Filtros adicionales de query params
         estado = self.request.query_params.get('estado')
         prioridad = self.request.query_params.get('prioridad')
         asignado_a = self.request.query_params.get('asignadoA')
         
-        # Filtro por roles
-        # Admin RRHH y managers ven todas las de su empresa
-        if user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
-            pass # Ya filtradas por empresa_id arriba
-        # Empleados solo ven asignadas a ellos o creadas por ellos
-        else:
-            queryset = queryset.filter(
-                Q(asignado_a=user) | Q(creado_por=user)
-            )
+        # Filtro de Visibilidad por Rol (Solo si no es superadmin)
+        if not is_superadmin:
+            if not user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
+                # Colaboradores solo ven lo asignado a ellos o creado por ellos
+                queryset = queryset.filter(
+                    Q(asignado_a=user) | Q(creado_por=user)
+                )
         
-        # Aplicar filtros adicionales
+        # Aplicar filtros adicionales si existen
         if estado:
             estado_map = {
                 'Pending': Tarea.ESTADO_PENDIENTE,
@@ -625,19 +645,15 @@ class TareaViewSet(viewsets.ModelViewSet):
         return queryset.select_related('asignado_a', 'creado_por')
     
     def perform_create(self, serializer):
-        """Asociar tarea al usuario creador y su empresa."""
+        """Inyectar automáticamente la empresa y el creador."""
         user = self.request.user
-        empresa_id = getattr(user, 'empresa_id', None)
+        empresa_id = user.empresa_id
 
-        if not empresa_id:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT id FROM empresa LIMIT 1")
-                row = cursor.fetchone()
-                empresa_id = row[0] if row else None
+        if not empresa_id and not user.is_superuser:
+            raise ValidationError('No se ha detectado una empresa válida vinculada a tu usuario.')
 
-        if not empresa_id:
-            raise serializers.ValidationError('No existe una empresa válida para crear la tarea')
-
+        # Si el superadmin crea una tarea sin empresa_id, fallará por integridad de BD.
+        # Aquí forzamos que siempre se guarde la empresa del usuario actual.
         serializer.save(creado_por=user, empresa_id=empresa_id)
     
     @action(detail=True, methods=['post'])
@@ -723,7 +739,7 @@ class AnalyticsViewSet(viewsets.ViewSet):
                 asistencia_promedio = (asistencias_mes / (total_empleados * dias_pasados)) * 100
 
             # 3. Solicitudes Pendientes
-            solicitudes_pendientes = SolicitudPermiso.objects.filter(
+            solicitudes_pendientes = SolicitudAusencia.objects.filter(
                 empleado__empresa_id=empresa_id,
                 estado='pendiente'
             ).count()
@@ -787,7 +803,7 @@ class AnalyticsViewSet(viewsets.ViewSet):
             if not empresa_id:
                 return Response([], status=200)
 
-            datos = SolicitudPermiso.objects.filter(
+            datos = SolicitudAusencia.objects.filter(
                 empleado__empresa_id=empresa_id
             ).values('tipo_solicitud').annotate(
                 total=Count('id'),
@@ -796,7 +812,7 @@ class AnalyticsViewSet(viewsets.ViewSet):
             )
 
             resumen = []
-            tipo_choices_dict = dict(SolicitudPermiso.TIPO_CHOICES)
+            tipo_choices_dict = dict(SolicitudAusencia.TIPO_CHOICES)
             for item in datos:
                 nombre_tipo = tipo_choices_dict.get(item['tipo_solicitud'], item['tipo_solicitud']).capitalize()
                 resumen.append({
@@ -849,48 +865,51 @@ class DocumentoViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Filtrar documentos por usuario y empresa."""
+        """Aislamiento de datos: Filtrar por empresa o permitir acceso global a superadmin."""
         user = self.request.user
         queryset = super().get_queryset()
         
-        # Superadmin no filtra por empresa si no tiene empresa_id
-        is_superadmin = user.roles.filter(nombre='superadmin').exists()
+        is_superadmin = user.is_superuser or user.roles.filter(nombre='superadmin').exists()
         
-        # Filtros de query params
-        tipo = self.request.query_params.get('tipo')
-        empleado_id = self.request.query_params.get('empleadoId')
-        
-        # Multitenancy
-        # Si no es superadmin, aplicar multitenancy estricto
+        # Filtro de Multitenancy base
         if not is_superadmin:
-            if getattr(user, 'empresa_id', None):
+            if user.empresa_id:
                 queryset = queryset.filter(empresa_id=user.empresa_id)
             else:
                 return queryset.none()
 
-        # Filtro por roles
-        # Admin RRHH, managers y AUDITORES ven todas las de su empresa
-        if user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'auditor']).exists():
-            pass
-        # Empleados solo ven los suyos
-        elif hasattr(user, 'empleado'):
-            queryset = queryset.filter(empleado=user.empleado)
-        # Búsqueda por email si no tiene atributo 'empleado'
-        else:
-            queryset = queryset.filter(empleado__email=user.email)
+        # Filtros adicionales de query params
+        tipo = self.request.query_params.get('tipo')
+        empleado_id = self.request.query_params.get('empleadoId')
         
-        # Aplicar filtros adicionales
+        # Filtro de Visibilidad por Rol (Solo si no es superadmin)
+        if not is_superadmin:
+            if not user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'auditor']).exists():
+                # Colaboradores solo ven sus propios documentos
+                queryset = queryset.filter(empleado__email=user.email)
+        
+        # Aplicar filtros adicionales si existen
         if tipo:
             queryset = queryset.filter(tipo=tipo)
         
         if empleado_id:
+            # Si filtramos por un empleado específico y no somos Admin, 
+            # el filtro de arriba ya restringió a que sea el propio usuario.
             queryset = queryset.filter(empleado_id=empleado_id)
         
         return queryset.select_related('empleado', 'empresa', 'subido_por')
 
+    def perform_create(self, serializer):
+        """Inyectar automáticamente la empresa y el autor del documento."""
+        user = self.request.user
+        if not user.empresa_id and not user.is_superuser:
+            raise ValidationError("Acceso denegado: Usuario sin configuración de empresa.")
+        
+        serializer.save(empresa_id=user.empresa_id, subido_por=user)
+
     @action(detail=False, methods=['get'], url_path='me')
     def me(self, request):
-        """Devuelve los documentos del empleado logueado."""
+        """Devuelve los documentos del empleado logueado (Protegido por empresa)."""
         try:
             user = request.user
             from apps.hr.models.empleado import Empleado

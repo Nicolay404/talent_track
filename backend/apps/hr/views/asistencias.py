@@ -19,13 +19,20 @@ class AsistenciasViewSet(viewsets.ViewSet):
     parser_classes = (MultiPartParser, FormParser)
 
     def _get_empleado(self, request, employee_id=None):
+        """Obtiene el empleado validando PERTENENCIA a la empresa del usuario logueado."""
+        user = request.user
+        empresa_id = getattr(user, 'empresa_id', None)
+        
+        if not empresa_id:
+            return None
+
         try:
-            # Si viene employee_id y es válido (distinto de 0), lo usamos
+            # Filtro forzoso por empresa_id para evitar escalada de privilegios (IDOR)
             if employee_id and str(employee_id) != "0":
-                return Empleado.objects.get(id=employee_id)
+                return Empleado.objects.get(id=employee_id, empresa_id=empresa_id)
             
-            # Fallback: buscamos por el email del usuario logueado
-            return Empleado.objects.get(email=request.user.email)
+            # Fallback: buscamos por el email del usuario logueado en su empresa
+            return Empleado.objects.get(email=user.email, empresa_id=empresa_id)
         except (Empleado.DoesNotExist, ValueError):
             return None
 

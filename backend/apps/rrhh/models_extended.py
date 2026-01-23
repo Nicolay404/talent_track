@@ -122,7 +122,7 @@ class FeriadoInstitucional(models.Model):
         return f"{self.nombre} ({self.fecha})"
 
 
-class DefinicionKPI(models.Model):
+class IndicadorDesempeno(models.Model):
     """Definición de KPIs globales y fórmulas base."""
     
     TIPO_CHOICES = [
@@ -195,7 +195,7 @@ class KPIEmpleado(models.Model):
         db_column='empleado_id'
     )
     definicion_kpi = models.ForeignKey(
-        DefinicionKPI,
+        IndicadorDesempeno,
         on_delete=models.CASCADE,
         related_name='asignaciones',
         db_column='definicion_kpi_id'

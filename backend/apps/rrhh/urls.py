@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     EmpleadoViewSet, 
     RegistroAsistenciaViewSet, 
-    SolicitudPermisoViewSet, 
+    SolicitudAusenciaViewSet, 
     TareaViewSet, 
     DocumentoViewSet,
     AnalyticsViewSet
@@ -16,7 +16,7 @@ from .views_extended import (
     TipoAusenciaViewSet,
     CalendarioLaboralViewSet,
     FeriadoInstitucionalViewSet,
-    DefinicionKPIViewSet,
+    IndicadorDesempenoViewSet,
     KPIEmpleadoViewSet,
     PlantillaContratoViewSet,
     ContratoViewSet,
@@ -33,7 +33,7 @@ router = DefaultRouter()
 # --- Módulos Principales ---
 router.register('empleados', EmpleadoViewSet, basename='empleado')
 router.register('asistencia', RegistroAsistenciaViewSet, basename='asistencia')
-router.register('solicitudes', SolicitudPermisoViewSet, basename='solicitud')
+router.register('solicitudes', SolicitudAusenciaViewSet, basename='solicitud')
 router.register('tareas', TareaViewSet, basename='tarea')
 
 # --- Analítica y Reportes (Aquí estaba el conflicto) ---
@@ -51,7 +51,7 @@ router.register('politicas-departamento', PoliticaDepartamentoViewSet, basename=
 router.register('aceptaciones-documento', AceptacionDocumentoViewSet, basename='aceptacion-documento')
 
 # --- KPIs y Configuración ---
-router.register('definiciones-kpi', DefinicionKPIViewSet, basename='definicion-kpi')
+router.register('definiciones-kpi', IndicadorDesempenoViewSet, basename='definicion-kpi')
 router.register('kpis-empleado', KPIEmpleadoViewSet, basename='kpi-empleado')
 router.register('config-fichaje', ValidacionFichajeViewSet, basename='config-fichaje')
 

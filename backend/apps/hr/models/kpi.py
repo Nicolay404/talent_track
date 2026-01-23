@@ -1,3 +1,4 @@
+import uuid
 from django.db import models
 
 
@@ -22,82 +23,82 @@ class FrecuenciaKPI(models.TextChoices):
     TRIMESTRAL = "TRIMESTRAL", "Trimestral"
 
 
-# --- MODERN MODELS ---
+# --- UNIFIED MODEL ---
 
-class DefinicionKPI(models.Model):
+class IndicadorDesempeno(models.Model):
+    """Modelo unificado de KPIs (Consolidación de KPI, DefinicionKPI y HR_KPI)."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    
     empresa = models.ForeignKey(
         "companies.Empresa",
         on_delete=models.CASCADE,
-        related_name="definiciones_kpi_hr",
+        related_name="indicadores_desempeno",
     )
+    
+    codigo = models.CharField(max_length=50, null=True, blank=True)
     nombre = models.CharField(max_length=150)
     descripcion = models.TextField(null=True, blank=True)
-    unidad_medida = models.CharField(max_length=50)  # %, número, moneda
+    
+    unidad_medida = models.CharField(
+        max_length=20, 
+        choices=UnidadKPI.choices, 
+        default=UnidadKPI.NUMERO
+    )
+    
     frecuencia = models.CharField(
         max_length=20,
         choices=FrecuenciaKPI.choices,
         default=FrecuenciaKPI.MENSUAL
     )
-    meta_por_defecto = models.FloatField()
+    
+    meta_optima = models.FloatField(db_column="meta")
+    formula = models.TextField(null=True, blank=True)
+    origen_datos = models.CharField(max_length=100, null=True, blank=True)
+    
+    activo = models.BooleanField(default=True)
+    creado_el = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = "hr_kpi_definicion"
+        db_table = "hr_indicador_desempeno"
+        indexes = [
+            models.Index(fields=["empresa", "nombre"], name="idx_ind_emp_nombre"),
+        ]
 
     def __str__(self):
-        return self.nombre
+        return f"{self.nombre} - {self.empresa.nombre if self.empresa else 'Global'}"
 
 
-class ResultadoKPI(models.Model):
-    definicion = models.ForeignKey(
-        "DefinicionKPI",
+class ResultadoIndicador(models.Model):
+    """Resultados históricos del indicador por empleado."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    indicador = models.ForeignKey(
+        "IndicadorDesempeno",
         on_delete=models.CASCADE,
         related_name="resultados"
     )
     empleado = models.ForeignKey(
         "hr.Empleado",
         on_delete=models.CASCADE,
-        related_name="resultados_kpis"
+        related_name="desempeno_indicadores"
     )
     periodo = models.CharField(max_length=7)  # ej: '2026-01'
     valor_actual = models.DecimalField(max_digits=10, decimal_places=2)
+    comentarios = models.TextField(null=True, blank=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = "hr_kpi_resultado"
-        unique_together = ("definicion", "empleado", "periodo")
+        db_table = "hr_indicador_resultado"
+        unique_together = ("indicador", "empleado", "periodo")
 
     def __str__(self):
-        return f"{self.definicion.nombre} - {self.empleado} - {self.periodo}"
+        return f"{self.indicador.nombre} - {self.empleado} - {self.periodo}"
 
 
-# --- LEGACY MODELS ---
-
-class KPI(models.Model):
-    """Indicador de desempeño (Legacy)."""
-
-    id = models.BigAutoField(primary_key=True)
-    empresa_id = models.BigIntegerField()
-    codigo = models.CharField(max_length=50, unique=True)
-    nombre = models.CharField(max_length=150)
-    descripcion = models.TextField(null=True, blank=True)
-    unidad = models.CharField(max_length=20, choices=UnidadKPI.choices)
-    origen_datos = models.CharField(max_length=50, null=True, blank=True)
-    meta = models.FloatField()
-    formula = models.TextField()
-
-    class Meta:
-        db_table = "kpi"
-        indexes = [
-            models.Index(fields=["empresa_id", "nombre"], name="idx_kpi_emp_nombre"),
-        ]
-
-    def __str__(self) -> str:  # pragma: no cover
-        return self.nombre
-
+# --- LEGACY MODELS (DEPRECATED) ---
+# Se eliminan modelos KPI, DefinicionKPI, ResultadoKPI para unificación progresiva
 
 class PlantillaKPI(models.Model):
-    """Plantilla de KPIs aplicable a puesto, unidad o empleado (Legacy)."""
-
+    """Plantilla predefinida de indicadores (Legacy)."""
     id = models.BigAutoField(primary_key=True)
     empresa_id = models.BigIntegerField()
     nombre = models.CharField(max_length=150)

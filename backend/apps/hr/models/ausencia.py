@@ -1,3 +1,4 @@
+import uuid
 from django.db import models
 
 
@@ -9,19 +10,11 @@ class EstadoSolicitud(models.TextChoices):
 
 
 class TipoAusencia(models.Model):
-    """Catálogo de ausencias.
+    """Catálogo de ausencias (Refactorizado a UUID)."""
 
-    Dominio:
-    - id: Long, PK
-    - nombre: string
-    - afecta_sueldo: boolean (remunerada)
-    - requiere_soporte: boolean
-    - activo: boolean (para soft-delete lógico)
-    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    id = models.BigAutoField(primary_key=True)
-
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
     nombre = models.CharField(max_length=150)
     afcta_sueldo = models.BooleanField(default=True, db_column="afecta_sueldo")
     requiere_soporte = models.BooleanField(default=False)
@@ -38,29 +31,15 @@ class TipoAusencia(models.Model):
 
 
 class SolicitudAusencia(models.Model):
-    """Petición de ausencia.
+    """Petición de ausencia (Unificación total de permisos y ausencias)."""
 
-    Dominio:
-    - id: Long, PK
-    - fechaInicio: fecha
-    - fechaFin: fecha
-    - estado: EstadoSolicitud, obligatorio
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    Relaciones:
-    - empleado: Empleado (N–1, obligatorio)
-    - tipoAusencia: TipoAusencia (N–1, obligatorio)
-
-    Reglas:
-    - La aprobación se maneja fuera de la entidad.
-    """
-
-    id = models.BigAutoField(primary_key=True)
-
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField()
 
     empleado = models.ForeignKey(
         "hr.Empleado",
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         related_name="solicitudes_ausencia",
     )
     tipo_ausencia = models.ForeignKey(
@@ -73,14 +52,27 @@ class SolicitudAusencia(models.Model):
     fecha_fin = models.DateField()
     dias_habiles = models.IntegerField(default=0)
     motivo = models.TextField(null=True, blank=True)
-    estado = models.CharField(max_length=20, choices=EstadoSolicitud.choices)
+    estado = models.CharField(
+        max_length=20, 
+        choices=EstadoSolicitud.choices, 
+        default=EstadoSolicitud.PENDIENTE
+    )
     adjunto_url = models.CharField(max_length=255, null=True, blank=True)
-    flujo_actual = models.IntegerField(default=0)
+    
+    aprobado_por = models.ForeignKey(
+        "users.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="solicitudes_gestionadas"
+    )
+    fecha_respuesta = models.DateTimeField(null=True, blank=True)
+    creado_el = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "solicitud_ausencia"
         indexes = [
-            models.Index(fields=["empresa_id", "empleado_id"], name="idx_sol_aus_emp_empleado"),
+            models.Index(fields=["empresa_id", "empleado"], name="idx_sol_aus_emp_empleado"),
         ]
 
     # Métodos de dominio simples
@@ -92,6 +84,7 @@ class SolicitudAusencia(models.Model):
 
     def esta_pendiente(self) -> bool:
         return self.estado == EstadoSolicitud.PENDIENTE
+
 
 
 class AccionAprobacion(models.TextChoices):

@@ -1,4 +1,6 @@
+import uuid
 from django.db import models
+from django.conf import settings
 
 
 class EstadoEmpleado(models.TextChoices):
@@ -8,31 +10,20 @@ class EstadoEmpleado(models.TextChoices):
 
 
 class Empleado(models.Model):
-    """Persona que labora en la empresa.
+    """Persona que labora en la empresa (Refactorizado a UUID)."""
 
-    Dominio:
-    - id: Long, PK
-    - empresaId: Long, obligatorio (se modela como empresa_id BigIntegerField)
-    - codigoEmpleado: string, obligatorio, único
-    - nombres: string, obligatorio
-    - apellidos: string, obligatorio
-    - emailCorporativo: string, opcional, único
-    - estado: EstadoEmpleado, obligatorio
-    - fechaIngreso: fecha, obligatorio
-    - fechaSalida: fecha, opcional
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    Relaciones:
-    - sucursal: Sucursal (N–1, obligatorio)
-    - puesto: Puesto (N–1, obligatorio)
-    - manager: Empleado (N–1, opcional)
-    - contratos: Contrato (1–N)
-    - solicitudesAusencia: SolicitudAusencia (1–N)
-    - eventosAsistencia: EventoAsistencia (1–N)
-    """
+    # Conexión vital con el usuario de sistema
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True,
+        related_name='empleado_perfil'
+    )
 
-    id = models.BigAutoField(primary_key=True)
-
-    # Multitenancy por empresaId (no ORM FK)
+    # Multitenancy por empresaId
     empresa_id = models.UUIDField()
 
     codigo_empleado = models.CharField(max_length=50, unique=True)

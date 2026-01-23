@@ -7,11 +7,11 @@ from .views import (
     TipoAusenciaViewSet,
     CatalogoTipoContratoViewSet,
     AsistenciasViewSet,
-    ResultadoKPIViewSet,
+    ResultadoIndicadorViewSet,
     OnboardingViewSet,
     EvaluacionViewSet,
 )
-from .views.kpi import DefinicionKPIViewSet
+from .views.kpi import IndicadorDesempenoViewSet
 from .views.contrato import PlantillaContratoViewSet
 from .views.documento import DocumentoEmpleadoViewSet
 from .views.dashboard import rrhh_dashboard_stats, employee_dashboard_stats
@@ -27,11 +27,11 @@ router.register(r"tipos-ausencia", TipoAusenciaViewSet, basename="tipo-ausencia"
 router.register(r"tipos-contrato", CatalogoTipoContratoViewSet, basename="tipo-contrato")
 router.register(r"asistencias", AsistenciasViewSet, basename="asistencias")
 router.register(r"asistencia-empleado", AsistenciaMovilViewSet, basename="asistencia-movil-empleado")
-router.register(r"resultados-kpi", ResultadoKPIViewSet, basename="resultados-kpi")
-router.register(r"kpis", ResultadoKPIViewSet, basename="kpis-hr")
+router.register(r"resultados-kpi", ResultadoIndicadorViewSet, basename="resultados-kpi")
+router.register(r"kpis", ResultadoIndicadorViewSet, basename="kpis-hr")
 router.register(r"onboarding", OnboardingViewSet, basename="onboarding")
 router.register(r"evaluaciones", EvaluacionViewSet, basename="evaluaciones")
-router.register(r"definiciones-kpi", DefinicionKPIViewSet, basename="definiciones-kpi")
+router.register(r"definiciones-kpi", IndicadorDesempenoViewSet, basename="definiciones-kpi")
 router.register(r"plantillas-contrato", PlantillaContratoViewSet, basename="plantillas-contrato")
 router.register(r"documentos-empleado", DocumentoEmpleadoViewSet, basename="documentos-empleado")
 router.register(r"documentos", DocumentoEmpleadoViewSet, basename="documentos-hr")

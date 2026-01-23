@@ -16,8 +16,22 @@ const tasksService = {
     return response.data;
   },
 
-  updateTaskStatus: async (id: number, data: { progress?: number; status?: string }): Promise<Task> => {
-    const response = await apiClient.patch<Task>(`/api/hr/tareas/${id}/`, data);
+  actualizarTarea: async (id: number, data: { estado?: string; progreso?: number }): Promise<Task> => {
+    // Mapeo para compatibilidad con la API que espera nombres en inglés
+    const mappedData: any = {};
+    if (data.estado) {
+      const statusMap: Record<string, string> = {
+        'PENDIENTE': 'Pending',
+        'EN_PROGRESO': 'In Progress',
+        'COMPLETADA': 'Completed'
+      };
+      mappedData.status = statusMap[data.estado] || data.estado;
+    }
+    if (data.progreso !== undefined) {
+      mappedData.progress = data.progreso;
+    }
+
+    const response = await apiClient.patch<Task>(`/api/hr/tareas/${id}/`, mappedData);
     return response.data;
   },
 };
