@@ -124,7 +124,8 @@ const EmpleadosPage: React.FC = () => {
       fecha_nacimiento: empleado.fecha_nacimiento || '',
       fecha_contratacion: empleado.fecha_contratacion || '',
       salario: empleado.salario?.toString() || '',
-      departamento_id: empleado.departamento_id?.toString() || '',
+      departamento_id: empleado.departamento_id || (empleado as any).sucursal || '',
+      puesto_id: empleado.puesto?.toString() || '',
       estado: (empleado.estado?.toUpperCase() || 'ACTIVO') as 'ACTIVO' | 'INACTIVO' | 'BAJA',
     });
     establecerModalAbierto(true);
@@ -143,7 +144,8 @@ const EmpleadosPage: React.FC = () => {
     try {
       const datosEmpleado: any = {
         ...formulario,
-        departamento_id: parseInt(formulario.departamento_id),
+        departamento_id: formulario.departamento_id || null,
+        puesto: formulario.puesto_id ? parseInt(formulario.puesto_id) : null,
         salario: formulario.salario ? parseFloat(formulario.salario) : null,
       };
 
@@ -155,9 +157,14 @@ const EmpleadosPage: React.FC = () => {
 
       establecerModalAbierto(false);
       cargarEmpleados();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al guardar empleado:', error);
-      alert('Error al guardar el empleado. Por favor, asegúrese de completar todos los campos obligatorios (Nombres, Apellidos, Email, Departamento).');
+      const mensaje = error.response?.data?.detalle || 
+                     error.response?.data?.error || 
+                     (error.response?.data && typeof error.response.data === 'object' ? Object.values(error.response.data).join(', ') : '') ||
+                     'Error desconocido al guardar el empleado.';
+      
+      alert(`Error al guardar el empleado: ${mensaje}\n\nPor favor, asegúrese de completar todos los campos obligatorios.`);
     }
   };
 

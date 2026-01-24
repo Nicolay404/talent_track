@@ -26,15 +26,20 @@ logger = logging.getLogger('apps.users')
 
 class PermisoViewSet(viewsets.ModelViewSet):
     """ViewSet para gestión de permisos."""
-    # El modelo Permiso actual no tiene todavía campos de categoría
-    # ni banderas de activo; ordenamos simplemente por código.
     queryset = Permiso.objects.all().order_by('codigo')
     serializer_class = PermisoSerializer
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [IsSuperAdminOrEmpresaAdmin]
     
     def get_queryset(self):
-        qs = super().get_queryset()
-        return qs
+        """Aislamiento de permisos por empresa."""
+        user = self.request.user
+        if user.is_superuser or user.roles.filter(nombre='superadmin').exists():
+            return Permiso.objects.all().order_by('codigo')
+            
+        from django.db.models import Q
+        return Permiso.objects.filter(
+            Q(empresa_id=user.empresa_id) | Q(empresa_id__isnull=True)
+        ).order_by('codigo')
     
     @action(detail=False, methods=['get'])
     def categorias(self, request):
@@ -58,13 +63,26 @@ class RoleExtendedViewSet(viewsets.ModelViewSet):
         return RoleSerializer
     
     def get_queryset(self):
-        """Retorna todos los roles con el conteo de usuarios asignados."""
+        """Retorna los roles según la empresa del usuario o globales."""
+        user = self.request.user
+        
         try:
-            # Nota: El modelo Role actual no tiene empresa_id,
-            # se listan todos los roles existentes.
-            return Role.objects.annotate(
-                total_usuarios=Count('usuarios')
+            # Superadmin ve todo
+            if user.is_superuser or user.roles.filter(nombre='superadmin').exists():
+                return Role.objects.annotate(
+                    total_usuarios=Count('usuarios')
+                ).order_by('id')
+            
+            # Empresas ven sus propios roles y los roles globales (empresa_id is null)
+            # Para TalentTrack, los roles estándar (admin_rrhh, manager, etc) son globales (null).
+            # Si una empresa crea roles personalizados, tendrán su empresa_id.
+            from django.db.models import Q
+            return Role.objects.filter(
+                Q(empresa_id=user.empresa_id) | Q(empresa_id__isnull=True)
+            ).annotate(
+                total_usuarios=Count('usuarios', filter=Q(usuarios__empresa_id=user.empresa_id))
             ).order_by('id')
+            
         except Exception as e:
             logger.error(f"Error en RoleExtendedViewSet.get_queryset: {str(e)}")
             return Role.objects.none()

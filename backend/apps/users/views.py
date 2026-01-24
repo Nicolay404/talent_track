@@ -305,9 +305,20 @@ class UserViewSet(viewsets.ModelViewSet):
 class RoleViewSet(viewsets.ModelViewSet):
     queryset = Role.objects.all().order_by("id")
     serializer_class = RoleSerializer
-    permission_classes = [IsSuperAdmin]
+    permission_classes = [IsSuperAdminOrEmpresaAdmin]
 
-    @action(detail=False, methods=["get"], permission_classes=[IsSuperAdmin])
+    def get_queryset(self):
+        """Aislamiento de roles por empresa."""
+        user = self.request.user
+        if user.is_superuser or user.roles.filter(nombre='superadmin').exists():
+            return Role.objects.all().order_by("id")
+        
+        from django.db.models import Q
+        return Role.objects.filter(
+            Q(empresa_id=user.empresa_id) | Q(empresa_id__isnull=True)
+        ).order_by("id")
+
+    @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def templates(self, request):
         """Devuelve plantillas de roles estándar con sus permisos base.
 

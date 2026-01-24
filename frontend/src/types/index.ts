@@ -284,8 +284,9 @@ export interface Employee {
   fecha_nacimiento?: string;
   fecha_contratacion: string;
   salario?: number;
-  departamento_id: number;
+  departamento_id?: string;
   puesto?: number;
+  puesto_id?: number;
   puesto_data?: any;
   estado: 'ACTIVO' | 'INACTIVO' | 'BAJA' | 'activo' | 'suspendido' | 'baja';
   documento?: string;
