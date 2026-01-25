@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { Building2, ArrowLeft, Users, Shield, Activity, Sparkles, AlertCircle } from 'lucide-react';
+import { Building2, ArrowLeft, Users, Shield, Activity, Sparkles, AlertCircle, Trash2, AlertTriangle } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
+import { Input } from '../../components/ui/Input';
 import { serviciosAPI } from '../../services/serviciosAPI';
 import { CompanyDetail } from '../../types';
 import { PLAN_LIMITS, PlanKey } from '../../constants/planes';
@@ -18,6 +19,11 @@ const EmpresaDetallePage: React.FC = () => {
   const [tabActiva, setTabActiva] = useState<'resumen' | 'licencia' | 'administradores'>('resumen');
   const [modalPlanAbierto, setModalPlanAbierto] = useState(false);
   const [planSeleccionado, setPlanSeleccionado] = useState<PlanKey>('PRUEBA');
+
+  // Estados para eliminación lógica
+  const [modalEliminar, setModalEliminar] = useState(false);
+  const [confirmacionNombre, setConfirmacionNombre] = useState('');
+  const [eliminando, setEliminando] = useState(false);
 
   useEffect(() => {
     const cargarEmpresa = async () => {
@@ -45,21 +51,22 @@ const EmpresaDetallePage: React.FC = () => {
     cargarEmpresa();
   }, [id]);
 
-  const iniciarSesionComo = async () => {
-    if (!id || !empresa) return;
+  const manejarEliminacion = async () => {
+    if (!empresa || confirmacionNombre !== empresa.razon_social) {
+      toast.error('El nombre de la empresa no coincide.');
+      return;
+    }
+
     try {
-      const data = await serviciosAPI.empresas.impersonar(id);
-      localStorage.setItem('tt_access', data.access);
-      localStorage.setItem('tt_refresh', data.refresh);
-      localStorage.setItem('tt_active_role', data.role);
-      toast.success(`Sesión iniciada como administrador de ${empresa.name || empresa.razon_social}`);
-      // Pequeña pausa para asegurar que el storage se guardó
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 500);
+      setEliminando(true);
+      await serviciosAPI.empresas.eliminarEmpresa(empresa.id);
+      toast.success(`Empresa ${empresa.razon_social} eliminada con éxito.`);
+      setModalEliminar(false);
+      navigate('/superadmin/empresas');
     } catch (e: any) {
-      console.error('Error al impersonar:', e);
-      toast.error(e?.response?.data?.detail || 'No se pudo iniciar sesión como administrador de esta empresa.');
+      toast.error('Error al eliminar la empresa.');
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -255,6 +262,25 @@ const EmpresaDetallePage: React.FC = () => {
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Este indicador compara el número real de empleados activos de la empresa con el límite de usuarios del plan de suscripción actual.
               </p>
+              
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between p-4 bg-red-50 dark:bg-red-900/10 rounded-xl border border-red-100 dark:border-red-900/30">
+                  <div>
+                    <h4 className="text-sm font-bold text-red-800 dark:text-red-200">Zona de Peligro</h4>
+                    <p className="text-xs text-red-600 dark:text-red-300">Esta acción dará de baja el contrato y ocultará la empresa del sistema.</p>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    className="border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition-all flex items-center gap-2"
+                    onClick={() => {
+                      setConfirmacionNombre('');
+                      setModalEliminar(true);
+                    }}
+                  >
+                    <Trash2 size={16} /> Dar de baja contrato
+                  </Button>
+                </div>
+              </div>
             </div>
           </Card>
         )}
@@ -364,9 +390,6 @@ const EmpresaDetallePage: React.FC = () => {
         </div>
         <div className="flex items-center gap-3">
           {renderPlanBadge()}
-          <Button variant="outline" onClick={iniciarSesionComo} className="gap-2">
-            <Shield size={16} /> Iniciar sesión como
-          </Button>
         </div>
       </div>
 
@@ -422,6 +445,59 @@ const EmpresaDetallePage: React.FC = () => {
             </Button>
             <Button onClick={actualizarPlan}>
               Confirmar Cambio
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal de eliminación lógica */}
+      <Modal
+        isOpen={modalEliminar}
+        onClose={() => !eliminando && setModalEliminar(false)}
+        title="Confirmar baja de contrato"
+      >
+        <div className="space-y-4">
+          <div className="p-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-600 rounded">
+            <div className="flex gap-3">
+              <AlertTriangle className="text-red-600 shrink-0" size={24} />
+              <div>
+                <h4 className="text-red-800 dark:text-red-200 font-bold">¡Acción Irreversible!</h4>
+                <p className="text-sm text-red-700 dark:text-red-300 mt-1">
+                  Estás a punto de dar de baja definitivamente a <strong>{empresa?.razon_social}</strong>. 
+                  Se desactivará el acceso a todos los usuarios de esta organización.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Para continuar, escribe la razón social exacta de la empresa:
+            <span className="block mt-1 font-mono text-xs bg-slate-100 dark:bg-slate-800 p-2 rounded">
+              {empresa?.razon_social}
+            </span>
+          </p>
+
+          <Input
+            value={confirmacionNombre}
+            onChange={(e) => setConfirmacionNombre(e.target.value)}
+            placeholder="Razón social de la empresa..."
+            autoFocus
+          />
+
+          <div className="flex justify-end gap-3 mt-6">
+            <Button
+              variant="outline"
+              onClick={() => setModalEliminar(false)}
+              disabled={eliminando}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={manejarEliminacion}
+              disabled={eliminando || confirmacionNombre !== empresa?.razon_social}
+              className="bg-red-600 hover:bg-red-700 text-white border-transparent"
+            >
+              {eliminando ? 'Procesando baja...' : 'Confirmar baja definitiva'}
             </Button>
           </div>
         </div>

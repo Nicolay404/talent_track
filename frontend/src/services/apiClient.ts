@@ -6,7 +6,7 @@
  * - Semana 7: Autenticación JWT con refresh automático
  * - Semana 11: Clean Code (manejo de errores, documentación)
  */
-import axios, { InternalAxiosRequestConfig, AxiosError } from 'axios';
+import axios, { InternalAxiosRequestConfig, AxiosError, AxiosInstance } from 'axios';
 
 // [CLEAN CODE] URL base desde variable de entorno. Forzamos 127.0.0.1 como fallback
 const rawApiUrl = import.meta.env.VITE_API_URL as string | undefined;
@@ -18,7 +18,7 @@ if (typeof window !== 'undefined') {
   console.log('VITE_API_URL =', API_URL);
 }
 
-const apiClient = axios.create({
+const apiClient: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 30000, // [PERFORMANCE] Timeout de 30 segundos
 });

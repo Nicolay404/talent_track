@@ -164,6 +164,7 @@ class ConfiguracionGlobalView(APIView):
             'tamano_max_archivo': int(_get_config_value('tamano_max_archivo', 10)),
             # Integraciones
             'exchangerate_api_key': _get_config_value('exchangerate_api_key', ''),
+            'nager_date_api_key': _get_config_value('nager_date_api_key', ''),
         }
         return Response(data)
 
@@ -207,6 +208,7 @@ class ConfiguracionGlobalView(APIView):
 
         # Integraciones
         exchangerate_api_key = str(data.get('exchangerate_api_key', '')).strip()
+        nager_date_api_key = str(data.get('nager_date_api_key', '')).strip()
 
         # Persistimos usando el modelo ConfiguracionSistema existente
         user = request.user
@@ -324,6 +326,14 @@ class ConfiguracionGlobalView(APIView):
             descripcion='API Key para ExchangeRate-API (v6).',
             user=user,
         )
+        _set_config_value(
+            'nager_date_api_key',
+            nager_date_api_key,
+            tipo='string',
+            categoria='integraciones',
+            descripcion='API Key opcional para Nager.Date.',
+            user=user,
+        )
 
         return Response({
             'nombre_sistema': nombre_sistema,
@@ -339,6 +349,7 @@ class ConfiguracionGlobalView(APIView):
             'retencion_logs': retencion_logs,
             'tamano_max_archivo': tamano_max_archivo,
             'exchangerate_api_key': exchangerate_api_key,
+            'nager_date_api_key': nager_date_api_key,
         })
 
 

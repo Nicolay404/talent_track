@@ -53,6 +53,7 @@ class Empresa(models.Model):
     direccion = models.TextField(blank=True, null=True)
     pais = models.CharField(max_length=100, blank=True, null=True) 
     moneda = models.CharField(max_length=10, default='USD')
+    is_deleted = models.BooleanField(default=False, db_column="is_deleted")
 
     # Estado operativo de la cuenta de empresa
     estado = models.CharField(

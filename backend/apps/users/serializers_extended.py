@@ -34,7 +34,7 @@ class RoleDetailSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = Role
-        fields = ['id', 'nombre', 'descripcion', 'permisos_asignados', 'usuarios_count', 'total_usuarios']
+        fields = ['id', 'nombre', 'descripcion', 'estado', 'permisos_asignados', 'usuarios_count', 'total_usuarios']
         read_only_fields = ['id']
     
     def get_permisos_asignados(self, obj):

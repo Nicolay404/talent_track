@@ -41,10 +41,10 @@ type BannerProps = {
 
 function Banner({ kind, title, description, onClose }: BannerProps) {
   const styles: Record<NotificationKind, string> = {
-    info: "border-blue-200 bg-blue-50 text-blue-900",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
-    error: "border-red-200 bg-red-50 text-red-900",
+    info: "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-200",
+    success: "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-900 dark:text-emerald-200",
+    warning: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200",
+    error: "border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-900 dark:text-red-200",
   };
 
   return (
@@ -54,7 +54,7 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
         {description ? <p className="mt-1 text-sm opacity-90">{description}</p> : null}
       </div>
       {onClose ? (
-        <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50">
+        <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50 dark:hover:bg-white/10">
           Cerrar
         </button>
       ) : null}
@@ -65,17 +65,17 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
 function SectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-      {subtitle ? <p className="mt-1 text-sm text-slate-600">{subtitle}</p> : null}
+      <h1 className="text-xl font-bold text-slate-900 dark:text-white">{title}</h1>
+      {subtitle ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{subtitle}</p> : null}
     </div>
   );
 }
 
 function StatusPill({ status }: { status: DocStatus }) {
   const map: Record<DocStatus, string> = {
-    valid: "bg-emerald-50 text-emerald-700",
-    expired: "bg-amber-50 text-amber-800",
-    missing: "bg-red-50 text-red-700",
+    valid: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    expired: "bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-400",
+    missing: "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400",
   };
   const labels: Record<DocStatus, string> = {
     valid: "Vigente",
@@ -87,9 +87,9 @@ function StatusPill({ status }: { status: DocStatus }) {
 
 function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="rounded-xl border border-dashed p-10 text-center">
-      <p className="text-sm font-semibold text-slate-900">{title}</p>
-      {description ? <p className="mt-1 text-sm text-slate-600">{description}</p> : null}
+    <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-10 text-center bg-white dark:bg-slate-900/50">
+      <p className="text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
+      {description ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p> : null}
     </div>
   );
 }
@@ -152,31 +152,31 @@ export default function DocumentsPage() {
   }
 
   function DocTable({ rows }: { rows: Documento[] }) {
-    if (!rows.length) return <EmptyState title="Sin documentos" description="No hay items en esta categoría." />;
+    if (!rows.length) return <EmptyState title="Sin documentos" description="No hay items en cette categoría." />;
 
     return (
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <table className="min-w-full divide-y divide-slate-200">
-          <thead className="bg-slate-50">
+      <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+          <thead className="bg-slate-50 dark:bg-slate-800/50">
             <tr>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Documento</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Estado</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Subido el</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Documento</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Estado</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Subido el</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
             {rows.map((d) => (
-              <tr key={d.id} className="hover:bg-slate-50">
+              <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                 <td className="px-4 py-3">
-                  <div className="text-sm font-semibold text-slate-900">{d.nombre}</div>
-                  {d.descripcion ? <div className="mt-1 text-xs text-slate-600">{d.descripcion}</div> : null}
+                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">{d.nombre}</div>
+                  {d.descripcion ? <div className="mt-1 text-xs text-slate-600 dark:text-slate-400">{d.descripcion}</div> : null}
                 </td>
                 <td className="px-4 py-3 text-sm">
                   <StatusPill status={d.es_valido ? 'valid' : 'missing'} />
                 </td>
-                <td className="px-4 py-3 text-sm text-slate-700">
-                  {d.fecha_subida ? formatDateTime(d.fecha_subida) : <span className="text-slate-400">—</span>}
+                <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
+                  {d.fecha_subida ? formatDateTime(d.fecha_subida) : <span className="text-slate-400 dark:text-slate-600">—</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <button
@@ -185,7 +185,7 @@ export default function DocumentsPage() {
                     disabled={!d.archivo || downloadingId === d.id}
                     className={
                       "inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold " +
-                      "bg-slate-900 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                      "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
                     }
                   >
                     {downloadingId === d.id ? "Descargando…" : "Descargar documento"}
@@ -200,7 +200,7 @@ export default function DocumentsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6">
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 text-slate-900 dark:text-slate-100 min-h-screen">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <SectionTitle title="Mis documentos" subtitle="Gestiona y descarga tus documentos laborales y personales." />
       </div>
@@ -208,12 +208,12 @@ export default function DocumentsPage() {
       {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
 
       <div>
-        <h2 className="mb-4 text-lg font-bold text-slate-900">Descargar mis documentos laborales</h2>
+        <h2 className="mb-4 text-lg font-bold text-slate-900 dark:text-slate-100">Descargar mis documentos laborales</h2>
         <DocTable rows={groups.labor} />
       </div>
 
       <div>
-        <h2 className="mb-4 text-lg font-bold text-slate-900">Documentos Personales</h2>
+        <h2 className="mb-4 text-lg font-bold text-slate-900 dark:text-slate-100">Documentos Personales</h2>
         <DocTable rows={groups.personal} />
       </div>
     </div>

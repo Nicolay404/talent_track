@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, MoreVertical, Edit2, Trash2, Users, Building2, Mail, Phone, MapPin, UserCog, Shield, Eye } from 'lucide-react';
+import { Plus, Search, MoreVertical, Edit2, Trash2, Users, Building2, Mail, Phone, MapPin, UserCog, Shield, Eye, AlertTriangle } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -19,6 +19,12 @@ const EmpresasPage: React.FC = () => {
   const [modalUsuariosAbierto, establecerModalUsuariosAbierto] = useState(false);
   const [empresaSeleccionada, establecerEmpresaSeleccionada] = useState<Company | null>(null);
   const [modoEdicion, establecerModoEdicion] = useState(false);
+  
+  // Estado para eliminación lógica
+  const [modalEliminar, setModalEliminar] = useState(false);
+  const [confirmacionNombre, setConfirmacionNombre] = useState('');
+  const [empresaParaEliminar, setEmpresaParaEliminar] = useState<Company | null>(null);
+  const [eliminando, setEliminando] = useState(false);
 
   useEffect(() => {
     cargarEmpresas();
@@ -130,19 +136,23 @@ const EmpresasPage: React.FC = () => {
     );
   }
 
-  const iniciarSesionComo = async (empresa: Company) => {
+  const manejarEliminacion = async () => {
+    if (!empresaParaEliminar || confirmacionNombre !== empresaParaEliminar.name) {
+      toast.error('El nombre de la empresa no coincide.');
+      return;
+    }
+
     try {
-      const data = await serviciosAPI.empresas.impersonar(empresa.id);
-      localStorage.setItem('tt_access', data.access);
-      localStorage.setItem('tt_refresh', data.refresh);
-      localStorage.setItem('tt_active_role', data.role);
-      toast.success(`Sesión iniciada como administrador de ${empresa.name}`);
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 500);
+      setEliminando(true);
+      await serviciosAPI.empresas.eliminarEmpresa(empresaParaEliminar.id);
+      toast.success(`Empresa ${empresaParaEliminar.name} eliminada con éxito.`);
+      setModalEliminar(false);
+      setConfirmacionNombre('');
+      cargarEmpresas();
     } catch (e: any) {
-      console.error('Error al impersonar:', e);
-      toast.error(e?.response?.data?.detail || 'No se pudo iniciar sesión como administrador.');
+      toast.error('Error al eliminar la empresa.');
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -221,24 +231,28 @@ const EmpresasPage: React.FC = () => {
                     <Edit2 size={14} /> Editar
                   </button>
                   <button
-                    onClick={() => iniciarSesionComo(empresa)}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
-                  >
-                    <Eye size={14} /> Iniciar sesión como
-                  </button>
-                  <button
                     onClick={() => cambiarEstadoEmpresa(empresa)}
                     className={`w-full flex items-center gap-2 px-4 py-2 text-sm ${empresa.estado === 'ACTIVO' ? 'text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20' : 'text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20'} rounded-b-lg`}
                   >
                     {empresa.estado === 'ACTIVO' ? (
                       <>
-                        <Trash2 size={14} /> Suspender
+                        <Shield size={14} className="rotate-180" /> Suspender
                       </>
                     ) : (
                       <>
                         <Shield size={14} /> Activar
                       </>
                     )}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEmpresaParaEliminar(empresa);
+                      setModalEliminar(true);
+                      setConfirmacionNombre('');
+                    }}
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-b-lg border-t border-slate-100 dark:border-slate-700"
+                  >
+                    <Trash2 size={14} /> Eliminar Empresa
                   </button>
                 </div>
               </div>
@@ -361,6 +375,59 @@ const EmpresasPage: React.FC = () => {
           />
         </Modal>
       )}
+
+      {/* Modal de eliminación lógica */}
+      <Modal
+        isOpen={modalEliminar}
+        onClose={() => !eliminando && setModalEliminar(false)}
+        title="Confirmar eliminación de empresa"
+      >
+        <div className="space-y-4">
+          <div className="p-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-600 rounded">
+            <div className="flex gap-3">
+              <AlertTriangle className="text-red-600 shrink-0" size={24} />
+              <div>
+                <h4 className="text-red-800 dark:text-red-200 font-bold">¡Acción Crítica!</h4>
+                <p className="text-sm text-red-700 dark:text-red-300 mt-1">
+                  Estás a punto de dar de baja la empresa <strong>{empresaParaEliminar?.name}</strong>. 
+                  Esto suspenderá la licencia, desactivará a todos sus usuarios y la ocultará del panel principal.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Para confirmar, escribe el nombre completo de la empresa a continuación del mensaje: 
+            <span className="block mt-2 font-mono text-xs bg-slate-100 dark:bg-slate-800 p-2 rounded">
+              {empresaParaEliminar?.name}
+            </span>
+          </p>
+
+          <Input
+            value={confirmacionNombre}
+            onChange={(e) => setConfirmacionNombre(e.target.value)}
+            placeholder="Escribe el nombre aquí..."
+            autoFocus
+          />
+
+          <div className="flex justify-end gap-3 mt-6">
+            <Button
+              variant="outline"
+              onClick={() => setModalEliminar(false)}
+              disabled={eliminando}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={manejarEliminacion}
+              disabled={eliminando || confirmacionNombre !== empresaParaEliminar?.name}
+              className="bg-red-600 hover:bg-red-700 text-white border-transparent shadow-soft-red"
+            >
+              {eliminando ? 'Eliminando...' : 'Dar de baja definitivamente'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

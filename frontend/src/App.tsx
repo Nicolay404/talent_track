@@ -21,6 +21,7 @@ import CatalogosPage from './pages/superadmin/CatalogosPage';
 import AlertasPage from './pages/superadmin/AlertasPage';
 import BannersPage from './pages/superadmin/BannersPage';
 import SesionesPage from './pages/superadmin/SesionesPage';
+import ConfiguracionAPIKeys from './pages/superadmin/ConfiguracionAPIKeys';
 
 // Páginas HR Admin
 import DashboardRRHH from './pages/rrhh/DashboardPage';
@@ -213,6 +214,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/superadmin/alertas" element={<AlertasPage />} />
             <Route path="/superadmin/banners" element={<BannersPage />} />
             <Route path="/superadmin/sesiones" element={<SesionesPage />} />
+            <Route path="/configuracion/api-keys" element={<ConfiguracionAPIKeys />} />
           </>
         )}
 

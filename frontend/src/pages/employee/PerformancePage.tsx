@@ -107,12 +107,32 @@ export default function PerformancePage() {
                     <div className="h-64 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={attendanceData}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} dy={10} />
-                                <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} />
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-slate-100 dark:text-slate-800" />
+                                <XAxis 
+                                    dataKey="name" 
+                                    axisLine={false} 
+                                    tickLine={false} 
+                                    tick={{fill: 'currentColor', fontSize: 12}} 
+                                    className="text-slate-500 dark:text-slate-400"
+                                    dy={10} 
+                                />
+                                <YAxis 
+                                    axisLine={false} 
+                                    tickLine={false} 
+                                    tick={{fill: 'currentColor', fontSize: 12}}
+                                    className="text-slate-500 dark:text-slate-400"
+                                />
                                 <Tooltip 
-                                    cursor={{fill: '#f8fafc'}}
-                                    contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
+                                    cursor={{fill: 'currentColor', opacity: 0.1}}
+                                    className="text-slate-200 dark:text-slate-800"
+                                    contentStyle={{
+                                        borderRadius: '8px', 
+                                        border: 'none', 
+                                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                                        backgroundColor: 'var(--tooltip-bg, #fff)',
+                                        color: 'var(--tooltip-color, #1e293b)'
+                                    }}
+                                    itemStyle={{ color: 'inherit' }}
                                 />
                                 <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={40} />
                             </BarChart>
@@ -146,7 +166,15 @@ export default function PerformancePage() {
                                             <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
                                         ))}
                                     </Pie>
-                                    <Tooltip />
+                                    <Tooltip 
+                                        contentStyle={{
+                                            borderRadius: '8px', 
+                                            border: 'none', 
+                                            boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                                            backgroundColor: 'var(--tooltip-bg, #fff)',
+                                            color: 'var(--tooltip-color, #1e293b)'
+                                        }}
+                                    />
                                 </PieChart>
                             </ResponsiveContainer>
                         </div>

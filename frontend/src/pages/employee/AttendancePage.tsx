@@ -38,10 +38,10 @@ type BannerState = { kind: BannerKind; title: string; description?: string };
 
 function Banner({ kind, title, description, onClose }: BannerState & { onClose?: () => void }) {
   const cls = {
-    info: "border-blue-200 bg-blue-50 text-blue-900",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
-    error: "border-red-200 bg-red-50 text-red-900",
+    info: "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-900 dark:text-blue-200",
+    success: "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-900 dark:text-emerald-200",
+    warning: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-900 dark:text-amber-200",
+    error: "border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-red-900 dark:text-red-200",
   }[kind];
 
   return (
@@ -56,7 +56,7 @@ function Banner({ kind, title, description, onClose }: BannerState & { onClose?:
         {description ? <p className="mt-1 text-sm opacity-90">{description}</p> : null}
       </div>
       {onClose ? (
-        <button type="button" onClick={onClose} className="rounded-lg p-1 hover:bg-black/5 transition-colors">
+        <button type="button" onClick={onClose} className="rounded-lg p-1 hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
           <AlertCircle className="h-4 w-4 rotate-45" />
         </button>
       ) : null}
@@ -294,7 +294,7 @@ export default function AttendancePage() {
           </div>
           <p className="text-slate-500 dark:text-slate-400 font-medium">Reloj de control biométrico con ubicación en tiempo real.</p>
         </div>
-        <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${location ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400'
+        <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${location ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500'
           }`}>
           <MapPin size={16} className={location ? 'animate-pulse' : ''} />
           {gpsLoading ? "Sincronizando GPS..." : location ? `Ubicación: ${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}` : "GPS Desactivado"}
@@ -413,32 +413,32 @@ export default function AttendancePage() {
 
         {/* Panel Derecho: Historial (Col 7) */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden flex flex-col h-full min-h-[500px]">
-            <div className="p-6 border-b border-slate-50 bg-white flex justify-between items-center">
-              <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                <History size={18} className="text-slate-400" />
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col h-full min-h-[500px]">
+            <div className="p-6 border-b border-slate-50 dark:border-slate-800 bg-white dark:bg-slate-900 flex justify-between items-center">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                <History size={18} className="text-slate-400 dark:text-slate-500" />
                 Historial Reciente
               </h3>
-              <button onClick={loadHistory} className="text-slate-400 hover:text-red-600 transition-colors p-1">
+              <button onClick={loadHistory} className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 transition-colors p-1">
                 <RefreshCw size={16} className={historyConfig.loading ? 'animate-spin' : ''} />
               </button>
             </div>
 
             <div className="flex-1 overflow-x-auto">
               {historyConfig.loading && historyConfig.data.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400">
+                <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400 dark:text-slate-500">
                   <Loader2 className="animate-spin" size={32} />
                   <p className="text-sm font-medium">Buscando registros...</p>
                 </div>
               ) : historyConfig.data.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-300 py-20">
+                <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-300 dark:text-slate-600 py-20">
                   <History size={48} className="opacity-20" />
                   <p className="text-sm font-medium font-mono tracking-widest">NO HAY DATOS EN ESTE PERIODO</p>
                 </div>
               ) : (
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50/80 text-[10px] uppercase tracking-widest text-slate-500 font-bold border-b border-slate-100">
+                    <tr className="bg-slate-50/80 dark:bg-slate-800/50 text-[10px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold border-b border-slate-100 dark:border-slate-800">
                       <th className="px-6 py-4">Fecha</th>
                       <th className="px-6 py-4">Entrada</th>
                       <th className="px-6 py-4">Salida</th>
@@ -446,15 +446,15 @@ export default function AttendancePage() {
                       <th className="px-6 py-4">Estado</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-50">
+                  <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
                     {historyConfig.data.map((item, idx) => {
                       const workedHours = Number(item.horas_trabajadas || 0);
                       const isComplete = workedHours >= 8;
 
                       return (
-                        <tr key={idx} className="hover:bg-slate-50/50 transition-colors text-sm group">
-                          <td className="px-6 py-4 font-bold text-slate-700">{item.fecha}</td>
-                          <td className="px-6 py-4 font-medium text-slate-600">
+                        <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors text-sm group">
+                          <td className="px-6 py-4 font-bold text-slate-700 dark:text-slate-300">{item.fecha}</td>
+                          <td className="px-6 py-4 font-medium text-slate-600 dark:text-slate-400">
                             {item.hora_entrada
                               ? new Date(item.hora_entrada).toLocaleTimeString('es-EC', {
                                 hour: '2-digit',
@@ -464,9 +464,9 @@ export default function AttendancePage() {
                               })
                               : '--:--'}
                           </td>
-                          <td className="px-6 py-4 font-medium text-slate-600">
+                          <td className="px-6 py-4 font-medium text-slate-600 dark:text-slate-400">
                             {item.hora_salida === "Activo" ? (
-                              <span className="text-blue-600 animate-pulse font-black">En curso...</span>
+                              <span className="text-blue-600 dark:text-blue-400 animate-pulse font-black">En curso...</span>
                             ) : item.hora_salida
                               ? new Date(item.hora_salida).toLocaleTimeString('es-EC', {
                                 hour: '2-digit',
@@ -478,8 +478,8 @@ export default function AttendancePage() {
                           </td>
                           <td className="px-6 py-4">
                             <span className={`px-3 py-1 rounded-full text-xs font-black ring-1 ring-inset ${isComplete
-                              ? 'bg-emerald-50 text-emerald-700 ring-emerald-700/10'
-                              : 'bg-red-50 text-red-700 ring-red-700/10'
+                              ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 ring-emerald-700/10'
+                              : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 ring-red-700/10'
                               }`}>
                               {item.horas_trabajadas || "--"}h
                             </span>
@@ -487,7 +487,7 @@ export default function AttendancePage() {
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-2">
                               <div className={`w-2 h-2 rounded-full ${isComplete ? 'bg-emerald-500' : 'bg-amber-400 opacity-50'}`} />
-                              <span className="text-[11px] font-bold text-slate-400 group-hover:text-slate-600 transition-colors">
+                              <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
                                 {isComplete ? "CUMPLIDO" : "PENDIENTE"}
                               </span>
                             </div>
@@ -500,8 +500,8 @@ export default function AttendancePage() {
               )}
             </div>
 
-            <div className="p-4 bg-slate-50/50 border-t border-slate-50 text-center">
-              <button onClick={handleDownloadReport} className="text-xs font-bold text-slate-500 hover:text-red-600 transition-colors underline underline-offset-4">
+            <div className="p-4 bg-slate-50/50 dark:bg-slate-800/50 border-t border-slate-50 dark:border-slate-800 text-center">
+              <button onClick={handleDownloadReport} className="text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors underline underline-offset-4">
                 Descargar Reporte Completo de Asistencia
               </button>
             </div>

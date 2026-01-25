@@ -148,6 +148,14 @@ class Role(models.Model):
     # Descripción funcional de los permisos que otorga este rol
     descripcion = models.TextField(null=True, blank=True, db_column="descripcion")
 
+    # Estado del rol para habilitar/deshabilitar su uso
+    estado = models.CharField(
+        max_length=20, 
+        choices=[('activo', 'Activo'), ('inactivo', 'Inactivo')],
+        default='activo',
+        db_column="estado"
+    )
+
     # [MULTITENANCY] Empresa a la que pertenece el rol. 
     # Null=True permite roles globales/estándar.
     empresa = models.ForeignKey(

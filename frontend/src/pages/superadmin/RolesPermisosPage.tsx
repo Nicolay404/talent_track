@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Users, Edit2, Save } from 'lucide-react';
+import { 
+  Shield, Users, Edit2, Save, 
+  Briefcase, UserCheck, User, Eye, 
+  Power, PowerOff, CheckCircle2, XCircle
+} from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -12,6 +16,7 @@ interface Rol {
   descripcion: string;
   permisos_asignados: Permiso[];
   usuarios_count: number;
+  estado?: 'activo' | 'inactivo';
 }
 
 interface Permiso {
@@ -134,6 +139,23 @@ const RolesPermisosPage: React.FC = () => {
     }
   };
 
+  const toggleEstadoRol = async (rol: Rol) => {
+    if (rol.nombre === 'superadmin') {
+      toast.warning('No se puede desactivar el rol de Super Administrador');
+      return;
+    }
+
+    try {
+      const nuevoEstado = rol.estado === 'inactivo' ? 'activo' : 'inactivo';
+      await serviciosExtendidos.rolesPermisos.cambiarEstadoRol(rol.id, nuevoEstado);
+      toast.success(`Rol ${nuevoEstado === 'activo' ? 'activado' : 'desactivado'} correctamente`);
+      cargarDatos();
+    } catch (error) {
+      console.error('Error al cambiar estado del rol:', error);
+      toast.error('No se pudo cambiar el estado del rol');
+    }
+  };
+
   const getNombreRol = (nombre: string) => {
     const nombres: Record<string, string> = {
       'superadmin': 'Super Administrador',
@@ -143,6 +165,15 @@ const RolesPermisosPage: React.FC = () => {
       'auditor': 'Auditor',
     };
     return nombres[nombre] || nombre;
+  };
+
+  const getIconoRol = (codigo: string) => {
+    const c = codigo.toLowerCase();
+    if (c.includes('admin')) return <Briefcase size={22} />;
+    if (c.includes('manager')) return <UserCheck size={22} />;
+    if (c.includes('empleado')) return <User size={22} />;
+    if (c.includes('auditor')) return <Eye size={22} />;
+    return <Users size={22} />;
   };
 
   const getModuloFromCodigo = (codigo: string): string => {
@@ -245,14 +276,22 @@ const RolesPermisosPage: React.FC = () => {
               <div
                 key={rol.id}
                 className="flex items-center justify-between p-4 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                title={rol.estado === 'inactivo' ? 'Este rol está desactivado' : ''}
               >
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-lg flex items-center justify-center bg-green-100 text-green-600">
-                    <Users size={24} />
+                <div className={`flex items-center gap-4 ${rol.estado === 'inactivo' ? 'opacity-50' : ''}`}>
+                  <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${
+                    rol.estado === 'inactivo' 
+                      ? 'bg-slate-200 text-slate-500' 
+                      : rol.nombre === 'superadmin' ? 'bg-purple-100 text-purple-600' : 'bg-brand-100 text-brand-600'
+                  }`}>
+                    {getIconoRol(rol.nombre)}
                   </div>
                   <div>
-                    <h3 className="font-semibold text-slate-900 dark:text-white">
+                    <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                       {getNombreRol(rol.nombre)}
+                      {rol.estado === 'inactivo' && (
+                        <span className="text-[10px] uppercase font-bold text-slate-400">Desactivado</span>
+                      )}
                     </h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       {rol.descripcion || 'Sin descripción'}
@@ -269,11 +308,22 @@ const RolesPermisosPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  {/* Badge Estado (Informativo) */}
-                  <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 text-sm font-medium rounded-lg">
-                    <span className="w-2 h-2 bg-green-600 rounded-full"></span>
-                    Activo
-                  </span>
+                  {/* Toggle Estado */}
+                  <button
+                    onClick={() => toggleEstadoRol(rol)}
+                    disabled={rol.nombre === 'superadmin'}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                      rol.estado === 'inactivo'
+                        ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                        : 'bg-green-100 text-green-700 hover:bg-green-200'
+                    } ${rol.nombre === 'superadmin' ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'}`}
+                  >
+                    {rol.estado === 'inactivo' ? (
+                      <><Power size={14} /> Inactivo</>
+                    ) : (
+                      <><CheckCircle2 size={14} /> Activo</>
+                    )}
+                  </button>
 
                   {/* Editar Permisos */}
                   <Button variant="outline" size="sm" onClick={() => abrirModalPermisos(rol)}>
@@ -295,47 +345,40 @@ const RolesPermisosPage: React.FC = () => {
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-600" />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {plantillasRoles.map((plantilla) => (
                 <div
                   key={plantilla.id}
-                  className="relative p-4 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 bg-white/70 dark:bg-slate-900/70 backdrop-blur shadow-sm hover:shadow-md transition-shadow"
+                  className="relative p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 bg-white dark:bg-slate-900 shadow-sm hover:shadow-lg transition-all flex flex-col group"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold text-slate-900 dark:text-white">
-                        {getNombreRol(plantilla.codigo)}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {plantilla.descripcion || 'Rol estándar recomendado para clientes'}
-                      </p>
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        {getIconoRol(plantilla.codigo)}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-slate-900 dark:text-white">
+                          {getNombreRol(plantilla.codigo)}
+                        </h3>
+                        <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold">
+                          Plantilla de Rol
+                        </p>
+                      </div>
                     </div>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
+                  </div>
+
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-6 flex-1">
+                    {plantilla.descripcion || 'Configuración estándar recomendada para este perfil en empresas clientes.'}
+                  </p>
+
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+                    <span className="flex items-center gap-1.5 px-3 py-1 bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300 rounded-full text-[11px] font-bold">
+                      <Shield size={12} />
                       {plantilla.permisos_count} permisos
                     </span>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {Object.keys(
-                      plantilla.permisos.reduce<Record<string, true>>((acc, p) => {
-                        const modulo = getModuloFromCodigo(p.codigo);
-                        acc[modulo] = true;
-                        return acc;
-                      }, {})
-                    ).map((modulo) => (
-                      <span
-                        key={modulo}
-                        className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                      >
-                        {modulo}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 flex justify-end">
-                    <Button size="sm" variant="outline" onClick={() => abrirModalPlantilla(plantilla)}>
-                      <Edit2 size={14} className="mr-1" />
-                      Configurar permisos
+                    <Button size="sm" variant="ghost" className="text-brand-600 hover:text-brand-700 hover:bg-brand-50" onClick={() => abrirModalPlantilla(plantilla)}>
+                      <Edit2 size={14} className="mr-2" />
+                      Configurar
                     </Button>
                   </div>
                 </div>
@@ -377,36 +420,39 @@ const RolesPermisosPage: React.FC = () => {
                       {categoria.permisos.length} permisos
                     </span>
                   </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-2">
                     {categoria.permisos.map((permiso: any) => (
                       <label
                         key={permiso.id}
-                        className={`group flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-all border-2 ${
+                        className={`group flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-all border ${
                           permisosSeleccionados.includes(permiso.id)
-                            ? 'bg-brand-50/50 dark:bg-brand-900/20 border-brand-500 shadow-sm'
-                            : 'bg-slate-50 dark:bg-slate-800/50 border-transparent hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'bg-brand-50/50 dark:bg-brand-900/20 border-brand-200 dark:border-brand-800'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50'
                         }`}
                       >
-                        <div className="mt-0.5">
+                        <div className="flex items-center gap-3">
                           <input
                             type="checkbox"
                             checked={permisosSeleccionados.includes(permiso.id)}
                             onChange={() => togglePermiso(permiso.id)}
                             className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500 transition-transform group-hover:scale-110"
                           />
+                          <div>
+                            <p className={`font-medium text-sm transition-colors ${
+                              permisosSeleccionados.includes(permiso.id)
+                                ? 'text-brand-900 dark:text-brand-100'
+                                : 'text-slate-900 dark:text-white'
+                            }`}>
+                              {permiso.nombre || permiso.codigo}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                              {permiso.descripcion || `Permiso técnico: ${permiso.codigo}`}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1">
-                          <p className={`font-semibold text-sm transition-colors ${
-                            permisosSeleccionados.includes(permiso.id)
-                              ? 'text-brand-900 dark:text-brand-100'
-                              : 'text-slate-900 dark:text-white'
-                          }`}>
-                            {permiso.nombre || permiso.codigo}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-tight">
-                            {permiso.descripcion || `Permiso técnico: ${permiso.codigo}`}
-                          </p>
-                        </div>
+                        {permisosSeleccionados.includes(permiso.id) && (
+                          <CheckCircle2 size={16} className="text-brand-500" />
+                        )}
                       </label>
                     ))}
                   </div>
@@ -456,36 +502,39 @@ const RolesPermisosPage: React.FC = () => {
                   <h4 className="font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2 mb-3">
                     {categoria.nombre}
                   </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-2">
                     {categoria.permisos.map((permiso: any) => (
                       <label
                         key={permiso.id}
-                        className={`group flex items-start gap-3 p-3 rounded-xl border-2 transition-all cursor-pointer ${
+                        className={`group flex items-center justify-between p-2.5 rounded-lg border transition-all cursor-pointer ${
                           permisosPlantillaSeleccionados.includes(permiso.id)
-                            ? 'bg-brand-50/50 dark:bg-brand-900/20 border-brand-500'
-                            : 'bg-slate-50 dark:bg-slate-800/50 border-transparent hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'bg-brand-50/50 dark:bg-brand-900/20 border-brand-200 dark:border-brand-800'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50'
                         }`}
                       >
-                        <div className="mt-0.5">
+                        <div className="flex items-center gap-3">
                           <input
                             type="checkbox"
                             checked={permisosPlantillaSeleccionados.includes(permiso.id)}
                             onChange={() => togglePermisoPlantilla(permiso.id)}
                             className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500 transition-transform group-hover:scale-110"
                           />
+                          <div>
+                            <p className={`font-medium text-sm transition-colors ${
+                              permisosPlantillaSeleccionados.includes(permiso.id)
+                                ? 'text-brand-900 dark:text-brand-100'
+                                : 'text-slate-900 dark:text-white'
+                            }`}>
+                              {permiso.nombre || permiso.codigo}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {permiso.codigo}
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1">
-                          <p className={`font-semibold text-sm transition-colors ${
-                            permisosPlantillaSeleccionados.includes(permiso.id)
-                              ? 'text-brand-900 dark:text-brand-100'
-                              : 'text-slate-900 dark:text-white'
-                          }`}>
-                            {permiso.nombre || permiso.codigo}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            {permiso.codigo}
-                          </p>
-                        </div>
+                        {permisosPlantillaSeleccionados.includes(permiso.id) && (
+                          <CheckCircle2 size={16} className="text-brand-500" />
+                        )}
                       </label>
                     ))}
                   </div>

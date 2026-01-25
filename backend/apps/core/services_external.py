@@ -57,10 +57,15 @@ class ExternalCatalogService:
     @staticmethod
     def import_national_holidays(year, country_code):
         """Importa feriados nacionales usando Nager.Date API."""
+        api_key = ConfiguracionSistema.get_value('nager_date_api_key')
         url = f"https://date.nager.at/api/v3/PublicHolidays/{year}/{country_code}"
         
+        headers = {}
+        if api_key:
+            headers['X-Api-Key'] = api_key.strip()
+            
         try:
-            response = requests.get(url)
+            response = requests.get(url, headers=headers)
             response.raise_for_status()
             holidays_data = response.json()
             

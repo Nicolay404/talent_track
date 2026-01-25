@@ -8,7 +8,7 @@ import { User, Company, CompanyDetail, AttendanceRecord, LeaveRequest, Task, Doc
  * - Paginado: { count, next, previous, results: [...] }
  * - Array directo: [...]
  */
-const extractArrayFromResponse = <T,>(data: any): T[] => {
+function extractArrayFromResponse<T>(data: any): T[] {
   if (Array.isArray(data)) {
     return data;
   }
@@ -16,7 +16,7 @@ const extractArrayFromResponse = <T,>(data: any): T[] => {
     return data.results;
   }
   return [];
-};
+}
 
 // ==================== SERVICIOS DE USUARIOS ====================
 export const servicioUsuarios = {
@@ -117,10 +117,6 @@ export const servicioEmpresas = {
     return respuesta.data;
   },
 
-  eliminarEmpresa: async (id: string): Promise<void> => {
-    await apiClient.delete(`/api/companies/empresas/${id}/`);
-  },
-
   obtenerUsuariosEmpresa: async (empresaId: string): Promise<User[]> => {
     const respuesta = await apiClient.get(`/api/companies/empresas/${empresaId}/usuarios/`);
     return extractArrayFromResponse(respuesta.data);
@@ -131,14 +127,13 @@ export const servicioEmpresas = {
     return respuesta.data;
   },
 
-  impersonar: async (empresaId: string): Promise<{ access: string; refresh: string; user_id: string; role: string }> => {
-    const respuesta = await apiClient.post(`/api/companies/empresas/${empresaId}/impersonar/`);
-    return respuesta.data;
-  },
-
   cambiarPlan: async (empresaId: string, plan: string): Promise<any> => {
     const respuesta = await apiClient.post(`/api/companies/empresas/${empresaId}/cambiar_plan/`, { plan });
     return respuesta.data;
+  },
+
+  eliminarEmpresa: async (empresaId: string): Promise<void> => {
+    await apiClient.post(`/api/companies/empresas/${empresaId}/eliminar_logica/`);
   },
 };
 

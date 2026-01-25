@@ -89,9 +89,9 @@ export default function RequestsPage() {
 
   const getStatusBadge = (status: string) => {
     const styles: Record<string, string> = {
-      PENDING: "bg-amber-50 text-amber-700 border-amber-200",
-      APPROVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      REJECTED: "bg-red-50 text-red-700 border-red-200",
+      PENDING: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800",
+      APPROVED: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
+      REJECTED: "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800",
     };
     const labels: Record<string, string> = {
       PENDING: "Pendiente",
@@ -117,13 +117,13 @@ export default function RequestsPage() {
     <div className="mx-auto max-w-5xl p-6 space-y-8 animate-fade-in text-slate-900 dark:text-slate-100 min-h-screen">
       
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
             <FileText className="text-red-600" />
             Gestión de Solicitudes
           </h1>
-          <p className="text-slate-500 mt-1">Solicita vacaciones o permisos y revisa el estado de tus trámites.</p>
+          <p className="text-slate-500 dark:text-slate-400 mt-1">Solicita vacaciones o permisos y revisa el estado de tus trámites.</p>
         </div>
 
         {/* Tabs de Navegación */ }
@@ -147,28 +147,28 @@ export default function RequestsPage() {
         
         {/* Columna Izquierda: Saldos (Resumen) */}
         <div className="lg:col-span-1 space-y-6">
-           <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
-              <h3 className="font-bold text-slate-800 mb-4">Mis Saldos Disponibles</h3>
+           <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-4">Mis Saldos Disponibles</h3>
               <div className="space-y-4">
-                <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
-                  <span className="text-sm text-slate-600">Días de Vacaciones</span>
-                  <span className="text-xl font-black text-emerald-600">15</span>
+                <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                  <span className="text-sm text-slate-600 dark:text-slate-400">Días de Vacaciones</span>
+                  <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">15</span>
                 </div>
-                <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
-                  <span className="text-sm text-slate-600">Días Gozados</span>
-                  <span className="text-xl font-bold text-slate-400">2</span>
+                <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                  <span className="text-sm text-slate-600 dark:text-slate-400">Días Gozados</span>
+                  <span className="text-xl font-bold text-slate-400 dark:text-slate-500">2</span>
                 </div>
-                <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg">
-                  <span className="text-sm text-slate-600">Permisos en Proceso</span>
-                  <span className="text-xl font-bold text-amber-500">1</span>
+                <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                  <span className="text-sm text-slate-600 dark:text-slate-400">Permisos en Proceso</span>
+                  <span className="text-xl font-bold text-amber-500 dark:text-amber-400">1</span>
                 </div>
               </div>
            </div>
            
            {/* Hint */}
-           <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-3">
-              <AlertCircle className="text-blue-600 shrink-0 h-5 w-5" />
-              <p className="text-xs text-blue-800 leading-relaxed">
+           <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800 flex gap-3">
+              <AlertCircle className="text-blue-600 dark:text-blue-400 shrink-0 h-5 w-5" />
+              <p className="text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
                 Recuerda que las solicitudes de vacaciones deben realizarse con al menos 15 días de anticipación según la política interna.
               </p>
            </div>
@@ -178,11 +178,11 @@ export default function RequestsPage() {
         <div className="lg:col-span-2">
           
           {activeTab === "new" && (
-            <div className="bg-white p-6 md:p-8 rounded-xl border border-slate-100 shadow-sm animate-fade-in">
-              <h2 className="text-lg font-bold text-slate-800 mb-6">Crear Nueva Solicitud</h2>
+            <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm animate-fade-in">
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-6">Crear Nueva Solicitud</h2>
               
               {message && (
-                <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 text-sm font-medium ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 text-sm font-medium ${message.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400'}`}>
                   {message.type === 'success' ? <CheckCircle size={18}/> : <XCircle size={18}/>}
                   {message.text}
                 </div>
@@ -192,7 +192,7 @@ export default function RequestsPage() {
                 
                 {/* Tipo de Solicitud */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Tipo de Solicitud</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Tipo de Solicitud</label>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     {['vacation', 'sickLeave', 'personal', 'other'].map((type) => (
                       <button
@@ -201,8 +201,8 @@ export default function RequestsPage() {
                         onClick={() => setFormData({...formData, tipo_solicitud: type})}
                         className={`p-3 text-sm rounded-lg border transition-all text-center ${
                           formData.tipo_solicitud === type 
-                          ? 'border-red-600 bg-red-50 text-red-700 font-bold ring-1 ring-red-600' 
-                          : 'border-slate-200 hover:border-slate-300 text-slate-600'
+                          ? 'border-red-600 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 font-bold ring-1 ring-red-600' 
+                          : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {getRequestTypeName(type)}
@@ -214,30 +214,30 @@ export default function RequestsPage() {
                 {/* Fechas */}
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Fecha Inicio</label>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Fecha Inicio</label>
                     <div className="relative">
-                      <Calendar className="absolute left-3 top-3 text-slate-400 h-5 w-5" />
+                      <Calendar className="absolute left-3 top-3 text-slate-400 dark:text-slate-500 h-5 w-5" />
                       <input 
                         type="date" 
                         name="fecha_inicio"
                         required
                         value={formData.fecha_inicio}
                         onChange={handleInputChange}
-                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Fecha Fin</label>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Fecha Fin</label>
                     <div className="relative">
-                      <Calendar className="absolute left-3 top-3 text-slate-400 h-5 w-5" />
+                      <Calendar className="absolute left-3 top-3 text-slate-400 dark:text-slate-500 h-5 w-5" />
                       <input 
                         type="date" 
                         name="fecha_fin"
                         required
                         value={formData.fecha_fin}
                         onChange={handleInputChange}
-                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
+                        className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -245,7 +245,7 @@ export default function RequestsPage() {
 
                 {/* Motivo */}
                 <div>
-                   <label className="block text-sm font-medium text-slate-700 mb-2">Motivo / Justificación</label>
+                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Motivo / Justificación</label>
                    <textarea 
                       name="motivo"
                       rows={3}
@@ -253,14 +253,14 @@ export default function RequestsPage() {
                       placeholder="Describe brevemente el motivo de tu solicitud..."
                       value={formData.motivo}
                       onChange={handleInputChange}
-                      className="w-full p-3 rounded-lg border border-slate-200 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all resize-none"
+                      className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all resize-none"
                    />
                 </div>
 
                 {/* Adjuntos (Visual Only for now) */}
                 <div>
-                   <label className="block text-sm font-medium text-slate-700 mb-2">Documentos Adjuntos (Opcional)</label>
-                   <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 flex flex-col items-center justify-center text-slate-400 hover:bg-slate-50 hover:border-slate-300 transition-all cursor-pointer">
+                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Documentos Adjuntos (Opcional)</label>
+                   <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-6 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer">
                       <UploadCloud className="h-8 w-8 mb-2" />
                       <span className="text-xs">Click para subir o arrastra archivos aquí</span>
                    </div>
@@ -270,7 +270,7 @@ export default function RequestsPage() {
                 <button 
                   type="submit" 
                   disabled={sending}
-                  className="w-full bg-slate-900 text-white py-3 rounded-xl font-bold hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 py-3 rounded-xl font-bold hover:bg-black dark:hover:bg-white transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   {sending ? <Loader2 className="animate-spin"/> : <PlusCircle size={20} />}
                   {sending ? "Procesando..." : "Enviar Solicitud"}
@@ -281,22 +281,22 @@ export default function RequestsPage() {
           )}
 
           {activeTab === "history" && (
-            <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden animate-fade-in">
-               <div className="p-6 border-b border-slate-50">
-                  <h2 className="text-lg font-bold text-slate-800">Historial de Solicitudes</h2>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden animate-fade-in">
+               <div className="p-6 border-b border-slate-50 dark:border-slate-800">
+                  <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Historial de Solicitudes</h2>
                </div>
 
                {loading ? (
-                  <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-slate-400"/></div>
+                  <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-slate-400 dark:text-slate-500"/></div>
                ) : history.length === 0 ? (
-                  <div className="p-10 text-center text-slate-400">
+                  <div className="p-10 text-center text-slate-400 dark:text-slate-500">
                      <History className="h-10 w-10 mx-auto mb-3 opacity-20" />
                      <p>Aún no tienes solicitudes registradas.</p>
                   </div>
                ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left">
-                      <thead className="bg-slate-50 text-xs uppercase text-slate-500 font-bold">
+                      <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400 font-bold">
                         <tr>
                           <th className="px-6 py-4">Tipo</th>
                           <th className="px-6 py-4">Periodo</th>
@@ -304,16 +304,16 @@ export default function RequestsPage() {
                           <th className="px-6 py-4 text-right">Acción</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-50">
+                      <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
                         {history.map((req) => (
-                          <tr key={req.id} className="hover:bg-slate-50/50 transition-colors text-sm">
-                            <td className="px-6 py-4 font-medium text-slate-700">
+                          <tr key={req.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors text-sm">
+                            <td className="px-6 py-4 font-medium text-slate-700 dark:text-slate-300">
                                {getRequestTypeName(req.tipo_solicitud)}
                             </td>
-                            <td className="px-6 py-4 text-slate-600">
+                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
                                <div className="flex flex-col">
-                                 <span>{req.fecha_inicio} <span className="text-slate-300 mx-1">→</span> {req.fecha_fin}</span>
-                                 <span className="text-xs text-slate-400 mt-1 flex items-center gap-1">
+                                 <span>{req.fecha_inicio} <span className="text-slate-300 dark:text-slate-600 mx-1">→</span> {req.fecha_fin}</span>
+                                 <span className="text-xs text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1">
                                     <Clock size={10} /> {req.created_at}
                                  </span>
                                </div>
@@ -322,7 +322,7 @@ export default function RequestsPage() {
                                {getStatusBadge(req.estado)}
                             </td>
                             <td className="px-6 py-4 text-right">
-                               <button className="text-slate-400 hover:text-red-600 text-xs font-bold underline">Ver detalle</button>
+                               <button className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold underline">Ver detalle</button>
                             </td>
                           </tr>
                         ))}

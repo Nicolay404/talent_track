@@ -82,10 +82,10 @@ type BannerProps = BannerState & { onClose?: () => void };
 
 function Banner({ kind, title, description, onClose }: BannerProps) {
   const cls = {
-    info: "border-blue-200 bg-blue-50 text-blue-900",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    warning: "border-amber-200 bg-amber-50 text-amber-900",
-    error: "border-red-200 bg-red-50 text-red-900",
+    info: "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-900/30 dark:text-blue-100",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100",
+    warning: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-900/30 dark:text-amber-100",
+    error: "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-900/30 dark:text-red-100",
   }[kind];
 
   return (
@@ -95,7 +95,7 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
         {description ? <p className="mt-1 text-sm opacity-90">{description}</p> : null}
       </div>
       {onClose ? (
-        <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50">
+        <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50 dark:hover:bg-white/10">
           Close
         </button>
       ) : null}
@@ -106,8 +106,8 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
 function SectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-      {subtitle ? <p className="mt-1 text-sm text-slate-600">{subtitle}</p> : null}
+      <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{title}</h1>
+      {subtitle ? <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{subtitle}</p> : null}
     </div>
   );
 }
@@ -115,8 +115,8 @@ function SectionTitle({ title, subtitle }: { title: string; subtitle?: string })
 function FieldLabel({ label, hint }: { label: string; hint?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <label className="text-sm font-semibold text-slate-900">{label}</label>
-      {hint ? <span className="text-xs text-slate-500">{hint}</span> : null}
+      <label className="text-sm font-semibold text-slate-900 dark:text-slate-200">{label}</label>
+      {hint ? <span className="text-xs text-slate-500 dark:text-slate-400">{hint}</span> : null}
     </div>
   );
 }
@@ -138,12 +138,12 @@ function LoadingButton({ loading, children, className, type = "button", onClick,
       disabled={disabled || loading}
       className={
         "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold " +
-        "bg-slate-900 text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 " +
+        "bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60 " +
         (className ?? "")
       }
     >
       {loading ? (
-        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white dark:border-slate-900/30 dark:border-t-slate-900" />
       ) : null}
       {children}
     </button>
@@ -151,7 +151,7 @@ function LoadingButton({ loading, children, className, type = "button", onClick,
 }
 
 function InlineError({ children }: { children: React.ReactNode }) {
-  return <p className="mt-1 text-xs font-medium text-red-600">{children}</p>;
+  return <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">{children}</p>;
 }
 
 // --------------------
@@ -262,14 +262,14 @@ export default function ProfilePage() {
 
       {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
 
-      <form onSubmit={onSubmit} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <form onSubmit={onSubmit} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <FieldLabel label="Nombre completo" />
             <input
               value={form.fullName}
               onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
-              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
               placeholder="Tu nombre completo"
             />
             {errors.fullName ? <InlineError>{errors.fullName}</InlineError> : null}
@@ -280,7 +280,7 @@ export default function ProfilePage() {
             <input
               value={form.email}
               onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
               placeholder="nombre@empresa.com"
             />
             {errors.email ? <InlineError>{errors.email}</InlineError> : null}
@@ -291,7 +291,7 @@ export default function ProfilePage() {
             <input
               value={form.phone}
               onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
               placeholder="+51 999 999 999"
             />
             {errors.phone ? <InlineError>{errors.phone}</InlineError> : null}
@@ -302,7 +302,7 @@ export default function ProfilePage() {
             <input
               value={form.address}
               onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
-              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
               placeholder="Calle, Número, Distrito, Ciudad"
             />
             {errors.address ? <InlineError>{errors.address}</InlineError> : null}
@@ -314,21 +314,21 @@ export default function ProfilePage() {
               type="date"
               value={form.birthDate}
               onChange={(e) => setForm((p) => ({ ...p, birthDate: e.target.value }))}
-              className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
             />
             {errors.birthDate ? <InlineError>{errors.birthDate}</InlineError> : null}
           </div>
         </div>
 
-        <div className="mt-6 border-t border-slate-100 pt-4">
-          <h3 className="text-base font-semibold text-slate-900">Contacto de Emergencia</h3>
+        <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-4">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Contacto de Emergencia</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <FieldLabel label="Nombre del contacto" />
               <input
                 value={form.emergencyContactName}
                 onChange={(e) => setForm((p) => ({ ...p, emergencyContactName: e.target.value }))}
-                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
                 placeholder="Nombre del familiar o amigo"
               />
               {errors.emergencyContactName ? <InlineError>{errors.emergencyContactName}</InlineError> : null}
@@ -338,7 +338,7 @@ export default function ProfilePage() {
               <input
                 value={form.emergencyContactPhone}
                 onChange={(e) => setForm((p) => ({ ...p, emergencyContactPhone: e.target.value }))}
-                className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
                 placeholder="+51 999 999 999"
               />
               {errors.emergencyContactPhone ? <InlineError>{errors.emergencyContactPhone}</InlineError> : null}
@@ -346,9 +346,9 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <div className="mt-6 border-t border-slate-100 pt-4">
-          <h3 className="text-base font-semibold text-slate-900">Documentos de sustento</h3>
-          <p className="mt-1 text-sm text-slate-600">
+        <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-4">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Documentos de sustento</h3>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Si cambiaste de dirección o estado civil, adjunta los documentos necesarios.
           </p>
 
@@ -357,14 +357,14 @@ export default function ProfilePage() {
               ref={filesRef}
               type="file"
               multiple
-              className="block w-full text-sm text-slate-500 file:mr-4 file:rounded-full file:border-0 file:bg-slate-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-100"
+              className="block w-full text-sm text-slate-500 dark:text-slate-400 file:mr-4 file:rounded-full file:border-0 file:bg-slate-50 dark:file:bg-slate-800 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-slate-700 dark:file:text-slate-300 hover:file:bg-slate-100 dark:hover:file:bg-slate-700"
               onChange={(e) => {
                 if (e.target.files) {
                   setAttachments(Array.from(e.target.files));
                 }
               }}
             />
-            <ul className="mt-2 list-inside list-disc text-xs text-slate-500">
+            <ul className="mt-2 list-inside list-disc text-xs text-slate-500 dark:text-slate-400">
               {attachments.map((f, i) => (
                 <li key={i}>
                   {f.name} ({(f.size / 1024).toFixed(0)} KB)
@@ -375,7 +375,7 @@ export default function ProfilePage() {
         </div>
 
         <div className="mt-6 flex justify-end">
-          <LoadingButton type="submit" loading={saving} className="bg-slate-900 hover:bg-slate-800">
+          <LoadingButton type="submit" loading={saving} className="bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200">
             Guardar
           </LoadingButton>
         </div>

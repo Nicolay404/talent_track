@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Plus, Edit2, Trash2, Flag, DollarSign, Umbrella, RefreshCw, Upload } from 'lucide-react';
+import { Calendar, Plus, Edit2, Trash2, Flag, DollarSign, Umbrella, RefreshCw, Upload, ShieldCheck, Globe } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import serviciosAPI from '../../services/serviciosAPI';
+import { servicioConfiguracion } from '../../services/serviciosExtendidos';
 import { toast } from 'react-toastify';
 
 type CatalogoTab = 'ubicaciones' | 'bancos' | 'sectores' | 'monedas' | 'feriados' | 'ausencias' | 'contratos';
@@ -101,6 +102,7 @@ const CatalogosPage: React.FC = () => {
   const [contratoForm, setContratoForm] = useState<Partial<TipoContrato>>({});
 
   const [guardando, setGuardando] = useState(false);
+  const [hasNagerKey, setHasNagerKey] = useState(false);
 
   const cargarCatalogos = async () => {
     try {
@@ -112,7 +114,8 @@ const CatalogosPage: React.FC = () => {
         monedasResponse,
         feriadosResponse,
         ausenciasResponse, 
-        contratosResponse
+        contratosResponse,
+        configResponse
       ] = await Promise.all([
         serviciosAPI.catalogos.obtenerPaises(),
         serviciosAPI.catalogos.obtenerBancos(),
@@ -121,6 +124,7 @@ const CatalogosPage: React.FC = () => {
         serviciosAPI.catalogos.obtenerFeriados(),
         serviciosAPI.catalogos.obtenerTiposAusencia(),
         serviciosAPI.catalogos.obtenerTiposContrato(),
+        servicioConfiguracion.obtenerConfiguracionSistema()
       ]);
       setPaises(paisesResponse);
       setBancos(bancosResponse);
@@ -129,6 +133,7 @@ const CatalogosPage: React.FC = () => {
       setFeriados(feriadosResponse);
       setTiposAusencia(ausenciasResponse);
       setTiposContrato(contratosResponse);
+      setHasNagerKey(!!configResponse.nager_date_api_key);
     } catch (error) {
       console.error('Error cargando catálogos:', error);
       toast.error('Error al cargar catálogos');
@@ -1135,9 +1140,22 @@ const CatalogosPage: React.FC = () => {
         title="Importar Feriados Nacionales"
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-500">
-            Utiliza la API de Nager.Date para traer feriados oficiales de un país y año específico.
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-slate-500">
+              Utiliza la API de Nager.Date para traer feriados oficiales.
+            </p>
+            {hasNagerKey ? (
+              <span className="flex items-center gap-1 text-[10px] bg-green-100 text-green-700 px-2 py-1 rounded-full font-bold">
+                <ShieldCheck size={12} />
+                API Key Activa
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-[10px] bg-slate-100 text-slate-500 px-2 py-1 rounded-full font-medium">
+                <Globe size={12} />
+                Modo Público
+              </span>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Año</label>

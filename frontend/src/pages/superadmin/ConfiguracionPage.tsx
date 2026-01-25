@@ -22,6 +22,7 @@ const ConfiguracionPage: React.FC = () => {
     tamano_max_archivo: 10,
     sesion_timeout: 30,
     exchangerate_api_key: '',
+    nager_date_api_key: '',
   });
 
   const [cargando, setCargando] = useState(false);
@@ -56,6 +57,7 @@ const ConfiguracionPage: React.FC = () => {
         tamano_max_archivo: data.tamano_max_archivo ?? prev.tamano_max_archivo,
         // Integraciones
         exchangerate_api_key: data.exchangerate_api_key || '',
+        nager_date_api_key: data.nager_date_api_key || '',
       }));
     } catch (error) {
       console.error('Error al recargar la configuración del sistema:', error);
@@ -90,6 +92,7 @@ const ConfiguracionPage: React.FC = () => {
         retencion_logs: configuracion.retencion_logs,
         tamano_max_archivo: configuracion.tamano_max_archivo,
         exchangerate_api_key: configuracion.exchangerate_api_key,
+        nager_date_api_key: configuracion.nager_date_api_key,
       };
 
       await serviciosExtendidos.configuracion.actualizarConfiguracionSistema(payload);
@@ -343,6 +346,23 @@ const ConfiguracionPage: React.FC = () => {
             <p className="text-[10px] text-slate-400">
               Puedes obtener una llave gratuita en <a href="https://www.exchangerate-api.com/" target="_blank" rel="noreferrer" className="text-brand-500 underline">exchangerate-api.com</a>
             </p>
+          </div>
+
+          <div className="flex flex-col gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <Globe className="text-purple-600" size={20} />
+              <span className="font-medium text-slate-900 dark:text-white">Nager.Date API (Opcional)</span>
+            </div>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Utilizada para la importación de feriados nacionales. El plan gratuito no requiere llave.
+            </p>
+            <Input
+              label="API Key (Opcional)"
+              type="password"
+              placeholder="Key para planes premium..."
+              value={configuracion.nager_date_api_key}
+              onChange={(e) => setConfiguracion({ ...configuracion, nager_date_api_key: e.target.value })}
+            />
           </div>
         </div>
       </Card>
