@@ -34,10 +34,10 @@ const DigitalClock: React.FC = () => {
 
     return (
         <div className="flex flex-col items-center justify-center mb-6">
-            <div className="text-4xl font-bold text-gray-800 tracking-tight">
+            <div className="text-4xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
                 {formatTime(time)}
             </div>
-            <div className="text-sm text-gray-500 uppercase mt-1">
+            <div className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase mt-1 tracking-widest">
                 {capitalizedDate}
             </div>
         </div>

@@ -322,12 +322,12 @@ export default function AttendancePage() {
             <div className="p-6">
               <DigitalClock />
               {/* Contenedor de Cámara Profesional */}
-              <div className="relative group rounded-xl bg-slate-900 dark:bg-black aspect-video flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-inner overflow-hidden">
+              <div className="relative group rounded-xl bg-slate-50 dark:bg-slate-950 aspect-video flex items-center justify-center border-2 border-slate-200 dark:border-slate-800 shadow-inner overflow-hidden">
 
                 {loading || cameraLoading ? (
                   <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="h-12 w-12 animate-spin text-white opacity-50" />
-                    <span className="text-xs font-bold text-slate-400 tracking-widest uppercase">
+                    <Loader2 className="h-12 w-12 animate-spin text-blue-600 dark:text-blue-400 opacity-50" />
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-widest uppercase">
                       {loading ? "Segurizando datos..." : "Iniciando Lente..."}
                     </span>
                   </div>
@@ -358,12 +358,12 @@ export default function AttendancePage() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-6 text-center px-10">
-                    <div className="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center border-2 border-slate-700">
-                      <Camera className="h-10 w-10 text-slate-500" />
+                    <div className="w-20 h-20 bg-white dark:bg-slate-900 rounded-full flex items-center justify-center border border-slate-200 dark:border-slate-800 shadow-sm">
+                      <Camera className="h-10 w-10 text-slate-300 dark:text-slate-600" />
                     </div>
                     <div>
-                      <p className="text-white font-bold">Captura Biométrica</p>
-                      <p className="text-slate-400 text-xs mt-2 leading-relaxed">Posiciona tu rostro frente a la cámara para validar el acceso.</p>
+                      <p className="text-slate-900 dark:text-slate-100 font-bold">Captura Biométrica</p>
+                      <p className="text-slate-500 dark:text-slate-400 text-xs mt-2 leading-relaxed">Posiciona tu rostro frente a la cámara para validar el acceso.</p>
                     </div>
                   </div>
                 )}
@@ -376,7 +376,7 @@ export default function AttendancePage() {
                     <button
                       onClick={startCamera}
                       disabled={gpsLoading || loading}
-                      className="w-full bg-slate-900 dark:bg-slate-100 hover:bg-black dark:hover:bg-white text-white dark:text-slate-900 py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-lg disabled:opacity-50"
+                      className="w-full bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-lg disabled:opacity-50 border border-transparent dark:border-slate-700"
                     >
                       <Camera size={20} />
                       Activar Cámara
