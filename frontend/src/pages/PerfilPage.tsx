@@ -120,35 +120,37 @@ const PerfilPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Tarjeta Izquierda: Avatar Editable */}
-        <Card className="p-6 flex flex-col items-center text-center space-y-4 h-fit relative">
+        <Card className="p-6 flex flex-col items-center space-y-4 h-fit relative">
           
-          <div className="relative group cursor-pointer" onClick={alHacerClicEnFoto}>
-            {/* Círculo de la imagen o iniciales */}
-            <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white dark:border-slate-700 shadow-lg bg-slate-100 flex items-center justify-center">
-              {form.avatar ? (
-                <img 
-                  src={form.avatar} 
-                  alt="Avatar" 
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-4xl font-bold text-slate-400">
-                  {(form.first_name?.[0] || form.username?.[0] || 'U').toUpperCase()}
-                </span>
+          <div className="w-full flex justify-center">
+            <div className="relative group cursor-pointer" onClick={alHacerClicEnFoto}>
+              {/* Círculo de la imagen o iniciales */}
+              <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white dark:border-slate-700 shadow-lg bg-slate-100 flex items-center justify-center">
+                {form.avatar ? (
+                  <img 
+                    src={form.avatar} 
+                    alt="Avatar" 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-4xl font-bold text-slate-400">
+                    {(form.first_name?.[0] || form.username?.[0] || 'U').toUpperCase()}
+                  </span>
+                )}
+              </div>
+
+              {/* Overlay al pasar el mouse (Efecto Hover) */}
+              <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <Camera className="w-8 h-8 text-white" />
+              </div>
+
+              {/* Spinner si está subiendo */}
+              {subiendoFoto && (
+                <div className="absolute inset-0 bg-white/80 dark:bg-black/50 rounded-full flex items-center justify-center">
+                  <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
+                </div>
               )}
             </div>
-
-            {/* Overlay al pasar el mouse (Efecto Hover) */}
-            <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <Camera className="w-8 h-8 text-white" />
-            </div>
-
-            {/* Spinner si está subiendo */}
-            {subiendoFoto && (
-              <div className="absolute inset-0 bg-white/80 dark:bg-black/50 rounded-full flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
-              </div>
-            )}
           </div>
 
           {/* Input oculto para el archivo */}
@@ -160,11 +162,13 @@ const PerfilPage: React.FC = () => {
             accept="image/*"
           />
 
-          <div className="pt-2">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+          <div className="pt-2 text-center w-full">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white break-words">
               {form.first_name} {form.last_name}
             </h2>
-            <p className="text-slate-500 dark:text-slate-400">@{form.username}</p>
+            {form.username && (
+              <p className="text-slate-500 dark:text-slate-400">@{form.username}</p>
+            )}
             <p className="text-xs text-brand-600 mt-1 cursor-pointer hover:underline" onClick={alHacerClicEnFoto}>
               Cambiar foto de perfil
             </p>

@@ -245,9 +245,28 @@ const PersonalPage: React.FC = () => {
               {usuariosFiltrados.length > 0 ? (
                 usuariosFiltrados.map((u) => (
                   <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="font-medium text-slate-900 dark:text-white">{u.full_name || u.username}</div>
-                      <div className="text-xs text-slate-500">{u.username}</div>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 h-10 w-10">
+                          {u.avatar ? (
+                            <img className="h-10 w-10 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700" src={u.avatar} alt="" />
+                          ) : (
+                            <div className="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                              <span className="text-xs font-semibold text-slate-500 uppercase">
+                                {(u.full_name || u.username || 'U').charAt(0)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="ml-4 min-w-0">
+                          <div className="text-sm font-medium text-slate-900 dark:text-white truncate max-w-[180px]" title={u.full_name || u.username}>
+                            {u.full_name || u.username}
+                          </div>
+                          {u.username && (
+                            <div className="text-xs text-slate-500 truncate max-w-[180px]">@{u.username}</div>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{u.email}</td>
                     <td className="px-6 py-4">

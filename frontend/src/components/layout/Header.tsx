@@ -52,29 +52,31 @@ const Header: React.FC<PropiedadesHeader> = ({
         {/* Perfil de Usuario */}
         <button
           onClick={alClicPerfil}
-          className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-4 border-l border-slate-200 dark:border-slate-700 hover:opacity-80 transition-opacity active:scale-95"
+          className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-4 border-l border-slate-200 dark:border-slate-700 hover:opacity-80 transition-opacity active:scale-95 min-w-0"
         >
-          <div className="hidden lg:block text-right">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate max-w-[150px]">
+          <div className="hidden lg:flex flex-col items-end min-w-0">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate max-w-[120px] leading-tight">
               {usuario.full_name || usuario.username || usuario.email}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[120px] uppercase tracking-wider">
               {usuario.roles?.[0]?.nombre || 'Usuario'}
             </p>
           </div>
-          {usuario.avatar ? (
-            <img
-              src={usuario.avatar.startsWith('http') ? usuario.avatar : `http://127.0.0.1:8000${usuario.avatar}`}
-              alt={usuario.username || usuario.email}
-              className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full object-cover ring-2 ring-white dark:ring-slate-800 shadow-sm"
-            />
-          ) : (
-            <div className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-brand-600 flex items-center justify-center ring-2 ring-white dark:ring-slate-800 shadow-sm">
-              <span className="text-white font-semibold text-xs sm:text-sm">
-                {(usuario.username || usuario.email).charAt(0).toUpperCase()}
-              </span>
-            </div>
-          )}
+          <div className="flex-shrink-0">
+            {usuario.avatar ? (
+              <img
+                src={usuario.avatar.startsWith('http') ? usuario.avatar : `http://127.0.0.1:8000${usuario.avatar}`}
+                alt={usuario.username || usuario.email}
+                className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full object-cover ring-2 ring-white dark:ring-slate-800 shadow-sm"
+              />
+            ) : (
+              <div className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full bg-brand-600 flex items-center justify-center ring-2 ring-white dark:ring-slate-800 shadow-sm">
+                <span className="text-white font-semibold text-xs sm:text-sm">
+                  {(usuario.username || usuario.email).charAt(0).toUpperCase()}
+                </span>
+              </div>
+            )}
+          </div>
         </button>
       </div>
     </header>
