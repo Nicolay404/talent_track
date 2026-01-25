@@ -3,6 +3,7 @@ import { BarChart3, Users, CheckCircle, Clock, TrendingUp } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import Card from '../../components/ui/Card';
 import { serviciosAPI } from '../../services/serviciosAPI';
+import ActiveBanners from '../../components/layout/ActiveBanners';
 
 const DashboardManager: React.FC = () => {
   const [estadisticas, setEstadisticas] = useState({
@@ -104,6 +105,8 @@ const DashboardManager: React.FC = () => {
           Resumen de tu equipo y actividades
         </p>
       </div>
+
+      <ActiveBanners />
 
       {/* Tarjetas de Estadísticas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

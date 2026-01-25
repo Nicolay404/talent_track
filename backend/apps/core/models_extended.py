@@ -97,6 +97,60 @@ class ConfiguracionSistema(models.Model):
     def __str__(self):
         return f"{self.clave}: {self.valor[:50]}"
 
+    @classmethod
+    def get_value(cls, clave: str, default=None):
+        """Obtiene un valor de configuración tipado."""
+        try:
+            cfg = cls.objects.get(clave=clave)
+        except cls.DoesNotExist:
+            return default
+
+        tipo = (cfg.tipo or 'string').lower()
+        valor = cfg.valor
+
+        if tipo == 'boolean':
+            return str(valor).lower() in ['1', 'true', 'yes', 'on']
+        if tipo == 'number':
+            try:
+                return int(valor)
+            except (TypeError, ValueError):
+                try:
+                    return float(valor)
+                except (TypeError, ValueError):
+                    return default
+        return valor if valor is not None else default
+
+    @classmethod
+    def set_value(
+        cls,
+        clave: str,
+        valor,
+        *,
+        tipo: str,
+        categoria: str,
+        descripcion: str = '',
+        user=None,
+    ):
+        """Actualiza o crea una configuración tipada."""
+        if tipo == 'boolean':
+            raw_valor = 'true' if bool(valor) else 'false'
+        else:
+            raw_valor = str(valor)
+
+        defaults = {
+            'valor': raw_valor,
+            'tipo': tipo,
+            'categoria': categoria,
+            'descripcion': descripcion,
+        }
+        if user is not None and getattr(user, 'is_authenticated', False):
+            defaults['actualizado_por'] = user
+
+        return cls.objects.update_or_create(
+            clave=clave,
+            defaults=defaults,
+        )
+
 
 class PlantillaEmail(models.Model):
     """Plantillas de correo electrónico personalizables."""
@@ -368,6 +422,12 @@ class SystemBanner(models.Model):
         'companies.Empresa',
         related_name='system_banners',
         blank=True,
+    )
+    roles = models.ManyToManyField(
+        'users.Role',
+        related_name='system_banners',
+        blank=True,
+        help_text="Si se especifican, solo los usuarios con estos roles verán el banner."
     )
 
     # Opciones de visualización heredadas de la UI existente

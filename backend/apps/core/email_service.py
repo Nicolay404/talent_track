@@ -40,6 +40,12 @@ class EmailService:
             True si se envió correctamente, False en caso contrario
         """
         try:
+            from apps.core.models_extended import ConfiguracionSistema
+            # Verificar si las notificaciones por email están habilitadas globalmente
+            if not ConfiguracionSistema.get_value('notificaciones_email', True):
+                logger.info(f"Envío de email a {destinatario} omitido (notificaciones de email desactivadas globalmente)")
+                return True
+
             remitente = remitente or cls.DEFAULT_FROM_EMAIL
             
             if mensaje_html:

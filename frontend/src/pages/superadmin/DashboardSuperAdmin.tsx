@@ -5,6 +5,7 @@ import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
 import { serviciosAPI } from '../../services/serviciosAPI';
+import ActiveBanners from '../../components/layout/ActiveBanners';
 
 interface PropiedadesTarjetaEstadistica {
   titulo: string;
@@ -149,6 +150,8 @@ const DashboardSuperAdmin: React.FC = () => {
         <h2 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white">Panel de Control - SuperAdmin</h2>
         <p className="text-sm md:text-base text-slate-500 dark:text-slate-400">Vista general del sistema TalentTrack</p>
       </div>
+
+      <ActiveBanners />
 
       {/* Insights de IA */}
       {renderizarInsightsIA()}

@@ -29,13 +29,20 @@ const AuditoriaPage: React.FC = () => {
   const [filtroAccion, setFiltroAccion] = useState('todas');
   const [filtroUsuario, setFiltroUsuario] = useState('todos');
 
+  // Cargar logs al cambiar filtros
   useEffect(() => {
     cargarLogs();
-  }, []);
+  }, [busqueda, filtroAccion, filtroUsuario]);
 
   const cargarLogs = async () => {
+    setCargando(true);
     try {
-      const data = await serviciosAPI.auditoria.obtenerLogs();
+      const params: any = {};
+      if (busqueda) params.search = busqueda;
+      if (filtroAccion !== 'todas') params.accion = filtroAccion;
+      if (filtroUsuario !== 'todos') params.usuario_id = filtroUsuario;
+
+      const data = await serviciosAPI.auditoria.obtenerLogs(params);
       setLogs(data);
     } catch (error) {
       console.error('Error al cargar logs:', error);
@@ -44,21 +51,16 @@ const AuditoriaPage: React.FC = () => {
     }
   };
 
-  const logsFiltrados = logs.filter(log => {
-    const coincideBusqueda = log.accion?.toLowerCase().includes(busqueda.toLowerCase()) ||
-                             log.entidad?.toLowerCase().includes(busqueda.toLowerCase()) ||
-                             (log.detalles && JSON.stringify(log.detalles).toLowerCase().includes(busqueda.toLowerCase()));
-    const coincideAccion = filtroAccion === 'todas' || log.accion === filtroAccion;
-    const coincideUsuario = filtroUsuario === 'todos' || log.usuario_id === filtroUsuario;
-    return coincideBusqueda && coincideAccion && coincideUsuario;
-  });
+  // Ya no filtramos en el cliente (lo hace el backend), 
+  // pero mantengo la variable para no romper el resto del componente
+  const logsFiltrados = logs;
 
   const getIconoPorAccion = (accion: string) => {
     const accionLower = accion?.toLowerCase() || '';
-    if (accionLower.includes('crear') || accionLower.includes('crear')) return <CheckCircle className="text-green-500" size={20} />;
-    if (accionLower.includes('eliminar') || accionLower.includes('borrar')) return <XCircle className="text-red-500" size={20} />;
+    if (accionLower.includes('crear') || accionLower.includes('create')) return <CheckCircle className="text-green-500" size={20} />;
+    if (accionLower.includes('eliminar') || accionLower.includes('delete') || accionLower.includes('borrar')) return <XCircle className="text-red-500" size={20} />;
     if (accionLower.includes('error') || accionLower.includes('fallo')) return <AlertTriangle className="text-red-500" size={20} />;
-    if (accionLower.includes('actualizar') || accionLower.includes('modificar')) return <Info className="text-blue-500" size={20} />;
+    if (accionLower.includes('actualizar') || accionLower.includes('update') || accionLower.includes('editar')) return <Info className="text-blue-500" size={20} />;
     return <Eye className="text-slate-500" size={20} />;
   };
 
@@ -125,11 +127,12 @@ const AuditoriaPage: React.FC = () => {
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="todas">Todas las acciones</option>
-              <option value="CREATE">Crear</option>
-              <option value="UPDATE">Actualizar</option>
-              <option value="DELETE">Eliminar</option>
+              <option value="CREAR">Crear</option>
+              <option value="EDITAR">Actualizar/Editar</option>
+              <option value="ELIMINAR">Eliminar</option>
               <option value="LOGIN">Login</option>
-              <option value="LOGOUT">Logout</option>
+              <option value="LOGIN_FALLIDO">Login Fallido</option>
+              <option value="UPDATE_CONFIG">Cambio Config</option>
             </select>
           </div>
           <div className="relative">
@@ -140,8 +143,16 @@ const AuditoriaPage: React.FC = () => {
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
             >
               <option value="todos">Todos los usuarios</option>
-              {Array.from(new Set(logs.map((l: any) => l.usuario_id))).filter(Boolean).map((usuario: any) => (
-                <option key={usuario} value={usuario}>{usuario}</option>
+              {/* Usamos un Map para tener IDs únicos y nombres asociados */}
+              {Array.from(
+                logs.reduce((map, l) => {
+                  if (l.usuario_id) {
+                    map.set(l.usuario_id, l.usuario_nombre || l.usuario_email || l.usuario_id);
+                  }
+                  return map;
+                }, new Map()).entries()
+              ).map(([id, nombre]: any) => (
+                <option key={id} value={id}>{nombre}</option>
               ))}
             </select>
           </div>
@@ -168,7 +179,15 @@ const AuditoriaPage: React.FC = () => {
                       {formatearFechaLocal(log.fecha)}
                   </td>
                   <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-white">
-                    {log.usuario_id || 'Sistema'}
+                    <div className="flex flex-col">
+                      <span>{log.usuario_nombre || 'Sistema'}</span>
+                      {log.usuario_email && (
+                        <span className="text-xs text-slate-500 font-normal">{log.usuario_email}</span>
+                      )}
+                      {!log.usuario_nombre && log.usuario_id && (
+                        <span className="text-[10px] text-slate-400 font-mono truncate max-w-[150px]">{log.usuario_id}</span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -199,8 +218,8 @@ const AuditoriaPage: React.FC = () => {
       {/* Resumen por tipo de acción */}
       <Card title="Resumen por Tipo de Acción">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          {['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT'].map((tipo) => {
-            const cantidad = logs.filter((l: any) => l.accion?.includes(tipo)).length;
+          {['CREAR', 'EDITAR', 'ELIMINAR', 'LOGIN', 'UPDATE_CONFIG'].map((tipo) => {
+            const cantidad = logs.filter((l: any) => l.accion === tipo).length;
             return (
               <div key={tipo} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800 text-center">
                 <p className="text-2xl font-bold text-brand-600">{cantidad}</p>

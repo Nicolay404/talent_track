@@ -61,56 +61,11 @@ logger = logging.getLogger('apps.core')
 
 
 def _get_config_value(clave: str, default=None):
-    """Obtiene un valor de configuración tipado desde ConfiguracionSistema."""
-    try:
-        cfg = ConfiguracionSistema.objects.get(clave=clave)
-    except ConfiguracionSistema.DoesNotExist:
-        return default
-
-    tipo = (cfg.tipo or 'string').lower()
-    valor = cfg.valor
-
-    if tipo == 'boolean':
-        return str(valor).lower() in ['1', 'true', 'yes', 'on']
-    if tipo == 'number':
-        try:
-            return int(valor)
-        except (TypeError, ValueError):
-            try:
-                return float(valor)
-            except (TypeError, ValueError):
-                return default
-    return valor if valor is not None else default
+    return ConfiguracionSistema.get_value(clave, default)
 
 
-def _set_config_value(
-    clave: str,
-    valor,
-    *,
-    tipo: str,
-    categoria: str,
-    descripcion: str = '',
-    user=None,
-):
-    """Actualiza o crea una configuración tipada en ConfiguracionSistema."""
-    if tipo == 'boolean':
-        raw_valor = 'true' if bool(valor) else 'false'
-    else:
-        raw_valor = str(valor)
-
-    defaults = {
-        'valor': raw_valor,
-        'tipo': tipo,
-        'categoria': categoria,
-        'descripcion': descripcion,
-    }
-    if user is not None and getattr(user, 'is_authenticated', False):
-        defaults['actualizado_por'] = user
-
-    ConfiguracionSistema.objects.update_or_create(
-        clave=clave,
-        defaults=defaults,
-    )
+def _set_config_value(clave: str, valor, **kwargs):
+    return ConfiguracionSistema.set_value(clave, valor, **kwargs)
 
 
 class ConfiguracionSistemaViewSet(viewsets.ModelViewSet):
@@ -774,32 +729,67 @@ class ActiveSystemBannersView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        ahora = timezone.now()
+        try:
+            ahora = timezone.now()
 
-        qs = SystemBanner.objects.filter(
-            activo=True,
-            fecha_inicio__lte=ahora,
-            fecha_fin__gte=ahora,
-        )
-
-        if request.user and request.user.is_authenticated:
-            user = request.user
-            empresa_ids = list(
-                user.empresa_usuarios.values_list('empresa_id', flat=True)
+            qs = SystemBanner.objects.filter(
+                activo=True,
+                fecha_inicio__lte=ahora,
+                fecha_fin__gte=ahora,
             )
 
-            if empresa_ids:
-                qs = qs.filter(
-                    Q(target_audience=SystemBanner.TargetAudience.GLOBAL)
-                    | Q(
-                        target_audience=SystemBanner.TargetAudience.SPECIFIC_COMPANIES,
-                        empresas__id__in=empresa_ids,
+            if request.user and request.user.is_authenticated:
+                user = request.user
+                # Obtener IDs de empresas del usuario
+                try:
+                    empresa_ids = list(
+                        user.empresa_usuarios.values_list("empresa_id", flat=True)
                     )
-                )
+                except Exception:
+                    empresa_ids = []
+
+                # Obtener IDs de roles del usuario
+                try:
+                    role_ids = list(user.roles.values_list("id", flat=True))
+                except Exception:
+                    role_ids = []
+
+                # Filtro por audiencia (Global o Empresa específica)
+                is_superadmin = any(r.nombre == 'superadmin' for r in user.roles.all())
+                
+                if is_superadmin:
+                    # El SuperAdmin ve TODO lo que esté activo, sin importar la empresa
+                    pass
+                elif empresa_ids:
+                    qs = qs.filter(
+                        Q(target_audience=SystemBanner.TargetAudience.GLOBAL)
+                        | Q(
+                            target_audience=SystemBanner.TargetAudience.SPECIFIC_COMPANIES,
+                            empresas__id__in=empresa_ids,
+                        )
+                    )
+                else:
+                    # Usuarios sin empresa solo ven banners GLOBAL
+                    qs = qs.filter(target_audience=SystemBanner.TargetAudience.GLOBAL)
+
+                # Filtro adicional por Roles
+                qs = qs.filter(Q(roles__isnull=True) | Q(roles__id__in=role_ids))
             else:
-                qs = qs.filter(target_audience=SystemBanner.TargetAudience.GLOBAL)
-        else:
-            qs = qs.filter(target_audience=SystemBanner.TargetAudience.GLOBAL)
+                qs = qs.filter(
+                    target_audience=SystemBanner.TargetAudience.GLOBAL,
+                    roles__isnull=True,
+                )
+
+            qs = qs.distinct().order_by("-fecha_inicio")
+
+            serializer = SystemBannerSerializer(qs, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            # Silently fail or return empty list to avoid site-wide 500
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error en ActiveSystemBannersView: {str(e)}")
+            return Response([], status=status.HTTP_200_OK)
 
         qs = qs.distinct().order_by('-fecha_inicio')
 
@@ -1088,63 +1078,40 @@ class ResetSystemView(APIView):
             return Response({'detail': 'Contraseña incorrecta.'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Valores por defecto solicitados
-        modo_mantenimiento = False
-        permite_registro = False
-        timeout_minutos = 30
-        frecuencia_backup = 'diario'
-        retencion_logs = 90
+        defaults = {
+            'nombre_sistema': 'TalentTrack 2.0',
+            'email_soporte': 'soporte@talenttrack.com',
+            'idioma': 'es',
+            'zona_horaria': 'America/Lima',
+            'modo_mantenimiento': False,
+            'permite_registro': False,
+            'timeout_minutos': 30,
+            'notificaciones_email': True,
+            'backup_automatico': True,
+            'frecuencia_backup': 'diario',
+            'retencion_logs': 90,
+            'tamano_max_archivo': 10,
+        }
 
-        # Guardamos los valores por defecto usando el modelo existente
-        _set_config_value(
-            'modo_mantenimiento',
-            modo_mantenimiento,
-            tipo='boolean',
-            categoria='sistema',
-            descripcion='Habilita el modo mantenimiento global del sistema.',
-            user=user,
-        )
-        _set_config_value(
-            'permite_registro',
-            permite_registro,
-            tipo='boolean',
-            categoria='sistema',
-            descripcion='Permite el registro público de nuevos usuarios.',
-            user=user,
-        )
-        _set_config_value(
-            'timeout_minutos',
-            timeout_minutos,
-            tipo='number',
-            categoria='seguridad',
-            descripcion='Minutos antes de expirar una sesión inactiva.',
-            user=user,
-        )
-        _set_config_value(
-            'frecuencia_backup',
-            frecuencia_backup,
-            tipo='string',
-            categoria='backup',
-            descripcion='Frecuencia recomendada para backups automáticos.',
-            user=user,
-        )
-        _set_config_value(
-            'retencion_logs',
-            retencion_logs,
-            tipo='number',
-            categoria='logs',
-            descripcion='Días de retención de registros de auditoría.',
-            user=user,
-        )
+        # Guardamos todos los valores por defecto
+        _set_config_value('nombre_sistema', defaults['nombre_sistema'], tipo='string', categoria='general', user=user)
+        _set_config_value('email_soporte', defaults['email_soporte'], tipo='string', categoria='general', user=user)
+        _set_config_value('idioma', defaults['idioma'], tipo='string', categoria='idioma', user=user)
+        _set_config_value('zona_horaria', defaults['zona_horaria'], tipo='string', categoria='general', user=user)
+        _set_config_value('modo_mantenimiento', defaults['modo_mantenimiento'], tipo='boolean', categoria='sistema', user=user)
+        _set_config_value('permite_registro', defaults['permite_registro'], tipo='boolean', categoria='sistema', user=user)
+        _set_config_value('timeout_minutos', defaults['timeout_minutos'], tipo='number', categoria='seguridad', user=user)
+        _set_config_value('notificaciones_email', defaults['notificaciones_email'], tipo='boolean', categoria='notificaciones', user=user)
+        _set_config_value('backup_automatico', defaults['backup_automatico'], tipo='boolean', categoria='backup', user=user)
+        _set_config_value('frecuencia_backup', defaults['frecuencia_backup'], tipo='string', categoria='backup', user=user)
+        _set_config_value('retencion_logs', defaults['retencion_logs'], tipo='number', categoria='logs', user=user)
+        _set_config_value('tamano_max_archivo', defaults['tamano_max_archivo'], tipo='number', categoria='archivos', user=user)
 
         logger.info('Configuración del sistema restablecida a valores por defecto por %s', user.username)
 
         return Response({
             'detail': 'Configuración del sistema restablecida a valores por defecto.',
-            'modo_mantenimiento': modo_mantenimiento,
-            'permite_registro': permite_registro,
-            'timeout_minutos': timeout_minutos,
-            'frecuencia_backup': frecuencia_backup,
-            'retencion_logs': retencion_logs,
+            **defaults
         })
     
     @action(detail=False, methods=['get'])

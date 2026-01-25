@@ -151,6 +151,7 @@ class SystemBannerSerializer(serializers.ModelSerializer):
     """Serializer para SystemBanner con soporte de segmentación."""
 
     empresas_nombres = serializers.SerializerMethodField()
+    roles_nombres = serializers.SerializerMethodField()
 
     class Meta:
         model = SystemBanner
@@ -164,15 +165,19 @@ class SystemBannerSerializer(serializers.ModelSerializer):
             'target_audience',
             'empresas',
             'empresas_nombres',
+            'roles',
+            'roles_nombres',
             'activo',
             'mostrar_countdown',
             'requiere_confirmacion',
-            'creado_el',
         ]
-        read_only_fields = ['id', 'creado_el']
+        read_only_fields = ['id']
 
     def get_empresas_nombres(self, obj):
         return [e.razon_social for e in obj.empresas.all()]
+
+    def get_roles_nombres(self, obj):
+        return [r.nombre for r in obj.roles.all()]
 
 
 class SesionActivaSerializer(serializers.ModelSerializer):

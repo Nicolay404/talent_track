@@ -153,51 +153,36 @@ const ConfiguracionPage: React.FC = () => {
       {/* Configuración General */}
       <Card title="General">
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Nombre del Sistema
-            </label>
-            <input
-              type="text"
-              value={configuracion.nombre_sistema}
-              onChange={(e) => setConfiguracion({ ...configuracion, nombre_sistema: e.target.value })}
-              className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Email de Soporte
-            </label>
-            <input
-              type="email"
-              value={configuracion.email_soporte}
-              onChange={(e) => setConfiguracion({ ...configuracion, email_soporte: e.target.value })}
-              className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Idioma
-              </label>
+          <Input
+            label="Nombre del Sistema"
+            value={configuracion.nombre_sistema}
+            onChange={(e) => setConfiguracion({ ...configuracion, nombre_sistema: e.target.value })}
+          />
+          <Input
+            label="Email de Soporte"
+            type="email"
+            value={configuracion.email_soporte}
+            onChange={(e) => setConfiguracion({ ...configuracion, email_soporte: e.target.value })}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5 text-sm">
+              <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Idioma</span>
               <select
                 value={configuracion.idioma}
                 onChange={(e) => setConfiguracion({ ...configuracion, idioma: e.target.value })}
-                className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700/50 bg-white dark:bg-slate-900/50 px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all duration-300"
               >
                 <option value="es">Español</option>
                 <option value="en">English</option>
                 <option value="pt">Português</option>
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Zona Horaria
-              </label>
+            <div className="flex flex-col gap-1.5 text-sm">
+              <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Zona Horaria</span>
               <select
                 value={configuracion.zona_horaria}
                 onChange={(e) => setConfiguracion({ ...configuracion, zona_horaria: e.target.value })}
-                className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700/50 bg-white dark:bg-slate-900/50 px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all duration-300"
               >
                 <option value="America/Lima">Lima (UTC-5)</option>
                 <option value="America/Mexico_City">Ciudad de México (UTC-6)</option>
@@ -248,17 +233,12 @@ const ConfiguracionPage: React.FC = () => {
               <div className="w-11 h-6 bg-slate-200 peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
             </label>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Timeout de Sesión (minutos)
-            </label>
-            <input
-              type="number"
-              value={configuracion.sesion_timeout}
-              onChange={(e) => setConfiguracion({ ...configuracion, sesion_timeout: parseInt(e.target.value) })}
-              className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-            />
-          </div>
+          <Input
+            label="Timeout de Sesión (minutos)"
+            type="number"
+            value={configuracion.sesion_timeout.toString()}
+            onChange={(e) => setConfiguracion({ ...configuracion, sesion_timeout: parseInt(e.target.value) || 0 })}
+          />
         </div>
       </Card>
 
@@ -307,15 +287,13 @@ const ConfiguracionPage: React.FC = () => {
               <div className="w-11 h-6 bg-slate-200 peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-600"></div>
             </label>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Frecuencia de Backup
-              </label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5 text-sm">
+              <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Frecuencia de Backup</span>
               <select
                 value={configuracion.frecuencia_backup}
                 onChange={(e) => setConfiguracion({ ...configuracion, frecuencia_backup: e.target.value })}
-                className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700/50 bg-white dark:bg-slate-900/50 px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all duration-300"
               >
                 <option value="horario">Horario</option>
                 <option value="diario">Diario</option>
@@ -323,29 +301,19 @@ const ConfiguracionPage: React.FC = () => {
                 <option value="mensual">Mensual</option>
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Retención de Logs (días)
-              </label>
-              <input
-                type="number"
-                value={configuracion.retencion_logs}
-                onChange={(e) => setConfiguracion({ ...configuracion, retencion_logs: parseInt(e.target.value) })}
-                className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Tamaño Máximo de Archivo (MB)
-            </label>
-            <input
+            <Input
+              label="Retención de Logs (días)"
               type="number"
-              value={configuracion.tamano_max_archivo}
-              onChange={(e) => setConfiguracion({ ...configuracion, tamano_max_archivo: parseInt(e.target.value) })}
-              className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              value={configuracion.retencion_logs.toString()}
+              onChange={(e) => setConfiguracion({ ...configuracion, retencion_logs: parseInt(e.target.value) || 0 })}
             />
           </div>
+          <Input
+            label="Tamaño Máximo de Archivo (MB)"
+            type="number"
+            value={configuracion.tamano_max_archivo.toString()}
+            onChange={(e) => setConfiguracion({ ...configuracion, tamano_max_archivo: parseInt(e.target.value) || 0 })}
+          />
         </div>
       </Card>
 

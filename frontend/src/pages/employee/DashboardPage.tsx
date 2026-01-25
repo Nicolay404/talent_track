@@ -23,6 +23,7 @@ import Card from '../../components/ui/Card';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import apiClient from '../../services/apiClient';
+import ActiveBanners from '../../components/layout/ActiveBanners';
 
 /**
  * DashboardPage (Employee) - TalentTrack
@@ -137,6 +138,9 @@ const DashboardEmployee: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Banners Activos */}
+      <ActiveBanners />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

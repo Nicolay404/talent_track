@@ -3,6 +3,7 @@ import { FileText, AlertTriangle, Shield, Activity, Eye, CheckCircle } from 'luc
 import Card from '../../components/ui/Card';
 import { useAuth } from '../../hooks/useAuth';
 import { serviciosAPI } from '../../services/serviciosAPI';
+import ActiveBanners from '../../components/layout/ActiveBanners';
 
 const DashboardAuditor: React.FC = () => {
   const { usuario } = useAuth();
@@ -129,6 +130,8 @@ const DashboardAuditor: React.FC = () => {
           Monitoreo y análisis del sistema - {usuario?.username}
         </p>
       </div>
+
+      <ActiveBanners />
 
       {/* Tarjetas de Estadísticas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

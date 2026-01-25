@@ -3,6 +3,7 @@ import { Users, UserCheck, UserX, TrendingUp, Clock, Calendar, AlertCircle } fro
 import Card from '../../components/ui/Card';
 import dashboardService, { RRHHDashboardStats } from '../../services/dashboard.service';
 import { employeeService } from '../../services/employee.service';
+import ActiveBanners from '../../components/layout/ActiveBanners';
 
 const DashboardRRHH: React.FC = () => {
   const [estadisticas, setEstadisticas] = useState<RRHHDashboardStats | null>(null);
@@ -103,6 +104,8 @@ const DashboardRRHH: React.FC = () => {
           Resumen general de recursos humanos
         </p>
       </div>
+
+      <ActiveBanners />
 
       {/* Tarjetas de Estadísticas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">

@@ -38,8 +38,19 @@ class LogAuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(
                 Q(detalles__icontains=search) | 
                 Q(accion__icontains=search) | 
+                Q(entidad__icontains=search) |
                 Q(ip__icontains=search)
             )
+
+        # Filtro de acción
+        accion = self.request.query_params.get('accion', None)
+        if accion and accion != 'todas':
+            qs = qs.filter(accion__iexact=accion)
+
+        # Filtro de usuario
+        usuario_id = self.request.query_params.get('usuario_id', None)
+        if usuario_id and usuario_id != 'todos':
+            qs = qs.filter(usuario_id=usuario_id)
 
         # Filtro de entidad
         entidad = self.request.query_params.get('entidad', None)
