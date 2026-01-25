@@ -75,7 +75,16 @@ class UserViewSet(viewsets.ModelViewSet):
         es_superadmin = user.is_superuser or user.roles.filter(nombre__iexact="superadmin").exists()
         
         if es_superadmin:
-            # logger.debug(f"Usuario {user.email} (superadmin) accediendo a todos los usuarios")
+            # [OPTIMIZACIÓN] Si es superadmin, permitimos filtrar por empresa y rol
+            empresa_id = self.request.query_params.get('empresa_id')
+            role_id = self.request.query_params.get('role_id')
+            
+            if empresa_id:
+                qs = qs.filter(empresa_id=empresa_id)
+            
+            if role_id:
+                qs = qs.filter(roles__id=role_id)
+                
             return qs
             
         if hasattr(user, 'empresa_id') and user.empresa_id:

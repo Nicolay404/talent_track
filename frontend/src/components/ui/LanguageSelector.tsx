@@ -68,7 +68,7 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     <div className={`relative ${className}`}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+        className="flex items-center gap-2 px-3 py-2 text-sm text-current hover:bg-white/10 dark:hover:bg-slate-700 rounded-lg transition-colors"
         aria-label={t('common.selectLanguage')}
       >
         <Globe size={18} />

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Search, Users, Shield, Edit2, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Plus, Search, Users, Shield, Edit2, Trash2, Filter } from 'lucide-react';
 
 // ----------------------------------------------------------------------
 // ✅ RUTAS CORREGIDAS PARA: src/pages/PersonalPage.tsx
@@ -17,6 +18,7 @@ import { useAuth } from '../hooks/useAuth';
 interface Company {
   id: string;
   name: string;
+  razon_social?: string;
   nombre_comercial?: string;
 }
 
@@ -28,30 +30,51 @@ interface RoleItem {
 
 const PersonalPage: React.FC = () => {
   const { usuario: usuarioActual } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  
   const [usuarios, establecerUsuarios] = useState<User[]>([]);
   const [empresas, establecerEmpresas] = useState<Company[]>([]);
   const [listaRoles, setListaRoles] = useState<RoleItem[]>([]);
   const [cargando, establecerCargando] = useState(true);
   const [error, establecerError] = useState<string>('');
-  const [busqueda, establecerBusqueda] = useState('');
-  const [filtroRol, establecerFiltroRol] = useState<string>('todos');
+  
+  // Filtros extraídos de la URL para persistencia y compartir búsqueda
+  const busqueda = searchParams.get('q') || '';
+  const filtroRol = searchParams.get('rol') || 'todos';
+  const filtroEmpresa = searchParams.get('empresa') || 'todas';
   
   // Estados para modales
   const [modalFormulario, establecerModalFormulario] = useState(false);
   const [usuarioSeleccionado, establecerUsuarioSeleccionado] = useState<User | null>(null);
   const [modoEdicion, establecerModoEdicion] = useState(false);
 
+  // Manejadores de cambios en filtros (actualizan la URL)
+  const actualizarFiltro = (nombre: string, valor: string) => {
+    const nuevosParams = new URLSearchParams(searchParams);
+    if (valor && valor !== 'todos' && valor !== 'todas') {
+      nuevosParams.set(nombre, valor);
+    } else {
+      nuevosParams.delete(nombre);
+    }
+    setSearchParams(nuevosParams);
+  };
+
   const cargarUsuarios = useCallback(async () => {
     try {
       establecerCargando(true);
       establecerError('');
       
-      const datos = await serviciosAPI.usuarios.listarUsuarios();
+      const params: any = {};
+      if (filtroEmpresa !== 'todas') params.empresaId = filtroEmpresa;
       
-      // Aseguramos que sea un array
-      const listaLimpia = Array.isArray(datos) ? datos : [];
+      // Si hay un filtro de rol, buscamos su ID
+      if (filtroRol !== 'todos' && listaRoles.length > 0) {
+        const rolEncontrado = listaRoles.find(r => r.nombre === filtroRol);
+        if (rolEncontrado) params.roleId = rolEncontrado.id;
+      }
       
-      establecerUsuarios(listaLimpia);
+      const datos = await serviciosAPI.usuarios.listarUsuarios(params);
+      establecerUsuarios(Array.isArray(datos) ? datos : []);
 
     } catch (error: any) {
       establecerError('No se pudieron cargar los usuarios.');
@@ -59,14 +82,14 @@ const PersonalPage: React.FC = () => {
     } finally {
       establecerCargando(false);
     }
-  }, []);
+  }, [filtroEmpresa, filtroRol, listaRoles]);
 
   const cargarEmpresas = useCallback(async () => {
     try {
       const datos = await serviciosAPI.empresas.listarEmpresas();
       establecerEmpresas(Array.isArray(datos) ? datos : []);
     } catch (error) {
-      // Error silencioso
+      console.error("Error cargando empresas:", error);
     }
   }, []);
 
@@ -75,17 +98,20 @@ const PersonalPage: React.FC = () => {
       const datos = await serviciosAPI.usuarios.listarRoles();
       setListaRoles(Array.isArray(datos) ? datos : []);
     } catch (error) {
-      // Error silencioso
+      console.error("Error cargando roles:", error);
     }
   }, []);
 
-  const cargarDatos = useCallback(async () => {
-    await Promise.all([cargarUsuarios(), cargarEmpresas(), cargarRoles()]);
-  }, [cargarUsuarios, cargarEmpresas, cargarRoles]);
-
+  // Carga inicial de catálogos
   useEffect(() => {
-    cargarDatos();
-  }, [cargarDatos]);
+    cargarEmpresas();
+    cargarRoles();
+  }, [cargarEmpresas, cargarRoles]);
+
+  // Recarga de usuarios cuando cambian los filtros de la URL o se cargan los roles
+  useEffect(() => {
+    cargarUsuarios();
+  }, [cargarUsuarios]);
 
   // --- LÓGICA DE FORMULARIO ---
   const abrirFormularioCrear = () => {
@@ -124,19 +150,15 @@ const PersonalPage: React.FC = () => {
     }
   };
 
-  // --- FILTROS ---
+  // --- FILTROS (Búsqueda en cliente sobre resultados ya filtrados por empresa/rol en servidor) ---
   const usuariosFiltrados = usuarios.filter((usuario) => {
     const termino = busqueda.toLowerCase();
-    const coincideBusqueda =
+    return (
       (usuario.full_name || '').toLowerCase().includes(termino) ||
       (usuario.email || '').toLowerCase().includes(termino) ||
-      (usuario.username || '').toLowerCase().includes(termino);
-
-    const coincideRol =
-      filtroRol === 'todos' ||
-      (usuario.roles && usuario.roles.some((rol: any) => rol.nombre === filtroRol));
-
-    return coincideBusqueda && coincideRol;
+      (usuario.username || '').toLowerCase().includes(termino) ||
+      (usuario.empresa_nombre || '').toLowerCase().includes(termino)
+    );
   });
 
   // --- RENDERIZADO ---
@@ -154,58 +176,121 @@ const PersonalPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Barra de Búsqueda */}
+      {/* Filtros Avanzados */}
       <Card className="p-4">
-        <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
-            <input
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-              placeholder="Buscar por nombre, email..."
-              value={busqueda}
-              onChange={(e) => establecerBusqueda(e.target.value)}
-            />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5" />
+              <input
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm"
+                placeholder="Buscar por nombre, email..."
+                value={busqueda}
+                onChange={(e) => actualizarFiltro('q', e.target.value)}
+              />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-slate-400" />
+            <select
+              className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500"
+              value={filtroEmpresa}
+              onChange={(e) => actualizarFiltro('empresa', e.target.value)}
+            >
+              <option value="todas">Todas las Empresas</option>
+              {empresas.map(emp => (
+                <option key={emp.id} value={emp.id}>
+                  {emp.nombre_comercial || emp.razon_social || emp.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Shield className="w-4 h-4 text-slate-400" />
+            <select
+              className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500"
+              value={filtroRol}
+              onChange={(e) => actualizarFiltro('rol', e.target.value)}
+            >
+              <option value="todos">Todos los Roles</option>
+              {listaRoles.map(rol => (
+                <option key={rol.id} value={rol.nombre}>
+                  {rol.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </Card>
 
       {/* Tabla */}
       <Card className="overflow-hidden">
-        <table className="w-full">
+        <div className="overflow-x-auto">
+          <table className="w-full">
             <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Usuario</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Empresa</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Roles</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-              {usuariosFiltrados.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <td className="px-6 py-4">
-                    <div className="font-medium text-slate-900 dark:text-white">{u.full_name || u.username}</div>
-                    <div className="text-xs text-slate-500">{u.username}</div>
-                  </td>
-                  <td className="px-6 py-4 text-sm">{u.email}</td>
-                  <td className="px-6 py-4">
-                    {u.roles?.map((r: any) => (
-                        <span key={r.id} className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full mr-1">
-                            {r.nombre}
-                        </span>
-                    ))}
-                  </td>
-                  <td className="px-6 py-4 text-right flex justify-end gap-2">
-                     <button onClick={() => abrirFormularioEditar(u)} className="text-blue-500"><Edit2 className="w-5 h-5"/></button>
-                     <button onClick={() => eliminarUsuario(u)} className="text-red-500"><Trash2 className="w-5 h-5"/></button>
-                  </td>
-                </tr>
-              ))}
-              {usuariosFiltrados.length === 0 && (
+              {usuariosFiltrados.length > 0 ? (
+                usuariosFiltrados.map((u) => (
+                  <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="font-medium text-slate-900 dark:text-white">{u.full_name || u.username}</div>
+                      <div className="text-xs text-slate-500">{u.username}</div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">{u.email}</td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
+                        {u.empresa_nombre || 'Sin Empresa'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-wrap gap-1">
+                        {u.roles && u.roles.length > 0 ? (
+                          u.roles.map((r: any) => (
+                            <span key={r.id} className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-[10px] font-semibold rounded-full uppercase">
+                                {r.nombre}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-slate-400">Sin rol</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-right flex justify-end gap-3">
+                       <button 
+                        onClick={() => abrirFormularioEditar(u)} 
+                        className="p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                        title="Editar Usuario"
+                       >
+                         <Edit2 className="w-4 h-4"/>
+                       </button>
+                       <button 
+                        onClick={() => eliminarUsuario(u)} 
+                        className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                        title="Eliminar Usuario"
+                       >
+                         <Trash2 className="w-4 h-4"/>
+                       </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
                 <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-slate-500">No se encontraron usuarios</td>
+                  <td colSpan={5} className="px-6 py-10 text-center text-slate-500 dark:text-slate-400">
+                    No se encontraron usuarios con los filtros seleccionados.
+                  </td>
                 </tr>
               )}
             </tbody>
-        </table>
+          </table>
+        </div>
       </Card>
 
       {/* Modal */}

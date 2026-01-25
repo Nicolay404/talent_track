@@ -25,8 +25,11 @@ export const servicioUsuarios = {
     return respuesta.data;
   },
 
-  listarUsuarios: async (empresaId?: string): Promise<User[]> => {
-    const params = empresaId ? { empresa_id: empresaId } : {};
+  listarUsuarios: async (filtros?: { empresaId?: string; roleId?: number }): Promise<User[]> => {
+    const params: any = {};
+    if (filtros?.empresaId) params.empresa_id = filtros.empresaId;
+    if (filtros?.roleId) params.role_id = filtros.roleId;
+    
     const respuesta = await apiClient.get('/api/users/users/', { params });
     
     return extractArrayFromResponse<User>(respuesta.data);

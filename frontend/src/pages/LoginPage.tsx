@@ -166,12 +166,12 @@ const LoginPage: React.FC = () => {
       <div className="absolute top-6 right-6 z-30 flex items-center gap-4">
         <button
           onClick={toggleTheme}
-          className="group p-3 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 text-slate-800 dark:text-white transition-all backdrop-blur-md shadow-lg"
+          className="group p-3 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 text-white transition-all backdrop-blur-md shadow-lg"
           title={modoOscuro ? 'Modo Claro' : 'Modo Oscuro'}
         >
           {modoOscuro ? <Sun size={20} className="group-hover:rotate-45 transition-transform" /> : <Moon size={20} className="group-hover:-rotate-12 transition-transform" />}
         </button>
-        <div className="bg-white/20 border border-white/30 rounded-2xl px-2 py-1 backdrop-blur-md shadow-lg">
+        <div className="bg-white/20 border border-white/30 rounded-2xl px-2 py-1 backdrop-blur-md shadow-lg text-white">
           <LanguageSelector variant="dropdown" />
         </div>
       </div>
@@ -189,8 +189,8 @@ const LoginPage: React.FC = () => {
                 className="absolute inset-0 w-full h-full object-cover scale-110"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-10">
-                <h2 className="text-3xl font-bold text-white mb-2">Potencia tu Talento</h2>
-                <p className="text-white/80 text-sm max-w-[80%]">Gestiona tu carrera profesional con la plataforma líder en seguimiento de desempeño.</p>
+                <h2 className="text-3xl font-bold text-white mb-2">Tu talento, nuestra prioridad.</h2>
+                <p className="text-white/80 text-sm max-w-[80%]">La plataforma multiempresa que simplifica tu día a día.</p>
               </div>
             </div>
 

@@ -51,6 +51,7 @@ class UserSerializer(serializers.ModelSerializer):
     # Campo calculado solo para mostrar (Lectura)
     full_name = serializers.SerializerMethodField()
     empleado_id = serializers.SerializerMethodField()
+    empresa_nombre = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -59,6 +60,7 @@ class UserSerializer(serializers.ModelSerializer):
             "email",
             "username",
             "empresa_id",
+            "empresa_nombre",
             "first_name",   # Es editable (Writable)
             "last_name",    # Es editable (Writable)
             "telefono",     # Es editable (Writable)
@@ -83,6 +85,7 @@ class UserSerializer(serializers.ModelSerializer):
             "is_staff",
             "full_name", # Solo full_name es read_only
             "empleado_id",
+            "empresa_nombre",
         ]
     
     def get_full_name(self, obj):
@@ -96,6 +99,17 @@ class UserSerializer(serializers.ModelSerializer):
             return empleado.id
         except (Empleado.DoesNotExist, ImportError):
             return None
+
+    def get_empresa_nombre(self, obj):
+        """Retorna el nombre comercial o razón social de la empresa."""
+        if not obj.empresa_id:
+            return "N/A"
+        from apps.companies.models import Empresa
+        try:
+            empresa = Empresa.objects.get(id=obj.empresa_id)
+            return empresa.nombre_comercial or empresa.razon_social
+        except (Empresa.DoesNotExist, ImportError):
+            return "Empresa no encontrada"
     
     def validate_password(self, value):
         """Validar fortaleza de contraseña."""

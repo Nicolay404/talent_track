@@ -39,6 +39,8 @@ export interface User {
   fecha_contratacion?: string;
   salario?: number;
   empresa?: string | null;
+  empresa_id?: string | null;
+  empresa_nombre?: string | null;
   empleado_id?: string | null;
   avatar?: string;
   position?: string;
