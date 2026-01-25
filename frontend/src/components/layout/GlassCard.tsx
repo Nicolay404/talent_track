@@ -7,13 +7,13 @@ export const GlassCard: React.FC<{ className?: string; children: React.ReactNode
   return (
     <div 
       className={`
-        bg-white/80 dark:bg-slate-900/80 
-        backdrop-blur-xl 
-        border border-slate-200/50 dark:border-slate-700/50 
-        rounded-xl sm:rounded-2xl 
-        shadow-lg sm:shadow-xl 
-        p-4 sm:p-6 md:p-8 
-        transition-all duration-200
+        bg-white/10 dark:bg-slate-900/40 
+        backdrop-blur-md 
+        border border-white/20 dark:border-white/10 
+        rounded-2xl sm:rounded-3xl 
+        shadow-[0_8px_32px_0_rgba(0,0,0,0.3)]
+        p-6 sm:p-10 
+        transition-all duration-500
         ${className}
       `}
     >

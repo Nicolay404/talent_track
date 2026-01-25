@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { DashboardShell } from './components/layout/DashboardShell';
 import { mapBackendRole, DEFAULT_ROUTES, UserRole } from './constants/roles';
+import LogoLoader from './components/common/LogoLoader';
 
 // Páginas SuperAdmin
 import DashboardSuperAdmin from './pages/superadmin/DashboardSuperAdmin';
@@ -74,16 +75,9 @@ import PersonalPage from './pages/PersonalPage';
 const RutaProtegida: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { tokenAcceso, usuario, cargando } = useAuth();
   
-  // Si está cargando la información del usuario, mostrar loading
+  // Si está cargando la información del usuario, mostrar LogoLoader
   if (cargando) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
-          <p className="text-slate-500 dark:text-slate-400">Cargando...</p>
-        </div>
-      </div>
-    );
+    return <LogoLoader />;
   }
   
   // Si no hay token, redirigir al login

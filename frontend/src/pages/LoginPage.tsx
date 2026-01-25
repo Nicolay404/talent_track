@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Mail, X, Send, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Mail, X, Send, AlertCircle, CheckCircle2, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { GlassCard } from '../components/layout/GlassCard';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -10,6 +10,10 @@ import { useAuth } from '../hooks/useAuth';
 import { DEFAULT_ROUTES, mapBackendRole } from '../constants/roles';
 import LanguageSelector from '../components/ui/LanguageSelector';
 import apiClient from '../services/apiClient';
+import LogoLoader from '../components/common/LogoLoader';
+
+// Assets
+import FondoLogin from '../assets/FondoLogin.png';
 
 interface ValoresFormularioLogin {
   email: string;
@@ -22,17 +26,40 @@ const LoginPage: React.FC = () => {
   const [error, establecerError] = useState<string | null>(null);
   const [cargando, establecerCargando] = useState(false);
   const [loginExitoso, setLoginExitoso] = useState(false);
+  const [modoOscuro, setModoOscuro] = useState(false);
   
   // Estados para recuperación de contraseña
   const [showRecoverModal, setShowRecoverModal] = useState(false);
   const [emailRecover, setEmailRecover] = useState('');
   const [recoverStatus, setRecoverStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [mostrarPassword, setMostrarPassword] = useState(false);
 
   const navegar = useNavigate();
   const { iniciarSesion, usuario, tokenAcceso } = useAuth();
 
+  // Efecto para manejar el tema oscuro/claro
+  useEffect(() => {
+    const temaGuardado = localStorage.getItem('tt_theme');
+    if (temaGuardado === 'dark' || (!temaGuardado && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      setModoOscuro(true);
+      document.documentElement.classList.add('dark');
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const nuevoModo = !modoOscuro;
+    setModoOscuro(nuevoModo);
+    if (nuevoModo) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('tt_theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('tt_theme', 'light');
+    }
+  };
+
   // Efecto para redirigir cuando el usuario se carga después del login
-  React.useEffect(() => {
+  useEffect(() => {
     if (loginExitoso && usuario && tokenAcceso) {
       const rolUsuario = usuario.roles?.[0]?.nombre
         ? mapBackendRole(usuario.roles[0].nombre)
@@ -48,7 +75,6 @@ const LoginPage: React.FC = () => {
     establecerCargando(true);
     try {
       await iniciarSesion(valores.email, valores.password);
-      // Marcar login exitoso para que el useEffect maneje la redirección
       setLoginExitoso(true);
     } catch (e) {
       establecerError(t('auth.invalidCredentials'));
@@ -64,11 +90,9 @@ const LoginPage: React.FC = () => {
     
     setRecoverStatus('sending');
     try {
-      // Petición al backend (prefix api/users/ configurado en Django)
       await apiClient.post('/api/users/auth/password-reset/', { email: emailRecover });
       setRecoverStatus('sent');
       
-      // Cerrar modal automáticamente después de un momento
       setTimeout(() => {
         if (recoverStatus === 'sent') {
           setShowRecoverModal(false);
@@ -83,147 +107,263 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4 py-8">
-      {/* Selector de idioma en esquina superior derecha */}
-      <div className="absolute top-4 right-4">
-        <LanguageSelector variant="dropdown" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-100 dark:bg-slate-900">
+      <style>{`
+        @keyframes slideInRight {
+          from { 
+            transform: translateX(100%); 
+            opacity: 0; 
+          }
+          to { 
+            transform: translateX(0); 
+            opacity: 1; 
+          }
+        }
+        @keyframes rotate-border {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        .animate-split-card {
+          animation: slideInRight 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .border-glow-wrapper {
+          position: relative;
+          padding: 2px;
+          overflow: hidden;
+          background: rgba(185, 28, 28, 0.1);
+        }
+        .border-glow-wrapper::before {
+          content: '';
+          position: absolute;
+          width: 200%;
+          height: 200%;
+          top: -50%;
+          left: -50%;
+          background: conic-gradient(
+            transparent, 
+            transparent, 
+            transparent, 
+            #ef4444 80%, 
+            #b91c1c 100%
+          );
+          animation: rotate-border 6s linear infinite;
+          z-index: 0;
+        }
+        .slanted-edge {
+          clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%);
+        }
+      `}</style>
+
+      {/* 1. Fondo con imagen nítida (Sin líneas oblicuas) */}
+      <div 
+        className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-700 blur-[4px]"
+        style={{ backgroundImage: `url(${FondoLogin})` }}
+      >
+        <div className="absolute inset-0 bg-black/20" />
       </div>
 
-      <GlassCard className="w-full max-w-md">
-        {/* Logo y título */}
-        <div className="mb-6 sm:mb-8 text-center">
-          <div className="flex justify-center mb-4 sm:mb-6">
-            <img 
-              src="/src/assets/talenTrackLogo_SVG.svg" 
-              alt="TalentTrack Logo" 
-              className="h-12 sm:h-16 w-auto"
-            />
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            {t('auth.welcomeBack')}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2">
-            {t('auth.accessYourAccount')}
-          </p>
+      {/* Controles superiores (Idioma y Tema) */}
+      <div className="absolute top-6 right-6 z-30 flex items-center gap-4">
+        <button
+          onClick={toggleTheme}
+          className="group p-3 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 text-slate-800 dark:text-white transition-all backdrop-blur-md shadow-lg"
+          title={modoOscuro ? 'Modo Claro' : 'Modo Oscuro'}
+        >
+          {modoOscuro ? <Sun size={20} className="group-hover:rotate-45 transition-transform" /> : <Moon size={20} className="group-hover:-rotate-12 transition-transform" />}
+        </button>
+        <div className="bg-white/20 border border-white/30 rounded-2xl px-2 py-1 backdrop-blur-md shadow-lg">
+          <LanguageSelector variant="dropdown" />
         </div>
+      </div>
 
-        <form className="flex flex-col gap-4 sm:gap-5" onSubmit={handleSubmit(alEnviar)}>
-          <Input
-            label={t('auth.email')}
-            type="email"
-            placeholder="usuario@empresa.com"
-            required
-            {...register('email')}
-          />
-          <Input
-            label={t('auth.password')}
-            type="password"
-            placeholder="••••••••"
-            required
-            {...register('password')}
-          />
-
-          {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-              <p className="text-sm text-red-600 dark:text-red-400 flex items-center gap-2">
-                <span>⚠️</span>
-                {error}
-              </p>
+      {/* 2. Tarjeta de Login (Split Card) con Borde Animado */}
+      <div className="relative z-10 w-full max-w-5xl mx-4 animate-split-card">
+        <div className="border-glow-wrapper rounded-[32px] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]">
+          <div className="relative z-10 flex flex-col md:flex-row bg-white dark:bg-[#1a1a2e] rounded-[30px] overflow-hidden">
+            
+            {/* Lado Izquierdo: Hero Image con Slanted Edge */}
+            <div className="hidden md:block md:w-[45%] relative bg-slate-200 z-10 slanted-edge">
+              <img 
+                src={FondoLogin} 
+                alt="Workplace" 
+                className="absolute inset-0 w-full h-full object-cover scale-110"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-10">
+                <h2 className="text-3xl font-bold text-white mb-2">Potencia tu Talento</h2>
+                <p className="text-white/80 text-sm max-w-[80%]">Gestiona tu carrera profesional con la plataforma líder en seguimiento de desempeño.</p>
+              </div>
             </div>
-          )}
 
-          <Button type="submit" disabled={cargando} className="mt-2 w-full" size="lg">
-            {cargando ? (
-              <span className="flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                {t('auth.loggingIn')}
-              </span>
-            ) : t('auth.loginButton')}
-          </Button>
-        </form>
+            {/* Lado Derecho: Formulario con Fondo Sólido Uniforme */}
+            <div className="relative w-full md:w-[60%] md:-ml-[5%] p-8 sm:p-14 bg-white dark:bg-[#1a1a2e] flex flex-col justify-center min-h-[600px] z-0">
+              {/* Contenedor de contenido centrado */}
+              <div className="relative z-10 flex flex-col items-center">
+                {/* Logo y Encabezado - Centrados visualmente */}
+                <div className="mb-10 flex flex-col items-center text-center">
+                  <img 
+                    src="/src/assets/talenTrackLogo_SVG.svg" 
+                    alt="TalentTrack Logo" 
+                    className="h-14 w-auto mb-8 dark:brightness-110 transform translate-x-1"
+                  />
+                  <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
+                    {t('auth.welcomeBack')}
+                  </h1>
+                  <p className="text-slate-500 dark:text-slate-400 font-medium">
+                    {t('auth.accessYourAccount')}
+                  </p>
+                </div>
 
-        <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700 text-center">
-          <button 
-            type="button"
-            onClick={() => {
-              setShowRecoverModal(true);
-              setRecoverStatus('idle');
-            }}
-            className="text-xs text-blue-600 dark:text-blue-400 hover:underline transition-all"
-          >
-            {t('auth.forgotPassword')}
-          </button>
+                <form className="flex flex-col gap-6 w-full max-w-sm" onSubmit={handleSubmit(alEnviar)}>
+                  <div className="space-y-1">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
+                      {t('auth.email')}
+                    </label>
+                    <Input
+                      type="email"
+                      placeholder="usuario@empresa.com"
+                      required
+                      {...register('email')}
+                      className="h-12 px-4 rounded-xl border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
+                      {t('auth.password')}
+                    </label>
+                    <div className="relative">
+                      <Input
+                        type={mostrarPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        required
+                        {...register('password')}
+                        className="h-12 px-4 pr-12 rounded-xl border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-slate-900 dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMostrarPassword(!mostrarPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-brand-500 transition-colors"
+                        tabIndex={-1}
+                      >
+                        {mostrarPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {error && (
+                    <div className="p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl animate-fade-in flex items-center gap-3">
+                      <AlertCircle className="text-red-600 dark:text-red-400 flex-shrink-0" size={18} />
+                      <p className="text-sm text-red-600 dark:text-red-400 font-semibold">
+                        {error}
+                      </p>
+                    </div>
+                  )}
+
+                  <Button 
+                    type="submit" 
+                    disabled={cargando} 
+                    className="mt-4 h-14 w-full bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-lg font-bold shadow-lg shadow-brand-600/30 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all duration-200 border-none" 
+                  >
+                    {cargando ? (
+                      <div className="flex items-center gap-3">
+                        <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        {t('auth.loggingIn')}
+                      </div>
+                    ) : t('auth.loginButton')}
+                  </Button>
+                </form>
+
+                <div className="mt-auto pt-10 text-center">
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setShowRecoverModal(true);
+                      setRecoverStatus('idle');
+                    }}
+                    className="group text-sm font-bold text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors flex items-center justify-center gap-2 mx-auto"
+                  >
+                    <span>{t('auth.forgotPassword')}</span>
+                    <div className="w-1.5 h-1.5 rounded-full bg-slate-300 group-hover:bg-brand-500 transition-colors" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </GlassCard>
+      </div>
 
       {/* Modal de Recuperación de Contraseña */}
       {showRecoverModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <GlassCard className="w-full max-w-sm border-slate-200 dark:border-slate-700 shadow-2xl">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <Mail className="w-5 h-5 text-blue-500" />
-                Recuperar Acceso
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 p-8 sm:p-10 rounded-[25px] shadow-2xl scale-in-center border border-white/10">
+            <div className="flex justify-between items-center mb-8">
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
+                <div className="p-3 rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                  <Mail className="w-6 h-6" />
+                </div>
+                {t('auth.forgotPassword')}
               </h2>
               <button 
                 onClick={() => setShowRecoverModal(false)}
-                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
+                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors"
                 title="Cerrar"
               >
-                <X className="w-5 h-5 text-slate-500" />
+                <X className="w-6 h-6 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300" />
               </button>
             </div>
 
             {recoverStatus === 'sent' ? (
-              <div className="py-6 text-center animate-in zoom-in-95 duration-300">
-                <div className="inline-flex items-center justify-center w-12 h-12 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-full mb-4">
-                  <CheckCircle2 className="w-6 h-6" />
+              <div className="py-6 text-center animate-in zoom-in-95 duration-500">
+                <div className="inline-flex items-center justify-center w-20 h-20 bg-green-500/10 text-green-500 rounded-3xl mb-8">
+                  <CheckCircle2 className="w-10 h-10" />
                 </div>
-                <h3 className="text-base font-medium text-slate-900 dark:text-white mb-2">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
                   ¡Correo Enviado!
                 </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Si el correo existe, recibirás instrucciones en breve.<br/>
-                  <span className="font-bold text-blue-500">Revisa tu terminal/consola de Django.</span>
+                <p className="text-slate-500 dark:text-slate-400 leading-relaxed mb-8">
+                  Hemos enviado las instrucciones a tu correo.<br/>
+                  <span className="font-semibold text-brand-600">Revisa tu bandeja de entrada o spam.</span>
                 </p>
                 <Button 
-                  className="mt-6 w-full" 
-                  variant="outline" 
+                  className="w-full h-14 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-bold text-lg" 
                   onClick={() => setShowRecoverModal(false)}
                 >
                   Entendido
                 </Button>
               </div>
             ) : (
-              <form onSubmit={handleRecoverPassword} className="space-y-4">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Introduce tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.
+              <form onSubmit={handleRecoverPassword} className="space-y-8">
+                <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Introduce tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña de forma segura.
                 </p>
                 
-                <div className="relative">
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
+                    {t('auth.email')}
+                  </label>
                   <Input
-                    label="Correo Electrónico"
                     type="email"
                     placeholder="ejemplo@talenttrack.com"
                     value={emailRecover}
                     onChange={(e) => setEmailRecover(e.target.value)}
                     required
                     autoFocus
+                    className="h-12 px-4 rounded-xl border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50"
                   />
                 </div>
 
                 {recoverStatus === 'error' && (
-                  <div className="flex items-center gap-2 p-3 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg">
-                    <AlertCircle className="w-4 h-4" />
-                    Hubo un problema al enviar el correo. Reintente.
+                  <div className="flex items-center gap-3 p-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                    Hubo un problema. Por favor, reintenta en unos momentos.
                   </div>
                 )}
 
-                <div className="flex gap-3 pt-2">
+                <div className="flex gap-4 pt-4">
                   <Button 
                     type="button" 
                     variant="ghost" 
-                    className="flex-1"
+                    className="flex-1 h-14 rounded-xl font-bold text-slate-600 dark:text-slate-400"
                     onClick={() => setShowRecoverModal(false)}
                     disabled={recoverStatus === 'sending'}
                   >
@@ -231,14 +371,14 @@ const LoginPage: React.FC = () => {
                   </Button>
                   <Button 
                     type="submit" 
-                    className="flex-1 gap-2"
+                    className="flex-1 h-14 gap-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold shadow-lg shadow-brand-600/30"
                     disabled={recoverStatus === 'sending' || !emailRecover}
                   >
                     {recoverStatus === 'sending' ? (
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
                     ) : (
                       <>
-                        <Send className="w-4 h-4" />
+                        <Send className="w-5 h-5" />
                         Enviar
                       </>
                     )}
@@ -246,11 +386,15 @@ const LoginPage: React.FC = () => {
                 </div>
               </form>
             )}
-          </GlassCard>
+          </div>
         </div>
       )}
+
+      {/* Pantalla de carga animada (LogoLoader) */}
+      {(cargando || loginExitoso) && <LogoLoader />}
     </div>
   );
 };
 
 export default LoginPage;
+
