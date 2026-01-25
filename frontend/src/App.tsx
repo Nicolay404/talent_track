@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import { AuthProvider } from './context/AuthContext';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import { useAuth } from './hooks/useAuth';
 import { DashboardShell } from './components/layout/DashboardShell';
 import { mapBackendRole, DEFAULT_ROUTES, UserRole } from './constants/roles';
@@ -327,6 +329,7 @@ const App: React.FC = () => {
   return (
     <AuthProvider>
       <RutasAplicacion />
+      <ToastContainer position="bottom-right" theme="colored" />
     </AuthProvider>
   );
 };

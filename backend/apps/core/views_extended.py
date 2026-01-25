@@ -444,6 +444,18 @@ class AlertaCriticaViewSet(viewsets.ModelViewSet):
         
         return Response(AlertaCriticaSerializer(alerta).data)
     
+    @action(detail=False, methods=['post'])
+    def limpiar_alertas(self, request):
+        """Marca todas las alertas activas como resueltas."""
+        count = AlertaCritica.objects.filter(estado__in=['nueva', 'vista', 'en_proceso']).update(
+            estado='resuelta',
+            resuelta_por=request.user,
+            fecha_resolucion=timezone.now(),
+            notas_resolucion='Limpieza masiva por administrador'
+        )
+        logger.warning(f"Limpieza masiva de {count} alertas por {request.user.email}")
+        return Response({'detail': f'Se han resuelto {count} alertas', 'count': count})
+    
     @action(detail=False, methods=['get'])
     def resumen(self, request):
         """Obtener resumen de alertas."""
@@ -531,6 +543,7 @@ class SesionActivaViewSet(viewsets.ModelViewSet):
     serializer_class = SesionActivaSerializer
     permission_classes = [IsSuperAdmin]
     http_method_names = ['get', 'post']  # solo lectura + acciones
+    pagination_class = None  # Ver todas las sesiones activas en el dashboard
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -615,12 +628,28 @@ class SesionActivaViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'], url_path='desconectar_todas')
     def desconectar_todas(self, request):
-        """Desconecta todas las sesiones activas excepto las del usuario actual."""
+        """Desconecta todas las sesiones activas excepto la sesión actual del administrador."""
         motivo = request.data.get('motivo') or 'Desconexión masiva por administrador'
 
-        sesiones = list(
-            SesionActiva.objects.filter(activa=True).exclude(usuario=request.user)
-        )
+        # Identificar el JTI de la sesión actual si es posible
+        current_jti = None
+        auth_obj = getattr(request, 'auth', None)
+        if auth_obj:
+            try:
+                # Si es un objeto de token JWT, tendrá el campo jti
+                current_jti = auth_obj.get('jti')
+            except Exception:
+                pass
+
+        qs = SesionActiva.objects.filter(activa=True)
+        
+        if current_jti:
+            # Excluimos SOLO la sesión actual
+            sesiones = list(qs.exclude(token_hash=current_jti))
+        else:
+            # Fallback: excluir todas las sesiones del usuario administrador
+            sesiones = list(qs.exclude(usuario=request.user))
+
         for s in sesiones:
             s.motivo_cierre = motivo
 

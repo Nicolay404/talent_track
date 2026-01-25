@@ -381,6 +381,11 @@ export const servicioAlertas = {
     return respuesta.data;
   },
 
+  limpiarAlertas: async (): Promise<any> => {
+    const respuesta = await apiClient.post('/api/core/alertas/limpiar_alertas/');
+    return respuesta.data;
+  },
+
   crearAlerta: async (datos: { tipo?: string; titulo: string; descripcion?: string; prioridad?: string }): Promise<any> => {
     const payload = {
       tipo: datos.tipo || 'error_sistema',

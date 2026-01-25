@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Bell, AlertTriangle, CheckCircle, Clock, Filter, 
-  Eye, Shield, Server, LogIn, XCircle, RefreshCw 
+  Eye, Shield, Server, LogIn, XCircle, RefreshCw, Trash2
 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { serviciosExtendidos } from '../../services/serviciosExtendidos';
+import { toast } from 'react-toastify';
 
 interface Alerta {
   id: string;
@@ -61,12 +62,32 @@ const AlertasPage: React.FC = () => {
     try {
       setGuardando(true);
       await serviciosExtendidos.alertas.resolverAlerta(alertaSeleccionada.id, notasResolucion);
+      toast.success('Alerta resuelta correctamente');
       setModalResolver(false);
       setNotasResolucion('');
       setAlertaSeleccionada(null);
       cargarDatos();
     } catch (error) {
       console.error('Error resolviendo alerta:', error);
+      toast.error('Error al resolver la alerta');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const handleLimpiarAlertas = async () => {
+    if (!window.confirm('¿Estás seguro de que quieres marcar TODAS las alertas actuales como resueltas?')) {
+      return;
+    }
+
+    try {
+      setGuardando(true);
+      const resultado = await serviciosExtendidos.alertas.limpiarAlertas();
+      toast.success(`${resultado.count} alertas han sido resueltas`);
+      cargarDatos();
+    } catch (error) {
+      console.error('Error limpiando alertas:', error);
+      toast.error('Error al limpiar las alertas');
     } finally {
       setGuardando(false);
     }
@@ -127,9 +148,16 @@ const AlertasPage: React.FC = () => {
             <p className="text-slate-500 dark:text-slate-400">Monitoreo de alertas de seguridad y sistema</p>
           </div>
         </div>
-        <Button onClick={cargarDatos} variant="outline">
-          <RefreshCw size={16} className="mr-1" /> Actualizar
-        </Button>
+        <div className="flex gap-2">
+          {alertas.length > 0 && (
+            <Button onClick={handleLimpiarAlertas} variant="outline" className="text-red-600 border-red-200 hover:bg-red-50">
+              <Trash2 size={16} className="mr-1" /> Limpiar Todo
+            </Button>
+          )}
+          <Button onClick={cargarDatos} variant="outline">
+            <RefreshCw size={16} className="mr-1" /> Actualizar
+          </Button>
+        </div>
       </div>
 
       {/* Estadísticas */}
