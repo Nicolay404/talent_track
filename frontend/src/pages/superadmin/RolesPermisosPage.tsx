@@ -4,6 +4,7 @@ import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { serviciosExtendidos } from '../../services/serviciosExtendidos';
+import { toast } from 'react-toastify';
 
 interface Rol {
   id: number;
@@ -39,8 +40,7 @@ interface PlantillaRol {
 
 const RolesPermisosPage: React.FC = () => {
   const [roles, setRoles] = useState<Rol[]>([]);
-  const [permisos, setPermisos] = useState<Permiso[]>([]);
-  const [categorias, setCategorias] = useState<{codigo: string; nombre: string}[]>([]);
+  const [categorias, setCategorias] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
   const [tabActiva, setTabActiva] = useState<'equipo' | 'plantillas'>('equipo');
   const [rolSeleccionado, setRolSeleccionado] = useState<Rol | null>(null);
@@ -62,13 +62,11 @@ const RolesPermisosPage: React.FC = () => {
   const cargarDatos = async () => {
     try {
       setCargando(true);
-      const [rolesData, permisosData, categoriasData] = await Promise.all([
+      const [rolesData, categoriasData] = await Promise.all([
         serviciosExtendidos.rolesPermisos.listarRoles(),
-        serviciosExtendidos.rolesPermisos.listarPermisos(),
         serviciosExtendidos.rolesPermisos.obtenerCategoriasPermisos(),
       ]);
       setRoles(rolesData);
-      setPermisos(permisosData);
       setCategorias(categoriasData);
     } catch (error) {
       console.error('Error cargando datos:', error);
@@ -122,21 +120,15 @@ const RolesPermisosPage: React.FC = () => {
     try {
       setGuardando(true);
       
-      // Primero remover todos los permisos actuales
-      const permisosActuales = rolSeleccionado.permisos_asignados.map(p => p.id);
-      if (permisosActuales.length > 0) {
-        await serviciosExtendidos.rolesPermisos.removerPermisosRol(rolSeleccionado.id, permisosActuales);
-      }
+      // El backend ahora maneja la sincronización total (reemplazo) en un solo POST
+      await serviciosExtendidos.rolesPermisos.asignarPermisosRol(rolSeleccionado.id, permisosSeleccionados);
       
-      // Luego asignar los nuevos
-      if (permisosSeleccionados.length > 0) {
-        await serviciosExtendidos.rolesPermisos.asignarPermisosRol(rolSeleccionado.id, permisosSeleccionados);
-      }
-      
+      toast.success('Permisos actualizados correctamente');
       setModalPermisos(false);
       cargarDatos();
     } catch (error) {
       console.error('Error guardando permisos:', error);
+      toast.error('Error al guardar los permisos');
     } finally {
       setGuardando(false);
     }
@@ -152,11 +144,6 @@ const RolesPermisosPage: React.FC = () => {
     };
     return nombres[nombre] || nombre;
   };
-
-  const permisosPorCategoria = categorias.map(cat => ({
-    ...cat,
-    permisos: permisos.filter(p => p.categoria === cat.codigo)
-  }));
 
   const getModuloFromCodigo = (codigo: string): string => {
     const [modulo] = codigo.split('.') as [string, ...string[]];
@@ -185,6 +172,25 @@ const RolesPermisosPage: React.FC = () => {
         ? prev.filter((id) => id !== permisoId)
         : [...prev, permisoId]
     );
+  };
+
+  const guardarPermisosPlantilla = async () => {
+    if (!plantillaSeleccionada) return;
+    
+    try {
+      setGuardando(true);
+      await serviciosExtendidos.rolesPermisos.asignarPermisosRol(plantillaSeleccionada.id, permisosPlantillaSeleccionados);
+      
+      toast.success('Plantilla de rol actualizada correctamente');
+      setModalPlantilla(false);
+      setPlantillasCargadas(false);
+      cargarPlantillas();
+    } catch (error) {
+      console.error('Error guardando plantilla:', error);
+      toast.error('No se pudo actualizar la plantilla');
+    } finally {
+      setGuardando(false);
+    }
   };
 
   if (cargando) {
@@ -361,38 +367,45 @@ const RolesPermisosPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="space-y-6 max-h-[60vh] overflow-y-auto">
-            {permisosPorCategoria.map((categoria) => (
-              categoria.permisos.length > 0 && (
-                <div key={categoria.codigo} className="space-y-2">
-                  <h4 className="font-semibold text-slate-900 dark:text-white border-b pb-2">
+          <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
+            {categorias.map((categoria) => (
+              categoria.permisos && categoria.permisos.length > 0 && (
+                <div key={categoria.codigo} className="space-y-3">
+                  <h4 className="font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2 flex justify-between items-center">
                     {categoria.nombre}
+                    <span className="text-xs font-normal text-slate-400">
+                      {categoria.permisos.length} permisos
+                    </span>
                   </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {categoria.permisos.map((permiso) => (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {categoria.permisos.map((permiso: any) => (
                       <label
                         key={permiso.id}
-                        className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors ${
+                        className={`group flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-all border-2 ${
                           permisosSeleccionados.includes(permiso.id)
-                            ? 'bg-brand-100 dark:bg-brand-900 border-2 border-brand-500'
-                            : 'bg-slate-50 dark:bg-slate-800 border-2 border-transparent hover:border-slate-300'
+                            ? 'bg-brand-50/50 dark:bg-brand-900/20 border-brand-500 shadow-sm'
+                            : 'bg-slate-50 dark:bg-slate-800/50 border-transparent hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={permisosSeleccionados.includes(permiso.id)}
-                          onChange={() => togglePermiso(permiso.id)}
-                          className="w-4 h-4 text-brand-600 rounded focus:ring-brand-500"
-                        />
-                        <div>
-                          <p className="font-medium text-sm text-slate-900 dark:text-white">
+                        <div className="mt-0.5">
+                          <input
+                            type="checkbox"
+                            checked={permisosSeleccionados.includes(permiso.id)}
+                            onChange={() => togglePermiso(permiso.id)}
+                            className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500 transition-transform group-hover:scale-110"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <p className={`font-semibold text-sm transition-colors ${
+                            permisosSeleccionados.includes(permiso.id)
+                              ? 'text-brand-900 dark:text-brand-100'
+                              : 'text-slate-900 dark:text-white'
+                          }`}>
                             {permiso.nombre || permiso.codigo}
                           </p>
-                          {permiso.descripcion && (
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                              {permiso.descripcion}
-                            </p>
-                          )}
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-tight">
+                            {permiso.descripcion || `Permiso técnico: ${permiso.codigo}`}
+                          </p>
                         </div>
                       </label>
                     ))}
@@ -419,74 +432,79 @@ const RolesPermisosPage: React.FC = () => {
         </div>
       </Modal>
 
-      {/* Modal de plantilla de rol (sólo visual, aún sin persistencia) */}
+      {/* Modal de plantilla de rol */}
       <Modal
         isOpen={modalPlantilla}
         onClose={() => setModalPlantilla(false)}
         title={
           plantillaSeleccionada
-            ? `Plantilla: ${getNombreRol(plantillaSeleccionada.codigo)}`
+            ? `Configurar Plantilla: ${getNombreRol(plantillaSeleccionada.codigo)}`
             : 'Plantilla de rol'
         }
       >
         {plantillaSeleccionada && (
-          <div className="space-y-4 max-h-[60vh] overflow-y-auto">
-            {Object.entries(permisosPlantillaPorModulo).map(([modulo, permisosModulo]) => (
-              <div key={modulo} className="space-y-2">
-                <h4 className="font-semibold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2">
-                  {modulo}
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {permisosModulo.map((permiso) => (
-                    <label
-                      key={permiso.id}
-                      className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors cursor-pointer ${
-                        permisosPlantillaSeleccionados.includes(permiso.id)
-                          ? 'bg-brand-50/70 dark:bg-brand-900/40 border-brand-400/70 dark:border-brand-500/80'
-                          : 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-500'
-                      }`}
-                    >
-                      <div>
-                        <p className="text-sm font-medium text-slate-900 dark:text-white">
-                          {permiso.codigo}
-                        </p>
-                        {permiso.descripcion && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {permiso.descripcion}
-                          </p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => togglePermisoPlantilla(permiso.id)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+          <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
+            <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-500 mb-4">
+              <p className="text-xs text-blue-800 dark:text-blue-200">
+                Los cambios en esta plantilla afectarán a los nuevos roles creados para clientes, 
+                pero no modificarán automáticamente los roles ya asignados a empresas existentes.
+              </p>
+            </div>
+            {categorias.map((categoria) => (
+              categoria.permisos && categoria.permisos.length > 0 && (
+                <div key={categoria.codigo} className="space-y-3">
+                  <h4 className="font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2 mb-3">
+                    {categoria.nombre}
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {categoria.permisos.map((permiso: any) => (
+                      <label
+                        key={permiso.id}
+                        className={`group flex items-start gap-3 p-3 rounded-xl border-2 transition-all cursor-pointer ${
                           permisosPlantillaSeleccionados.includes(permiso.id)
-                            ? 'bg-brand-500'
-                            : 'bg-slate-300 dark:bg-slate-600'
+                            ? 'bg-brand-50/50 dark:bg-brand-900/20 border-brand-500'
+                            : 'bg-slate-50 dark:bg-slate-800/50 border-transparent hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
-                        <span
-                          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                        <div className="mt-0.5">
+                          <input
+                            type="checkbox"
+                            checked={permisosPlantillaSeleccionados.includes(permiso.id)}
+                            onChange={() => togglePermisoPlantilla(permiso.id)}
+                            className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500 transition-transform group-hover:scale-110"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <p className={`font-semibold text-sm transition-colors ${
                             permisosPlantillaSeleccionados.includes(permiso.id)
-                              ? 'translate-x-5'
-                              : 'translate-x-1'
-                          }`}
-                        />
-                      </button>
-                    </label>
-                  ))}
+                              ? 'text-brand-900 dark:text-brand-100'
+                              : 'text-slate-900 dark:text-white'
+                          }`}>
+                            {permiso.nombre || permiso.codigo}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {permiso.codigo}
+                          </p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )
             ))}
           </div>
         )}
 
         <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
           <Button variant="outline" onClick={() => setModalPlantilla(false)}>
-            Cerrar
+            Cancelar
           </Button>
-          <Button variant="outline" disabled>
-            Próximamente: Crear rol desde plantilla
+          <Button onClick={guardarPermisosPlantilla} disabled={guardando}>
+            {guardando ? (
+              <><div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2" /> Guardando...</>
+            ) : (
+              <><Save size={16} className="mr-1" /> Guardar Definición</>
+            )}
           </Button>
         </div>
       </Modal>

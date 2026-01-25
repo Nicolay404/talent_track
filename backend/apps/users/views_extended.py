@@ -43,10 +43,46 @@ class PermisoViewSet(viewsets.ModelViewSet):
     
     @action(detail=False, methods=['get'])
     def categorias(self, request):
-        """Obtener lista de categorías de permisos."""
-        # El modelo Permiso actual no define categorías; devolvemos
-        # una lista vacía para mantener compatibilidad con el frontend.
-        return Response([])
+        """Obtener lista de permisos agrupados por módulos corporativos."""
+        permisos = self.get_queryset()
+        
+        # Mapeo de prefijos técnicos a nombres amigables de módulos
+        modulos_config = {
+            'attendance': {'nombre': 'Asistencia', 'orden': 1},
+            'leaves': {'nombre': 'Permisos y Ausencias', 'orden': 2},
+            'kpi': {'nombre': 'KPIs y Metas', 'orden': 3},
+            'reports': {'nombre': 'Reportes', 'orden': 4},
+            'users': {'nombre': 'Usuarios y Seguridad', 'orden': 5},
+            'companies': {'nombre': 'Empresas', 'orden': 6},
+            'core': {'nombre': 'Configuración Base', 'orden': 7}
+        }
+        
+        grouped = {}
+        for p in permisos:
+            prefix = p.codigo.split('.')[0] if '.' in p.codigo else 'general'
+            config = modulos_config.get(prefix, {'nombre': prefix.capitalize(), 'orden': 99})
+            
+            if prefix not in grouped:
+                grouped[prefix] = {
+                    'codigo': prefix,
+                    'nombre': config['nombre'],
+                    'orden': config['orden'],
+                    'permisos': []
+                }
+            
+            # Enriquecemos el objeto permiso con el nombre amigable (si no lo tiene)
+            p_data = PermisoSerializer(p).data
+            if not p_data.get('descripcion'):
+                accion = p.codigo.split('.')[1] if '.' in p.codigo else p.codigo
+                p_data['nombre'] = accion.replace('_', ' ').capitalize()
+            else:
+                p_data['nombre'] = p.descripcion
+                
+            grouped[prefix]['permisos'].append(p_data)
+            
+        # Ordenar módulos por el campo orden
+        resultado = sorted(grouped.values(), key=lambda x: x['orden'])
+        return Response(resultado)
 
 
 class RoleExtendedViewSet(viewsets.ModelViewSet):
@@ -121,42 +157,53 @@ class RoleExtendedViewSet(viewsets.ModelViewSet):
         """Gestionar permisos del rol."""
         rol = self.get_object()
         
+        # [SEGURIDAD - Paso 4] Protección del rol superadmin
+        if rol.nombre == Role.ROLE_SUPERADMIN and request.method != 'GET':
+            return Response(
+                {'detail': 'El rol superadmin tiene acceso total por defecto y no puede ser modificado manualmente.'}, 
+                status=status.HTTP_403_FOR_PERMISSION_DENIED
+            )
+        
         if request.method == 'GET':
-            # Obtener permisos actuales del rol
-            permisos = RolPermiso.objects.filter(rol=rol).select_related('permiso')
+            # Si es superadmin, devolvemos virtualmente todos los permisos
+            if rol.nombre == Role.ROLE_SUPERADMIN:
+                permisos = Permiso.objects.all()
+            else:
+                permisos = [rp.permiso for rp in RolPermiso.objects.filter(rol=rol).select_related('permiso')]
+                
             return Response({
                 'rol_id': rol.id,
                 'rol_nombre': rol.nombre,
-                'permisos': PermisoSerializer([rp.permiso for rp in permisos], many=True).data
+                'permisos': PermisoSerializer(permisos, many=True).data
             })
         
         elif request.method == 'POST':
-            # Asignar permisos al rol
+            # [LÓGICA DE PLANTILLA - Paso 2] Sincronizar permisos (Reemplazo total)
             serializer = AsignarPermisosSerializer(data=request.data)
             if not serializer.is_valid():
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
             
             permisos_ids = serializer.validated_data['permisos_ids']
-            permisos_asignados = []
             
-            for permiso_id in permisos_ids:
-                try:
-                    permiso = Permiso.objects.get(pk=permiso_id)
-                    rp, created = RolPermiso.objects.get_or_create(
-                        rol=rol,
-                        permiso=permiso,
-                        defaults={'otorgado_por': request.user}
-                    )
-                    if created:
-                        permisos_asignados.append(permiso.codigo)
-                except Permiso.DoesNotExist:
-                    pass
+            # Limpiar permisos anteriores
+            RolPermiso.objects.filter(rol=rol).delete()
             
-            logger.info(f"Permisos {permisos_asignados} asignados al rol {rol.nombre} por {request.user.email}")
+            # Asignar los nuevos
+            objetos_rp = []
+            for p_id in permisos_ids:
+                objetos_rp.append(RolPermiso(
+                    rol=rol, 
+                    permiso_id=p_id, 
+                    otorgado_por=request.user
+                ))
+            
+            RolPermiso.objects.bulk_create(objetos_rp)
+            
+            logger.info(f"Permisos actualizados para el rol {rol.nombre} por {request.user.email}. Total: {len(objetos_rp)}")
             
             return Response({
-                'detail': f'{len(permisos_asignados)} permisos asignados',
-                'permisos_asignados': permisos_asignados
+                'detail': f'Se han actualizado {len(objetos_rp)} permisos.',
+                'total': len(objetos_rp)
             })
         
         elif request.method == 'DELETE':
