@@ -370,7 +370,7 @@ const FormularioUsuario: React.FC<any> = ({ usuario, roles, modoEdicion, alGuard
     return (
         <form onSubmit={submit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-                <div><label className="text-sm">Email</label><Input value={form.email} onChange={e => setForm({...form, email: e.target.value})} required disabled={modoEdicion}/></div>
+                <div><label className="text-sm">Email</label><Input value={form.email} onChange={e => setForm({...form, email: e.target.value})} required /></div>
                 <div><label className="text-sm">Usuario</label><Input value={form.username} onChange={e => setForm({...form, username: e.target.value})} required/></div>
                 <div><label className="text-sm">Nombre</label><Input value={form.first_name} onChange={e => setForm({...form, first_name: e.target.value})} required/></div>
                 <div><label className="text-sm">Apellido</label><Input value={form.last_name} onChange={e => setForm({...form, last_name: e.target.value})} required/></div>

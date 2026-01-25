@@ -23,7 +23,8 @@ const PerfilPage: React.FC = () => {
     telefono: '',
     direccion: '',
     rol: '',
-    avatar: '' as string | null // Url de la imagen
+    avatar: '' as string | null, // Url de la imagen
+    mfa_habilitado: false
   });
 
   const cargarPerfil = useCallback(async () => {
@@ -40,7 +41,8 @@ const PerfilPage: React.FC = () => {
         telefono: datos.telefono || '',
         direccion: datos.direccion || '',
         rol: datos.roles?.[0]?.nombre || 'Sin Rol',
-        avatar: datos.avatar || null
+        avatar: datos.avatar || null,
+        mfa_habilitado: datos.mfa_habilitado || false
       });
 
     } catch (error) {
@@ -89,8 +91,10 @@ const PerfilPage: React.FC = () => {
       const datosAEnviar = {
         first_name: form.first_name,
         last_name: form.last_name,
+        username: form.username,
         telefono: form.telefono,
         direccion: form.direccion,
+        mfa_habilitado: form.mfa_habilitado,
       };
 
       await serviciosAPI.usuarios.actualizarPerfil(datosAEnviar);
@@ -222,6 +226,19 @@ const PerfilPage: React.FC = () => {
               </div>
 
               <div className="md:col-span-2">
+                <label className="block text-sm font-medium mb-1">Nombre de Usuario (Username)</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border rounded-lg"
+                    value={form.username}
+                    onChange={e => setForm({...form, username: e.target.value})}
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-2">
                 <label className="block text-sm font-medium mb-1">Correo Electrónico</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -258,6 +275,18 @@ const PerfilPage: React.FC = () => {
                     onChange={e => setForm({...form, direccion: e.target.value})}
                   />
                 </div>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4"
+                    checked={form.mfa_habilitado}
+                    onChange={e => setForm({...form, mfa_habilitado: e.target.checked})}
+                  />
+                  <span className="text-sm font-medium">Habilitar Multi-Factor Authentication (MFA)</span>
+                </label>
               </div>
 
             </div>

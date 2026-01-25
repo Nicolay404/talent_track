@@ -146,10 +146,14 @@ class UserSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """Actualizar usuario, encriptando contraseña si se proporciona."""
+        # Detectar si el email cambió para sincronizar con Empleado
+        old_email = instance.email
+        new_email = validated_data.get("email", old_email)
+        
         # 1. Extraer password si viene
         password = validated_data.pop("password", None)
         
-        # 2. Actualizar campos normales (incluye nombres, direccion, telefono)
+        # 2. Actualizar campos normales
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
             
@@ -159,6 +163,19 @@ class UserSerializer(serializers.ModelSerializer):
             logger.info(f"Contraseña actualizada para: {instance.email}")
             
         instance.save()
+
+        # Sincronizar con Empleado si el email cambió
+        if old_email != new_email:
+            try:
+                from apps.hr.models import Empleado
+                empleado = Empleado.objects.filter(usuario=instance).first()
+                if empleado:
+                    empleado.email = new_email
+                    empleado.save()
+                    logger.info(f"Email sincronizado en Empleado para el usuario {instance.id}")
+            except (ImportError, Exception) as e:
+                logger.error(f"Error sincronizando email con Empleado: {e}")
+
         return instance
 
 
