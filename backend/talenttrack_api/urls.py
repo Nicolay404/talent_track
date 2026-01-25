@@ -36,6 +36,7 @@ urlpatterns = [
     path("api/", include(router.urls)),
     path("api/users/", include("apps.users.urls")),
     path("api/companies/", include("apps.companies.urls")),
+    path("api/catalogos/", include("apps.core.urls_catalogos")),
     path("api/rrhh/", include("apps.rrhh.urls")),
     path("api/hr/", include("apps.hr.urls")),
     path("api/v1/hr/", include("apps.hr.urls")),

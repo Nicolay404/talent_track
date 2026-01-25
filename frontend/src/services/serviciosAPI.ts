@@ -443,6 +443,59 @@ export const servicioCatalogos = {
     await apiClient.delete(`/api/catalogos/sectores/${id}/`);
   },
 
+  // Monedas
+  obtenerMonedas: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/catalogos/monedas/');
+    return extractArrayFromResponse(respuesta.data);
+  },
+
+  crearMoneda: async (data: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/catalogos/monedas/', data);
+    return respuesta.data;
+  },
+
+  editarMoneda: async (id: number | string, data: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/catalogos/monedas/${id}/`, data);
+    return respuesta.data;
+  },
+
+  eliminarMoneda: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/catalogos/monedas/${id}/`);
+  },
+
+  sincronizarMonedas: async (): Promise<any> => {
+    const respuesta = await apiClient.post('/api/catalogos/monedas/sincronizar/');
+    return respuesta.data;
+  },
+
+  // Feriados
+  obtenerFeriados: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/catalogos/feriados/');
+    return extractArrayFromResponse(respuesta.data);
+  },
+
+  crearFeriado: async (data: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/catalogos/feriados/', data);
+    return respuesta.data;
+  },
+
+  editarFeriado: async (id: number | string, data: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/catalogos/feriados/${id}/`, data);
+    return respuesta.data;
+  },
+
+  eliminarFeriado: async (id: number | string): Promise<void> => {
+    await apiClient.delete(`/api/catalogos/feriados/${id}/`);
+  },
+
+  importarFeriadosNacionales: async (year: number, countryCode: string): Promise<any> => {
+    const respuesta = await apiClient.post('/api/catalogos/feriados/importar_nacionales/', {
+      year,
+      country_code: countryCode
+    });
+    return respuesta.data;
+  },
+
   // Tipos de Ausencia
   obtenerTiposAusencia: async (): Promise<any[]> => {
     const respuesta = await apiClient.get('/api/hr/tipos-ausencia/');

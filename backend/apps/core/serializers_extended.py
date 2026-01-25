@@ -6,6 +6,8 @@ from .models_extended import (
     Pais,
     Banco,
     SectorIndustrial,
+    Moneda,
+    Feriado,
     ConfiguracionSistema,
     PlantillaEmail,
     TextoLegal,
@@ -38,6 +40,7 @@ class PaisSerializer(serializers.ModelSerializer):
             'codigo_iso',
             'moneda_oficial',
             'simbolo_moneda',
+            'empresa',
         ]
 
 
@@ -49,6 +52,7 @@ class SectorIndustrialSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'nombre',
+            'empresa',
         ]
 
 
@@ -65,7 +69,24 @@ class BancoSerializer(serializers.ModelSerializer):
             'codigo_swift',
             'pais',
             'pais_nombre',
+            'empresa',
         ]
+
+
+class MonedaSerializer(serializers.ModelSerializer):
+    """Serializer para el catálogo de monedas."""
+
+    class Meta:
+        model = Moneda
+        fields = '__all__'
+
+
+class FeriadoSerializer(serializers.ModelSerializer):
+    """Serializer para el catálogo de feriados."""
+
+    class Meta:
+        model = Feriado
+        fields = '__all__'
 
 
 class ConfiguracionSistemaSerializer(serializers.ModelSerializer):

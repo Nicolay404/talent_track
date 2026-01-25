@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Input';
 import { serviciosExtendidos } from '../../services/serviciosExtendidos';
+import { toast } from 'react-toastify';
 
 const ConfiguracionPage: React.FC = () => {
   const [configuracion, setConfiguracion] = useState({
@@ -20,6 +21,7 @@ const ConfiguracionPage: React.FC = () => {
     retencion_logs: 90,
     tamano_max_archivo: 10,
     sesion_timeout: 30,
+    exchangerate_api_key: '',
   });
 
   const [cargando, setCargando] = useState(false);
@@ -52,6 +54,8 @@ const ConfiguracionPage: React.FC = () => {
         frecuencia_backup: data.frecuencia_backup || prev.frecuencia_backup,
         retencion_logs: data.retencion_logs ?? prev.retencion_logs,
         tamano_max_archivo: data.tamano_max_archivo ?? prev.tamano_max_archivo,
+        // Integraciones
+        exchangerate_api_key: data.exchangerate_api_key || '',
       }));
     } catch (error) {
       console.error('Error al recargar la configuración del sistema:', error);
@@ -85,13 +89,14 @@ const ConfiguracionPage: React.FC = () => {
         frecuencia_backup: configuracion.frecuencia_backup,
         retencion_logs: configuracion.retencion_logs,
         tamano_max_archivo: configuracion.tamano_max_archivo,
+        exchangerate_api_key: configuracion.exchangerate_api_key,
       };
 
       await serviciosExtendidos.configuracion.actualizarConfiguracionSistema(payload);
-      alert('Configuración guardada exitosamente');
+      toast.success('Configuración guardada exitosamente');
     } catch (error) {
       console.error('Error al guardar la configuración del sistema:', error);
-      alert('Error al guardar la configuración del sistema');
+      toast.error('Error al guardar la configuración del sistema');
     } finally {
       setGuardando(false);
     }
@@ -314,6 +319,31 @@ const ConfiguracionPage: React.FC = () => {
             value={configuracion.tamano_max_archivo.toString()}
             onChange={(e) => setConfiguracion({ ...configuracion, tamano_max_archivo: parseInt(e.target.value) || 0 })}
           />
+        </div>
+      </Card>
+
+      {/* Integraciones Externas */}
+      <Card title="Integraciones Externas">
+        <div className="space-y-4">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Globe className="text-brand-600" size={20} />
+              <span className="font-medium text-slate-900 dark:text-white">ExchangeRate-API</span>
+            </div>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Necesaria para la sincronización automática de tasas de cambio en el módulo de catálogos.
+            </p>
+            <Input
+              label="API Key"
+              type="password"
+              placeholder="v6.exchangerate-api.com key..."
+              value={configuracion.exchangerate_api_key}
+              onChange={(e) => setConfiguracion({ ...configuracion, exchangerate_api_key: e.target.value })}
+            />
+            <p className="text-[10px] text-slate-400">
+              Puedes obtener una llave gratuita en <a href="https://www.exchangerate-api.com/" target="_blank" rel="noreferrer" className="text-brand-500 underline">exchangerate-api.com</a>
+            </p>
+          </div>
         </div>
       </Card>
 

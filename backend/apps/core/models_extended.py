@@ -22,6 +22,15 @@ class Pais(models.Model):
     codigo_iso = models.CharField(max_length=2, unique=True, db_column='codigo_iso')
     moneda_oficial = models.CharField(max_length=3, db_column='moneda_oficial')
     simbolo_moneda = models.CharField(max_length=5, db_column='simbolo_moneda')
+    # [MULTITENANCY] Para roles personalizados por país/empresa si aplica
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='paises_personalizados',
+        db_column='empresa_id'
+    )
 
     class Meta:
         db_table = 'pais'
@@ -37,6 +46,14 @@ class SectorIndustrial(models.Model):
 
     id = models.AutoField(primary_key=True)
     nombre = models.CharField(max_length=150, unique=True, db_column='nombre')
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='sectores_personalizados',
+        db_column='empresa_id'
+    )
 
     class Meta:
         db_table = 'sector_industrial'
@@ -59,6 +76,14 @@ class Banco(models.Model):
         related_name='bancos',
         db_column='pais_id',
     )
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='bancos_personalizados',
+        db_column='empresa_id'
+    )
 
     class Meta:
         db_table = 'banco'
@@ -67,6 +92,67 @@ class Banco(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class Moneda(models.Model):
+    """Catálogo de monedas con soporte para tasas de cambio."""
+    
+    id = models.AutoField(primary_key=True)
+    codigo_iso = models.CharField(max_length=3, unique=True, db_column='codigo_iso')
+    nombre = models.CharField(max_length=50, db_column='nombre')
+    simbolo = models.CharField(max_length=5, db_column='simbolo')
+    tasa_cambio = models.DecimalField(max_digits=18, decimal_places=6, default=1.0, db_column='tasa_cambio')
+    es_manual = models.BooleanField(default=False, db_column='es_manual')
+    ultima_actualizacion = models.DateTimeField(auto_now=True, db_column='ultima_actualizacion')
+    
+    # [MULTITENANCY]
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='monedas_personalizadas',
+        db_column='empresa_id'
+    )
+
+    class Meta:
+        db_table = 'moneda'
+        verbose_name = 'Moneda'
+        verbose_name_plural = 'Monedas'
+
+    def __str__(self):
+        return f"{self.codigo_iso} ({self.simbolo})"
+
+
+class Feriado(models.Model):
+    """Calendario de feriados y festivos."""
+    
+    id = models.AutoField(primary_key=True)
+    nombre = models.CharField(max_length=150, db_column='nombre')
+    fecha = models.DateField(db_column='fecha')
+    pais_codigo = models.CharField(max_length=2, db_column='pais_codigo', help_text="Código ISO del país (ej: PE, ES)")
+    es_recuperable = models.BooleanField(default=False, db_column='es_recuperable')
+    es_manual = models.BooleanField(default=False, db_column='es_manual')
+    
+    # [MULTITENANCY]
+    empresa = models.ForeignKey(
+        'companies.Empresa',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='feriados_globales',
+        db_column='empresa_id'
+    )
+
+    class Meta:
+        db_table = 'feriado'
+        unique_together = ['fecha', 'pais_codigo', 'empresa']
+        ordering = ['fecha']
+        verbose_name = 'Feriado'
+        verbose_name_plural = 'Feriados'
+
+    def __str__(self):
+        return f"{self.fecha} - {self.nombre}"
 
 
 class ConfiguracionSistema(models.Model):
