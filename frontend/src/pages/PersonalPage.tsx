@@ -14,6 +14,7 @@ import { serviciosAPI } from '../services/serviciosAPI';
 import { serviciosExtendidos } from '../services/serviciosExtendidos';
 import { User } from '../types';
 import { useAuth } from '../hooks/useAuth';
+import { ROLE_LABELS, mapBackendRole, UserRole } from '../constants/roles';
 
 interface Company {
   id: string;
@@ -213,11 +214,15 @@ const PersonalPage: React.FC = () => {
               onChange={(e) => actualizarFiltro('rol', e.target.value)}
             >
               <option value="todos">Todos los Roles</option>
-              {listaRoles.map(rol => (
-                <option key={rol.id} value={rol.nombre}>
-                  {rol.nombre}
-                </option>
-              ))}
+              {listaRoles.map(rol => {
+                const userRole = mapBackendRole(rol.nombre);
+                const label = userRole ? ROLE_LABELS[userRole] : rol.nombre;
+                return (
+                  <option key={rol.id} value={rol.nombre}>
+                    {label}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </div>
@@ -253,11 +258,22 @@ const PersonalPage: React.FC = () => {
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">
                         {u.roles && u.roles.length > 0 ? (
-                          u.roles.map((r: any) => (
-                            <span key={r.id} className="px-2 py-0.5 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-[10px] font-semibold rounded-full uppercase">
-                                {r.nombre}
-                            </span>
-                          ))
+                          u.roles.map((r: any) => {
+                            const userRole = mapBackendRole(r.nombre);
+                            const label = userRole ? ROLE_LABELS[userRole] : r.nombre;
+                            let colorClass = 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300';
+                            
+                            // Colores específicos por rol para mejor identificación
+                            if (userRole === UserRole.SUPER_ADMIN) colorClass = 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300';
+                            if (userRole === UserRole.HR_ADMIN) colorClass = 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300';
+                            if (userRole === UserRole.MANAGER) colorClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300';
+
+                            return (
+                              <span key={r.id} className={`px-2 py-0.5 ${colorClass} text-[10px] font-semibold rounded-full uppercase`}>
+                                  {label}
+                              </span>
+                            );
+                          })
                         ) : (
                           <span className="text-xs text-slate-400">Sin rol</span>
                         )}
@@ -343,7 +359,11 @@ const FormularioUsuario: React.FC<any> = ({ usuario, roles, modoEdicion, alGuard
                 <div>
                     <label className="text-sm">Rol</label>
                     <select className="w-full p-2 border rounded bg-slate-50 dark:bg-slate-800" value={form.rol} onChange={e => setForm({...form, rol: e.target.value})}>
-                        {roles.map((r: any) => <option key={r.id} value={r.nombre}>{r.nombre}</option>)}
+                        {roles.map((r: any) => {
+                            const userRole = mapBackendRole(r.nombre);
+                            const label = userRole ? ROLE_LABELS[userRole] : r.nombre;
+                            return <option key={r.id} value={r.nombre}>{label}</option>
+                        })}
                     </select>
                 </div>
             </div>

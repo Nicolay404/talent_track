@@ -14,9 +14,9 @@ export const ROLE_MAPPING: Record<string, UserRole> = {
 
 // Labels legibles para roles
 export const ROLE_LABELS: Record<UserRole, string> = {
-  [UserRole.SUPER_ADMIN]: 'Super Administrador',
-  [UserRole.HR_ADMIN]: 'Administrador de RRHH',
-  [UserRole.MANAGER]: 'Manager / Líder',
+  [UserRole.SUPER_ADMIN]: 'SuperAdmin',
+  [UserRole.HR_ADMIN]: 'Admin RRHH',
+  [UserRole.MANAGER]: 'Manager',
   [UserRole.EMPLOYEE]: 'Empleado',
   [UserRole.AUDITOR]: 'Auditor',
 };
