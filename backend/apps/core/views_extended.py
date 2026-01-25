@@ -800,6 +800,9 @@ class ActiveSystemBannersView(APIView):
                     empresa_ids = list(
                         user.empresa_usuarios.values_list("empresa_id", flat=True)
                     )
+                    # También incluir el empresa_id directo del modelo User (Legacy/Single Tenant)
+                    if getattr(user, 'empresa_id', None):
+                        empresa_ids.append(user.empresa_id)
                 except Exception:
                     empresa_ids = []
 
