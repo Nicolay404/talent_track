@@ -5,6 +5,8 @@ export interface RRHHDashboardStats {
     onboarding_activos: number;
     ausencias_hoy: number;
     promedio_asistencia: number;
+    weekly_attendance?: Array<{ day: string; presence: number }>;
+    alertas?: Array<{ texto: string; tipo: 'error' | 'warning' | 'info' | 'success' }>;
 }
 
 const dashboardService = {

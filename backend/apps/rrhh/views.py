@@ -259,18 +259,14 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
             if hoy <= cumple_este_ano <= en_30_dias:
                 results.append({
                     "id": emp.id,
-                    "nombres": emp.nombres,
-                    "apellidos": emp.apellidos,
-                    "foto_url": emp.foto_url,
+                    "nombre_completo": f"{emp.nombres} {emp.apellidos}",
                     "fecha_nacimiento": emp.fecha_nacimiento,
                     "dia_cumple": cumple_este_ano
                 })
             elif hoy <= cumple_proximo_ano <= en_30_dias:
                 results.append({
                     "id": emp.id,
-                    "nombres": emp.nombres,
-                    "apellidos": emp.apellidos,
-                    "foto_url": emp.foto_url,
+                    "nombre_completo": f"{emp.nombres} {emp.apellidos}",
                     "fecha_nacimiento": emp.fecha_nacimiento,
                     "dia_cumple": cumple_proximo_ano
                 })

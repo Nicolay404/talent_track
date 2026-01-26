@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Plus, Edit, Trash2, Building2, Filter, Download } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Search, Plus, Edit, Trash2, Building2, Filter, Download, Folder, Users, ChevronRight, ChevronDown } from 'lucide-react';
+import { toast } from 'react-toastify';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -17,6 +18,43 @@ const SucursalesPage: React.FC = () => {
   const [modalEliminar, establecerModalEliminar] = useState(false);
   const [sucursalSeleccionada, establecerSucursalSeleccionada] = useState<Sucursal | null>(null);
   const [modoEdicion, establecerModoEdicion] = useState(false);
+  const [nodosExpandidos, establecerNodosExpandidos] = useState<Set<number>>(new Set());
+
+  // Funciones para el arbol
+  const alternarNodo = (id: number) => {
+    const nuevosExpandidos = new Set(nodosExpandidos);
+    if (nuevosExpandidos.has(id)) {
+      nuevosExpandidos.delete(id);
+    } else {
+      nuevosExpandidos.add(id);
+    }
+    establecerNodosExpandidos(nuevosExpandidos);
+  };
+
+  const construirArbol = (lista: Sucursal[], padreId: number | null = null): any[] => {
+    return lista
+      .filter(s => {
+        if (padreId === null) {
+          return !s.sucursal_padre || !lista.find(p => p.id === s.sucursal_padre);
+        }
+        return s.sucursal_padre === padreId;
+      })
+      .map(s => ({
+        ...s,
+        hijos: construirArbol(lista, s.id)
+      }));
+  };
+
+  const sucursalesArbol = useMemo(() => construirArbol(sucursalesFiltradas), [sucursalesFiltradas]);
+
+  const renderIcono = (tipo: string) => {
+    switch (tipo) {
+      case 'SEDE': return <Building2 className="h-5 w-5 text-brand-600" />;
+      case 'DEPARTAMENTO': return <Folder className="h-5 w-5 text-amber-500" />;
+      case 'AREA': return <Users className="h-5 w-5 text-blue-500" />;
+      default: return <Building2 className="h-5 w-5 text-slate-400" />;
+    }
+  };
 
   // Estados del formulario
   const [formulario, establecerFormulario] = useState({
@@ -42,6 +80,7 @@ const SucursalesPage: React.FC = () => {
       establecerSucursales(datos);
     } catch (error) {
       console.error('Error al cargar sucursales:', error);
+      toast.error('Error al obtener datos de sucursales del servidor.');
     } finally {
       establecerCargando(false);
     }
@@ -107,6 +146,11 @@ const SucursalesPage: React.FC = () => {
 
   const guardarSucursal = async () => {
     try {
+      if (formulario.sucursal_padre && modoEdicion && sucursalSeleccionada && parseInt(formulario.sucursal_padre) === sucursalSeleccionada.id) {
+        toast.warning('Una sucursal no puede ser padre de sí misma.');
+        return;
+      }
+
       const datosSucursal: any = {
         ...formulario,
         sucursal_padre: formulario.sucursal_padre ? parseInt(formulario.sucursal_padre) : null,
@@ -114,15 +158,17 @@ const SucursalesPage: React.FC = () => {
 
       if (modoEdicion && sucursalSeleccionada) {
         await branchService.update(sucursalSeleccionada.id, datosSucursal);
+        toast.success('Sucursal actualizada con éxito');
       } else {
         await branchService.create(datosSucursal);
+        toast.success('Sucursal creada con éxito');
       }
 
       establecerModalAbierto(false);
       cargarSucursales();
     } catch (error) {
       console.error('Error al guardar sucursal:', error);
-      alert('Error al guardar la sucursal. Por favor, intente nuevamente.');
+      toast.error('Error al procesar la sucursal. Revise los campos.');
     }
   };
 
@@ -131,11 +177,12 @@ const SucursalesPage: React.FC = () => {
 
     try {
       await branchService.delete(sucursalSeleccionada.id);
+      toast.success('Sucursal eliminada');
       establecerModalEliminar(false);
       cargarSucursales();
     } catch (error) {
       console.error('Error al eliminar sucursal:', error);
-      alert('Error al eliminar la sucursal. Por favor, intente nuevamente.');
+      toast.error('No se pudo eliminar la sucursal. Puede tener dependencias.');
     }
   };
 
@@ -263,63 +310,88 @@ const SucursalesPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-700">
-              {sucursalesFiltradas.map((sucursal) => (
-                <tr key={sucursal.id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <Building2 className="h-5 w-5 text-slate-400 mr-3" />
-                      <div className="text-sm font-medium text-slate-900 dark:text-white">
-                        {sucursal.nombre}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      sucursal.tipo === 'SEDE'
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                        : sucursal.tipo === 'AREA'
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                        : 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
-                    }`}>
-                      {sucursal.tipo}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
-                    {sucursal.ubicacion || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      sucursal.estado === 'ACTIVO'
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                    }`}>
-                      {sucursal.estado}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => abrirModalEditar(sucursal)}
-                        className="flex items-center gap-1"
-                      >
-                        <Edit size={14} />
-                        Editar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => abrirModalEliminar(sucursal)}
-                        className="flex items-center gap-1 text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 size={14} />
-                        Eliminar
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {(() => {
+                const renderFilas = (nodos: any[], nivel = 0): React.ReactNode => {
+                  return nodos.map((sucursal) => {
+                    const tieneHijos = sucursal.hijos && sucursal.hijos.length > 0;
+                    const expandido = nodosExpandidos.has(sucursal.id);
+
+                    return (
+                      <React.Fragment key={sucursal.id}>
+                        <tr className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="flex items-center" style={{ paddingLeft: `${nivel * 2}rem` }}>
+                              <div className="w-6 flex items-center justify-center mr-1">
+                                {tieneHijos && (
+                                  <button 
+                                    onClick={() => alternarNodo(sucursal.id)} 
+                                    className="text-slate-400 hover:text-brand-600 transition-colors"
+                                  >
+                                    {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                  </button>
+                                )}
+                              </div>
+                              <div className="mr-3">
+                                {renderIcono(sucursal.tipo)}
+                              </div>
+                              <div className="text-sm font-medium text-slate-900 dark:text-white">
+                                {sucursal.nombre}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              sucursal.tipo === 'SEDE'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
+                                : sucursal.tipo === 'AREA'
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                                : 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
+                            }`}>
+                              {sucursal.tipo}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
+                            {sucursal.ubicacion || '-'}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              sucursal.estado === 'ACTIVO'
+                                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                                : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                            }`}>
+                              {sucursal.estado}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => abrirModalEditar(sucursal)}
+                                className="flex items-center gap-1"
+                              >
+                                <Edit size={14} />
+                                Editar
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => abrirModalEliminar(sucursal)}
+                                className="flex items-center gap-1 text-red-600 hover:text-red-700"
+                              >
+                                <Trash2 size={14} />
+                                Eliminar
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                        {expandido && tieneHijos && renderFilas(sucursal.hijos, nivel + 1)}
+                      </React.Fragment>
+                    );
+                  });
+                };
+                return renderFilas(sucursalesArbol);
+              })()}
             </tbody>
           </table>
         </div>

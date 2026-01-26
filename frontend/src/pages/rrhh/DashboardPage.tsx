@@ -4,6 +4,7 @@ import Card from '../../components/ui/Card';
 import dashboardService, { RRHHDashboardStats } from '../../services/dashboard.service';
 import { employeeService } from '../../services/employee.service';
 import ActiveBanners from '../../components/layout/ActiveBanners';
+import AttendanceChart from '../../components/dashboard/AttendanceChart';
 
 const DashboardRRHH: React.FC = () => {
   const [estadisticas, setEstadisticas] = useState<RRHHDashboardStats | null>(null);
@@ -70,28 +71,24 @@ const DashboardRRHH: React.FC = () => {
       valor: estadisticas?.total_empleados || 0,
       icono: Users,
       color: 'from-blue-500 to-blue-600',
-      cambio: '+12%',
     },
     {
       titulo: 'Onboarding Activos',
       valor: estadisticas?.onboarding_activos || 0,
       icono: UserCheck,
       color: 'from-green-500 to-green-600',
-      cambio: '+5%',
     },
     {
       titulo: 'Ausencias Hoy',
       valor: estadisticas?.ausencias_hoy || 0,
       icono: UserX,
       color: 'from-orange-500 to-orange-600',
-      cambio: '-3%',
     },
     {
       titulo: 'Promedio Asistencia',
       valor: `${estadisticas?.promedio_asistencia || 0}%`,
       icono: Clock,
       color: 'from-purple-500 to-purple-600',
-      cambio: '+2%',
     },
   ];
 
@@ -119,9 +116,6 @@ const DashboardRRHH: React.FC = () => {
                   <div className={`p-2.5 sm:p-3 rounded-lg bg-gradient-to-br ${tarjeta.color}`}>
                     <Icono size={20} className="sm:w-6 sm:h-6 text-white" />
                   </div>
-                  <span className="text-xs sm:text-sm font-semibold text-green-600 dark:text-green-400">
-                    {tarjeta.cambio}
-                  </span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-1">
                   {tarjeta.valor}
@@ -165,29 +159,31 @@ const DashboardRRHH: React.FC = () => {
         {/* Alertas Recientes */}
         <Card title="Alertas y Notificaciones">
           <div className="space-y-2 sm:space-y-3">
-            {[
-              { texto: '3 solicitudes de vacaciones por aprobar', tipo: 'warning' },
-              { texto: '2 empleados sin registro de asistencia hoy', tipo: 'error' },
-              { texto: '5 contratos por renovar este mes', tipo: 'info' },
-            ].map((alerta, index) => (
-              <div key={index} className="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
-                <AlertCircle size={16} className={`sm:w-5 sm:h-5 mt-0.5 flex-shrink-0 ${
-                  alerta.tipo === 'error' ? 'text-red-500' : 
-                  alerta.tipo === 'warning' ? 'text-orange-500' : 
-                  'text-blue-500'
-                }`} />
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex-1">{alerta.texto}</p>
+            {estadisticas?.alertas && estadisticas.alertas.length > 0 ? (
+              estadisticas.alertas.map((alerta, index) => (
+                <div key={index} className="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
+                  <AlertCircle size={16} className={`sm:w-5 sm:h-5 mt-0.5 flex-shrink-0 ${
+                    alerta.tipo === 'error' ? 'text-red-500' : 
+                    alerta.tipo === 'warning' ? 'text-orange-500' : 
+                    alerta.tipo === 'success' ? 'text-green-500' :
+                    'text-blue-500'
+                  }`} />
+                  <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex-1">{alerta.texto}</p>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-8 text-slate-500 dark:text-slate-400 italic text-sm">
+                No hay alertas hoy. Todo está en orden.
               </div>
-            ))}
+            )}
           </div>
         </Card>
       </div>
 
       {/* Gráfico de Asistencia Semanal */}
       <Card title="Tendencia de Asistencia - Última Semana">
-        <div className="h-48 sm:h-64 flex flex-col sm:flex-row items-center justify-center text-slate-400 gap-3 sm:gap-4">
-          <TrendingUp size={40} className="sm:w-12 sm:h-12" />
-          <p className="text-sm sm:text-base text-center">Gráfico de asistencia semanal (implementar con recharts)</p>
+        <div className="h-64 sm:h-80 w-full mt-4">
+          <AttendanceChart data={estadisticas?.weekly_attendance} />
         </div>
       </Card>
     </div>

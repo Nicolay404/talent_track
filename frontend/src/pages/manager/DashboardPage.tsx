@@ -169,21 +169,23 @@ const DashboardManager: React.FC = () => {
         {/* Actividad Reciente */}
         <Card title="Actividad Reciente">
           <div className="space-y-3">
-            {[
-              { accion: 'Tarea completada', usuario: 'Carlos Ruiz', tiempo: 'Hace 2 horas' },
-              { accion: 'Solicitud aprobada', usuario: 'Elena Rodríguez', tiempo: 'Hace 4 horas' },
-              { accion: 'Nueva tarea asignada', usuario: 'Miguel López', tiempo: 'Hace 1 día' },
-            ].map((item, index) => (
-              <div key={index} className="flex items-start gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-xs font-bold">
-                  {item.usuario.split(' ').map(n => n[0]).join('')}
+            {equipo && equipo.length > 0 ? (
+              equipo.map((item, index) => (
+                <div key={index} className="flex items-start gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-xs font-bold">
+                    {item.first_name ? item.first_name[0] : (item.username ? item.username[0] : 'U')}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white truncate">Usuario Activo</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.first_name || item.username} • En línea</p>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{item.accion}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.usuario} • {item.tiempo}</p>
+              )).slice(0, 3)
+            ) : (
+                <div className="text-center py-8 text-slate-500 italic text-sm">
+                    No hay actividad reciente registrada.
                 </div>
-              </div>
-            ))}
+            )}
           </div>
         </Card>
       </div>

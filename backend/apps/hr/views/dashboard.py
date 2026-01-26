@@ -8,6 +8,7 @@ from ..models.ausencia import SolicitudAusencia, EstadoSolicitud
 from ..models.onboarding import OnboardingProceso, EstadoOnboarding
 from ..models.asistencia import JornadaCalculada
 from ..models.tarea import Tarea
+from ..models.contrato import Contrato
 
 
 @api_view(['GET'])
@@ -36,6 +37,11 @@ def rrhh_dashboard_stats(request):
     
     # Ausencias hoy
     hoy = timezone.now().date()
+    asistentes_hoy = JornadaCalculada.objects.filter(
+        empleado__empresa_id=empresa_id,
+        fecha=hoy
+    ).count()
+
     ausencias_hoy = SolicitudAusencia.objects.filter(
         empleado__empresa_id=empresa_id,
         estado=EstadoSolicitud.APROBADO,
@@ -43,11 +49,91 @@ def rrhh_dashboard_stats(request):
         fecha_fin__gte=hoy
     ).count()
 
+    # Cálculo de alertas dinámicas
+    alertas = []
+    
+    # 1. Solicitudes pendientes
+    pendientes = SolicitudAusencia.objects.filter(
+        empleado__empresa_id=empresa_id,
+        estado=EstadoSolicitud.PENDIENTE
+    ).count()
+    if pendientes > 0:
+        alertas.append({
+            "texto": f"{pendientes} solicitudes de vacaciones por aprobar",
+            "tipo": "warning"
+        })
+
+    # 2. Empleados sin registro hoy (Solo si ya pasaron las 9 AM)
+    ahora = timezone.now()
+    if ahora.hour >= 9:
+        faltantes = max(0, total_empleados - asistentes_hoy - ausencias_hoy)
+        if faltantes > 0:
+            alertas.append({
+                "texto": f"{faltantes} empleados sin registro de asistencia hoy",
+                "tipo": "error"
+            })
+
+    # 3. Contratos por vencer (Próximos 30 días)
+    proximo_mes = hoy + timezone.timedelta(days=30)
+    contratos_vencer = Contrato.objects.filter(
+        empleado__empresa_id=empresa_id,
+        vigente=True,
+        fecha_fin__isnull=False,
+        fecha_fin__gte=hoy,
+        fecha_fin__lte=proximo_mes
+    ).count()
+    if contratos_vencer > 0:
+        alertas.append({
+            "texto": f"{contratos_vencer} contratos por renovar este mes",
+            "tipo": "info"
+        })
+
+    # Si no hay alertas específicas, añadir mensaje de "todo al día"
+    if not alertas:
+        alertas.append({
+            "texto": "No hay alertas pendientes para hoy.",
+            "tipo": "success"
+        })
+
+    # Cálculo de tendencia de asistencia (Últimos 7 días)
+    weekly_attendance = []
+    dias_semana = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab']
+    
+    for i in range(6, -1, -1):
+        fecha = hoy - timezone.timedelta(days=i)
+        # Contar asistentes únicos ese día
+        asistentes = JornadaCalculada.objects.filter(
+            empleado__empresa_id=empresa_id,
+            fecha=fecha
+        ).count()
+        
+        # Calcular porcentaje (asumiendo total_empleados como base)
+        porcentaje = (asistentes / total_empleados * 100) if total_empleados > 0 else 0
+        if i == 0 and asistentes == 0: # Para hoy, si es temprano, poner un valor simulado si se desea o dejar real
+            pass
+            
+        weekly_attendance.append({
+            "day": dias_semana[fecha.weekday() if hasattr(fecha, 'weekday') else 0],
+            "presence": round(porcentaje, 1)
+        })
+
+    # Promedio de asistencia total
+    asistencia_total = JornadaCalculada.objects.filter(
+        empleado__empresa_id=empresa_id,
+        fecha__month=hoy.month
+    ).count()
+    
+    dias_laborales_transcurridos = max(1, hoy.day) # Simplificación
+    capacidad_total = total_empleados * dias_laborales_transcurridos
+    promedio_real = (asistencia_total / capacidad_total * 100) if capacidad_total > 0 else 0
+
     return Response({
         "total_empleados": total_empleados,
         "onboarding_activos": onboarding_activos,
         "ausencias_hoy": ausencias_hoy,
-        "promedio_asistencia": 95  # Hardcoded placeholder for now or calculate from asistencias
+        "promedio_asistencia": round(promedio_real, 1),
+        "weekly_attendance": weekly_attendance,
+        "alertas": alertas
     })
 
 

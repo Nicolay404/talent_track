@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Edit, Trash2, Mail, Phone, Building2, Filter, Download, UserPlus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, Plus, Edit, Trash2, Mail, Phone, Building2, Filter, Download, UserPlus, Users } from 'lucide-react';
+import { toast } from 'react-toastify';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -9,6 +11,7 @@ import { branchService } from '../../services/branch.service';
 import { Employee, Sucursal } from '../../types';
 
 const EmpleadosPage: React.FC = () => {
+  const navigate = useNavigate();
   const [empleados, establecerEmpleados] = useState<Employee[]>([]);
   const [sucursales, establecerSucursales] = useState<Sucursal[]>([]);
   const [empleadosFiltrados, establecerEmpleadosFiltrados] = useState<Employee[]>([]);
@@ -31,7 +34,7 @@ const EmpleadosPage: React.FC = () => {
     direccion: '',
     fecha_nacimiento: '',
     fecha_contratacion: '',
-    salario: '',
+    manager_id: '',
     departamento_id: '',
     estado: 'ACTIVO' as 'ACTIVO' | 'INACTIVO' | 'BAJA',
   });
@@ -50,6 +53,7 @@ const EmpleadosPage: React.FC = () => {
       establecerSucursales(datos);
     } catch (error) {
       console.error('Error al cargar sucursales:', error);
+      toast.error('No se pudieron cargar las sucursales. Intente de nuevo.');
     }
   };
 
@@ -60,6 +64,7 @@ const EmpleadosPage: React.FC = () => {
       establecerEmpleados(datos);
     } catch (error) {
       console.error('Error al cargar empleados:', error);
+      toast.error('Error al conectar con el servidor. Verifique su conexión.');
     } finally {
       establecerCargando(false);
     }
@@ -103,7 +108,7 @@ const EmpleadosPage: React.FC = () => {
       direccion: '',
       fecha_nacimiento: '',
       fecha_contratacion: '',
-      salario: '',
+      manager_id: '',
       departamento_id: '',
       estado: 'ACTIVO',
     });
@@ -123,7 +128,7 @@ const EmpleadosPage: React.FC = () => {
       direccion: empleado.direccion || '',
       fecha_nacimiento: empleado.fecha_nacimiento || '',
       fecha_contratacion: empleado.fecha_contratacion || '',
-      salario: empleado.salario?.toString() || '',
+      manager_id: empleado.manager?.toString() || '',
       departamento_id: empleado.departamento_id || (empleado as any).sucursal || '',
       puesto_id: empleado.puesto?.toString() || '',
       estado: (empleado.estado?.toUpperCase() || 'ACTIVO') as 'ACTIVO' | 'INACTIVO' | 'BAJA',
@@ -146,17 +151,24 @@ const EmpleadosPage: React.FC = () => {
         ...formulario,
         departamento_id: formulario.departamento_id || null,
         puesto: formulario.puesto_id ? parseInt(formulario.puesto_id) : null,
-        salario: formulario.salario ? parseFloat(formulario.salario) : null,
+        manager: formulario.manager_id ? parseInt(formulario.manager_id) : null,
       };
 
       if (modoEdicion && empleadoSeleccionado) {
         await employeeService.update(empleadoSeleccionado.id, datosEmpleado);
+        toast.success('Empleado actualizado correctamente');
+        establecerModalAbierto(false);
+        cargarEmpleados();
       } else {
-        await employeeService.create(datosEmpleado);
+        const nuevoEmpleado = await employeeService.create(datosEmpleado);
+        toast.success('Empleado creado exitosamente');
+        establecerModalAbierto(false);
+        cargarEmpleados();
+        
+        if (window.confirm("Empleado creado exitosamente. ¿Deseas asignar un contrato ahora?")) {
+          navigate(`/rrhh/contratos?empleado_id=${nuevoEmpleado.id}&showModal=true`);
+        }
       }
-
-      establecerModalAbierto(false);
-      cargarEmpleados();
     } catch (error: any) {
       console.error('Error al guardar empleado:', error);
       const mensaje = error.response?.data?.detalle || 
@@ -164,7 +176,7 @@ const EmpleadosPage: React.FC = () => {
                      (error.response?.data && typeof error.response.data === 'object' ? Object.values(error.response.data).join(', ') : '') ||
                      'Error desconocido al guardar el empleado.';
       
-      alert(`Error al guardar el empleado: ${mensaje}\n\nPor favor, asegúrese de completar todos los campos obligatorios.`);
+      toast.error(`Error: ${mensaje}`);
     }
   };
 
@@ -173,11 +185,12 @@ const EmpleadosPage: React.FC = () => {
 
     try {
       await employeeService.delete(empleadoSeleccionado.id);
+      toast.success('Empleado eliminado correctamente');
       establecerModalEliminar(false);
       cargarEmpleados();
     } catch (error) {
       console.error('Error al eliminar empleado:', error);
-      alert('Error al eliminar el empleado. Por favor, intente nuevamente.');
+      toast.error('No se pudo eliminar el empleado.');
     }
   };
 
@@ -515,13 +528,25 @@ const EmpleadosPage: React.FC = () => {
               onChange={(e) => manejarCambioFormulario('fecha_contratacion', e.target.value)}
               required
             />
-            <Input
-              label="Salario (Estimado)"
-              type="number"
-              value={formulario.salario}
-              onChange={(e) => manejarCambioFormulario('salario', e.target.value)}
-              placeholder="1500.00"
-            />
+            <div className="flex flex-col gap-1.5 text-sm">
+              <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Líder / Manager / Reporta a</span>
+              <select
+                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                value={formulario.manager_id}
+                onChange={(e) => manejarCambioFormulario('manager_id', e.target.value)}
+                required
+              >
+                <option value="">Seleccione Manager</option>
+                {empleados
+                  .filter(e => e.estado.toUpperCase() === 'ACTIVO' && (!modoEdicion || e.id !== empleadoSeleccionado?.id))
+                  .map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.nombres} {emp.apellidos}
+                    </option>
+                  ))
+                }
+              </select>
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5 text-sm">

@@ -98,19 +98,9 @@ const SuperAdminDashboard: React.FC = () => {
       {/* Recent Activity */}
       <Card title="Actividad Reciente del Sistema">
         <div className="space-y-4">
-          {[
-            { action: 'Nueva empresa registrada', entity: 'TechGlobal Inc.', time: 'Hace 5 min' },
-            { action: 'Usuario creado', entity: 'juan.perez@example.com', time: 'Hace 12 min' },
-            { action: 'Configuración actualizada', entity: 'Sistema de notificaciones', time: 'Hace 1 hora' },
-          ].map((item, idx) => (
-            <div key={idx} className="flex items-center justify-between p-3 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors">
-              <div>
-                <p className="text-sm font-medium text-slate-900 dark:text-white">{item.action}</p>
-                <p className="text-xs text-slate-500">{item.entity}</p>
-              </div>
-              <span className="text-xs text-slate-400">{item.time}</span>
-            </div>
-          ))}
+          <div className="text-center py-8 text-slate-500 italic text-sm">
+            Las actividades del sistema se cargarán en tiempo real.
+          </div>
         </div>
       </Card>
     </div>
