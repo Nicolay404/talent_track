@@ -2,7 +2,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db.models import Count
-from ..models.onboarding import OnboardingProceso, EstadoOnboarding
+from ..models.onboarding import OnboardingProceso, OnboardingTarea, EstadoOnboarding
 from ..serializers.onboarding import OnboardingProcesoSerializer
 
 
@@ -23,9 +23,35 @@ class OnboardingViewSet(viewsets.ModelViewSet):
         if not user.is_authenticated or not getattr(user, 'empresa_id', None):
             return OnboardingProceso.objects.none()
         
-        return OnboardingProceso.objects.filter(
+        queryset = OnboardingProceso.objects.filter(
             empresa_id=user.empresa_id
-        ).select_related('empleado', 'empleado__puesto').order_by('-creado_el')
+        ).select_related('empleado', 'empleado__puesto').prefetch_related('tareas').order_by('-creado_el')
+
+        # Privacidad: No superusuarios no ven datos de superusuarios
+        if not user.is_superuser:
+            queryset = queryset.exclude(empleado__usuario__is_superuser=True)
+            
+        return queryset
+
+    def create(self, request, *args, **kwargs):
+        """
+        Sobrescribe el método create para manejar el caso de procesos ya existentes.
+        """
+        empleado_id = request.data.get('empleado')
+        
+        if not empleado_id:
+            return Response({"empleado": ["Este campo es requerido."]}, status=status.HTTP_400_BAD_REQUEST)
+            
+        # Verificar si ya existe un proceso para este empleado
+        proceso_existente = OnboardingProceso.objects.filter(empleado_id=empleado_id).first()
+        
+        if proceso_existente:
+            serializer = self.get_serializer(proceso_existente)
+            data = serializer.data
+            data['info'] = "El proceso ya existía y ha sido recuperado"
+            return Response(data, status=status.HTTP_200_OK)
+            
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         # Asignar automáticamente la empresa del usuario
@@ -33,6 +59,71 @@ class OnboardingViewSet(viewsets.ModelViewSet):
             serializer.save(empresa_id=self.request.user.empresa_id)
         else:
             serializer.save()
+
+    @action(detail=False, methods=['get'])
+    def active(self, request):
+        """Devuelve lista de procesos pendientes y en progreso."""
+        queryset = self.get_queryset().filter(
+            estado__in=[EstadoOnboarding.PENDIENTE, EstadoOnboarding.EN_PROGRESO]
+        )
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['post'], url_path=r'(?P<task_id>\d+)/check')
+    def toggle_task(self, request, task_id=None):
+        """
+        Alterna el estado de una tarea (completada/pendiente).
+        URL: /api/hr/onboarding/{task_id}/check/
+        """
+        try:
+            tarea = OnboardingTarea.objects.get(id=task_id)
+            proceso = tarea.proceso
+            
+            # Alternar estado
+            tarea.completada = not tarea.completada
+            if tarea.completada:
+                tarea.fecha_completado = timezone.now()
+            else:
+                tarea.fecha_completado = None
+            tarea.save()
+            
+            # Recalcular progreso del proceso
+            proceso.recalcular_progreso()
+            
+            return Response({
+                "message": "Estado de tarea actualizado",
+                "completada": tarea.completada,
+                "nuevo_progreso": proceso.progreso,
+                "estado": proceso.estado
+            })
+        except OnboardingTarea.DoesNotExist:
+            return Response({"error": "Tarea no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+
+    @action(detail=True, methods=['post'], url_path='check')
+    def check_task(self, request, pk=None):
+        """
+        Marca una tarea como completada.
+        Requiere task_id en el cuerpo de la petición.
+        """
+        proceso = self.get_object()
+        task_id = request.data.get('task_id')
+        
+        if not task_id:
+            return Response({"error": "Se requiere task_id"}, status=status.HTTP_400_BAD_REQUEST)
+            
+        try:
+            tarea = proceso.tareas.get(id=task_id)
+            if tarea.completada:
+                return Response({"message": "La tarea ya estaba completada"}, status=status.HTTP_200_OK)
+            
+            tarea.marcar_completada()
+            return Response({
+                "message": "Tarea completada",
+                "nuevo_progreso": proceso.progreso,
+                "estado": proceso.estado
+            })
+        except OnboardingTarea.DoesNotExist:
+            return Response({"error": "Tarea no encontrada en este proceso"}, status=status.HTTP_404_NOT_FOUND)
 
     @action(detail=False, methods=['get'])
     def stats(self, request):

@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import './index.css';
 
+// Estilos de Leaflet para el mapa interactivo
+import 'leaflet/dist/leaflet.css';
+
 // Inicializar i18n antes de renderizar
 import './i18n';
 

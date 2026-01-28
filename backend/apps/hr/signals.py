@@ -61,3 +61,40 @@ def registrar_cambio_estado_solicitud(sender, instance, created, **kwargs):
         },
         ip=None,
     )
+
+
+@receiver(post_save, sender="hr.Empleado")
+def crear_proceso_onboarding_automatico(sender, instance, created, **kwargs):
+    """
+    Crea un proceso de onboarding automáticamente cuando se crea un nuevo empleado activo.
+    Copia las tareas del template maestro.
+    """
+    from .models.onboarding import OnboardingProceso, OnboardingTarea, OnboardingTemplate, EstadoOnboarding
+    
+    if created:
+        # 1. Crear el proceso
+        proceso = OnboardingProceso.objects.create(
+            empleado=instance,
+            empresa_id=instance.empresa_id,
+            estado=EstadoOnboarding.PENDIENTE
+        )
+        
+        # 2. Copiar tareas del template activo
+        tareas_maestras = OnboardingTemplate.objects.filter(es_activo=True)
+        
+        tareas_crear = []
+        for tm in tareas_maestras:
+            tareas_crear.append(OnboardingTarea(
+                proceso=proceso,
+                template=tm,
+                titulo=tm.titulo,
+                descripcion=tm.descripcion,
+                rol_responsable=tm.rol_responsable,
+                dia_esperado=tm.dia_sugerido
+            ))
+            
+        if tareas_crear:
+            OnboardingTarea.objects.bulk_create(tareas_crear)
+            
+        # 3. Inicializar progreso
+        proceso.recalcular_progreso()

@@ -20,22 +20,21 @@ class Turno(models.Model):
 
     Dominio:
     - id: Long, PK
-    - empresaId: Long
-    - horaInicio: hora
-    - horaFin: hora
-
-    Métodos:
-    - duracionHoras(): número
+    - empresa_id: UUID
+    - nombre: string (ej: "Oficina Mañana")
+    - hora_entrada: TimeField
+    - hora_salida: TimeField
+    - tolerancia_minutos: IntegerField, default=15
     """
 
     id = models.BigAutoField(primary_key=True)
 
     empresa_id = models.UUIDField()
     nombre = models.CharField(max_length=100)
-    hora_inicio = models.TimeField()
-    hora_fin = models.TimeField()
+    hora_entrada = models.TimeField()
+    hora_salida = models.TimeField()
     dias_semana = models.JSONField(default=list)
-    tolerancia_minutos = models.IntegerField(default=0)
+    tolerancia_minutos = models.IntegerField(default=15)
     requiere_gps = models.BooleanField(default=False)
     requiere_foto = models.BooleanField(default=False)
 
@@ -46,20 +45,22 @@ class Turno(models.Model):
         ]
 
     def duracion_horas(self) -> float:
-        """Duración aproximada en horas.
-
-        La precisión o reglas especiales (nocturnidad, cambios de día, etc.)
-        se definen en servicios.
-        """
+        """Duración aproximada en horas."""
         from datetime import datetime, date
 
-        inicio_dt = datetime.combine(date.today(), self.hora_inicio)
-        fin_dt = datetime.combine(date.today(), self.hora_fin)
+        inicio_dt = datetime.combine(date.today(), self.hora_entrada)
+        fin_dt = datetime.combine(date.today(), self.hora_salida)
+        
+        # Manejo de turnos que cruzan la medianoche
+        if fin_dt < inicio_dt:
+            from datetime import timedelta
+            fin_dt += timedelta(days=1)
+            
         delta = fin_dt - inicio_dt
         return delta.total_seconds() / 3600.0
 
     def __str__(self) -> str:  # pragma: no cover
-        return f"Turno {self.id}"
+        return self.nombre
 
 
 class EventoAsistencia(models.Model):

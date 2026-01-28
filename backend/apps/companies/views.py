@@ -501,6 +501,9 @@ class UnidadOrganizacionalViewSet(viewsets.ModelViewSet):
 					nombre=data.get('nombre'),
 					tipo=data.get('tipo', 'DEPARTAMENTO'),
 					ubicacion=data.get('ubicacion', ''),
+					latitud=round(float(data['latitud']), 6) if data.get('latitud') is not None else None,
+					longitud=round(float(data['longitud']), 6) if data.get('longitud') is not None else None,
+					radio_permitido=data.get('radio_permitido', 100),
 					estado=data.get('estado', EstadoEmpresa.ACTIVO),
 					sucursal_padre_id=padre_id
 				)
@@ -521,6 +524,46 @@ class UnidadOrganizacionalViewSet(viewsets.ModelViewSet):
 				},
 				status=status.HTTP_500_INTERNAL_SERVER_ERROR
 			)
+
+	def update(self, request, *args, **kwargs):
+		"""Override para depurar errores de validación en actualización."""
+		print(f"\n [DEBUG] ACTUALIZANDO UNIDAD {kwargs.get('pk')}:", request.data)
+		serializer = self.get_serializer(self.get_object(), data=request.data, partial=True)
+		if not serializer.is_valid():
+			print(" [ERROR DE VALIDACIÓN]:", serializer.errors)
+			return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+		
+		# Proceso manual similar al create para asegurar consistencia
+		data = request.data
+		unidad = self.get_object()
+		
+		try:
+			with transaction.atomic():
+				if 'nombre' in data: unidad.nombre = data['nombre']
+				if 'tipo' in data: unidad.tipo = data['tipo']
+				if 'ubicacion' in data: unidad.ubicacion = data['ubicacion']
+				if 'estado' in data: unidad.estado = data['estado']
+				
+				if 'latitud' in data: 
+					unidad.latitud = round(float(data['latitud']), 6) if data['latitud'] is not None else None
+				if 'longitud' in data: 
+					unidad.longitud = round(float(data['longitud']), 6) if data['longitud'] is not None else None
+				if 'radio_permitido' in data: 
+					unidad.radio_permitido = data['radio_permitido']
+				
+				if 'sucursal_padre' in data:
+					padre_raw = data.get('sucursal_padre')
+					padre_id = None
+					if padre_raw not in ["", "null", "0", 0, None]:
+						padre_id = padre_raw
+					unidad.sucursal_padre_id = padre_id
+				
+				unidad.save()
+				print(f" [ÉXITO] Unidad {unidad.id} actualizada correctamente.")
+				return Response(self.get_serializer(unidad).data)
+		except Exception as e:
+			print(" [ERROR EN UPDATE]:", str(e))
+			return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 from rest_framework.decorators import api_view, permission_classes

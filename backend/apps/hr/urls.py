@@ -7,6 +7,7 @@ from .views import (
     TipoAusenciaViewSet,
     CatalogoTipoContratoViewSet,
     AsistenciasViewSet,
+    TurnoViewSet,
     ResultadoIndicadorViewSet,
     OnboardingViewSet,
     EvaluacionViewSet,
@@ -30,6 +31,7 @@ router.register(r"tareas", TareaViewSet, basename="tareas-hr")
 router.register(r"tipos-ausencia", TipoAusenciaViewSet, basename="tipo-ausencia")
 router.register(r"tipos-contrato", CatalogoTipoContratoViewSet, basename="tipo-contrato")
 router.register(r"asistencias", AsistenciasViewSet, basename="asistencias")
+router.register(r"turnos", TurnoViewSet, basename="turnos")
 router.register(r"asistencia-empleado", AsistenciaMovilViewSet, basename="asistencia-movil-empleado")
 router.register(r"resultados-kpi", ResultadoIndicadorViewSet, basename="resultados-kpi")
 router.register(r"kpis", ResultadoIndicadorViewSet, basename="kpis-hr")

@@ -1,25 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { UserPlus, CheckCircle, Clock, FileText, Calendar, Users, Loader2 } from 'lucide-react';
+import { UserPlus, CheckCircle, Clock, FileText, Calendar, Users, Loader2, ChevronRight } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import onboardingService, { OnboardingProceso, OnboardingStats } from '../../services/onboarding.service';
 import { employeeService } from '../../services/employee.service';
 import { Employee } from '../../types';
+import { toast } from 'react-toastify';
 
 const OnboardingPage: React.FC = () => {
   const [procesos, setProcesos] = useState<OnboardingProceso[]>([]);
   const [stats, setStats] = useState<OnboardingStats | null>(null);
   const [empleados, setEmpleados] = useState<Employee[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [cargandoTarea, setCargandoTarea] = useState<number | null>(null);
   const [mostrarModalNuevo, setMostrarModalNuevo] = useState(false);
   const [mostrarModalDetalle, setMostrarModalDetalle] = useState(false);
   const [procesoSeleccionado, setProcesoSeleccionado] = useState<OnboardingProceso | null>(null);
 
   const [formNuevo, setFormNuevo] = useState({
     empleado_id: '',
-    puesto: '',
     fecha_inicio: new Date().toISOString().split('T')[0],
-    responsable_id: '',
   });
 
   useEffect(() => {
@@ -39,14 +39,16 @@ const OnboardingPage: React.FC = () => {
   const cargarDatos = async () => {
     try {
       setCargando(true);
+      // Consumimos el endpoint de activos y stats
       const [procesosData, statsData] = await Promise.all([
-        onboardingService.getAll(),
+        onboardingService.getActiveProcesses(),
         onboardingService.getStats()
       ]);
       setProcesos(procesosData);
       setStats(statsData);
     } catch (error) {
       console.error('Error al cargar datos de onboarding:', error);
+      toast.error('Error al conectar con el servidor de onboarding');
     } finally {
       setCargando(false);
     }
@@ -57,10 +59,62 @@ const OnboardingPage: React.FC = () => {
     setMostrarModalDetalle(true);
   };
 
-  const handleActualizarProgreso = (proceso: OnboardingProceso) => {
-    // Por ahora abre el mismo modal de detalle
-    setProcesoSeleccionado(proceso);
-    setMostrarModalDetalle(true);
+  const handleToggleTask = async (taskId: number, currentStatus: boolean) => {
+    if (!procesoSeleccionado) return;
+
+    // --- OPTIMISTIC UI UPDATE ---
+    // 1. Clonamos el estado actual para revertir en caso de fallo
+    const prevProceso = { ...procesoSeleccionado };
+    const prevProcesosList = [...procesos];
+
+    // 2. Aplicamos cambio inmediato en la interfaz
+    const nuevasTareas = procesoSeleccionado.tareas?.map(t => 
+      t.id === taskId ? { ...t, completada: !currentStatus } : t
+    );
+    
+    // Calculamos progreso local aproximado (opcional, el backend lo devolverá exacto)
+    const total = nuevasTareas?.length || 1;
+    const completadas = nuevasTareas?.filter(t => t.completada).length || 0;
+    const nuevoProgresoLocal = Math.round((completadas / total) * 100);
+
+    const procesoActualizado = {
+      ...procesoSeleccionado,
+      tareas: nuevasTareas,
+      progreso: nuevoProgresoLocal,
+      tareas_completadas: completadas
+    };
+
+    setProcesoSeleccionado(procesoActualizado);
+    setProcesos(prev => prev.map(p => p.id === procesoSeleccionado.id ? procesoActualizado : p));
+
+    try {
+      setCargandoTarea(taskId);
+      // 3. Llamada al API (Toggle)
+      const result = await onboardingService.toggleTask(taskId);
+      
+      // 4. Sincronizamos con el progreso real del backend
+      const procesoFinal = {
+        ...procesoActualizado,
+        progreso: result.nuevo_progreso,
+        estado: result.estado as any
+      };
+
+      setProcesoSeleccionado(procesoFinal);
+      setProcesos(prev => prev.map(p => p.id === procesoSeleccionado.id ? procesoFinal : p));
+      
+      if (result.completada) {
+        toast.success('Tarea marcada como completada');
+      }
+
+    } catch (error) {
+      console.error('Error al cambiar estado de tarea:', error);
+      toast.error('No se pudo guardar el cambio. Reintentando...');
+      // 5. ROLLBACK en caso de error
+      setProcesoSeleccionado(prevProceso);
+      setProcesos(prevProcesosList);
+    } finally {
+      setCargandoTarea(null);
+    }
   };
 
   const manejarCambioForm = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -71,27 +125,36 @@ const OnboardingPage: React.FC = () => {
   const handleCrearProceso = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // Preparamos los datos para el backend
       const payload = {
-        empleado: formNuevo.empleado_id, // Enviamos el ID como espera el backend
+        empleado: formNuevo.empleado_id,
         fecha_inicio: formNuevo.fecha_inicio,
-        responsable_id: formNuevo.responsable_id,
-        estado: 'PENDIENTE'
       };
       
       await onboardingService.create(payload as any);
       setMostrarModalNuevo(false);
+      toast.success('Proceso de onboarding iniciado');
       cargarDatos();
-      // Resetear form
       setFormNuevo({
         empleado_id: '',
-        puesto: '',
         fecha_inicio: new Date().toISOString().split('T')[0],
-        responsable_id: '',
       });
-    } catch (error) {
-      console.error('Error al crear proceso de onboarding:', error);
-      alert('No se pudo crear el proceso. Verifique los datos.');
+    } catch (error: any) {
+      console.error('Error al crear proceso:', error);
+      
+      // Intentamos extraer un mensaje de error específico del backend
+      let mensajeError = 'Error al crear el proceso';
+      if (error.response?.data) {
+        const data = error.response.data;
+        if (data.detail) {
+          mensajeError = data.detail;
+        } else if (data.empleado) {
+          mensajeError = Array.isArray(data.empleado) ? data.empleado[0] : data.empleado;
+        } else if (data.non_field_errors) {
+          mensajeError = data.non_field_errors[0];
+        }
+      }
+      
+      toast.error(mensajeError);
     }
   };
 
@@ -99,320 +162,253 @@ const OnboardingPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center h-64">
         <Loader2 className="animate-spin text-brand-600 mb-4" size={48} />
-        <p className="text-slate-500">Cargando procesos de onboarding...</p>
+        <p className="text-slate-500">Cargando dashboard de incorporación...</p>
       </div>
     );
   }
-
-  const tareasOnboarding = [
-    'Firma de contrato',
-    'Configuración de equipo',
-    'Creación de cuentas corporativas',
-    'Inducción general de la empresa',
-    'Capacitación en herramientas',
-    'Presentación al equipo',
-    'Revisión de políticas y procedimientos',
-    'Asignación de primer proyecto',
-    'Evaluación inicial',
-    'Feedback de primera semana',
-  ];
 
   return (
     <div className="animate-fade-in space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Onboarding de Empleados</h2>
-          <p className="text-slate-500 dark:text-slate-400">Gestiona el proceso de incorporación de nuevos empleados</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Panel de Onboarding</h2>
+          <p className="text-slate-500 dark:text-slate-400">Seguimiento en tiempo real de nuevas incorporaciones</p>
         </div>
         <Button onClick={() => setMostrarModalNuevo(true)}>
           <UserPlus size={20} className="mr-2" />
-          Nuevo Proceso
+          Iniciar Incorporación
         </Button>
       </div>
 
-      {/* Estadísticas */}
+      {/* Estadísticas Reales */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
           { titulo: 'En Progreso', valor: stats?.en_progreso || 0, icono: Clock, color: 'from-orange-500 to-orange-600' },
           { titulo: 'Completados', valor: stats?.completados || 0, icono: CheckCircle, color: 'from-green-500 to-green-600' },
           { titulo: 'Pendientes', valor: stats?.pendiente || 0, icono: Calendar, color: 'from-blue-500 to-blue-600' },
-          { titulo: 'Total Activos', valor: stats?.total || 0, icono: Users, color: 'from-purple-500 to-purple-600' },
+          { titulo: 'Total Histórico', valor: stats?.total || 0, icono: Users, color: 'from-purple-500 to-purple-600' },
         ].map((stat, index) => {
           const Icono = stat.icono;
           return (
-            <Card key={index}>
-              <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center mb-3`}>
+            <Card key={index} className="hover:shadow-md transition-shadow">
+              <div className={`w-12 h-12 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center mb-3 shadow-sm`}>
                 <Icono size={24} className="text-white" />
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{stat.valor}</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{stat.titulo}</p>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-tighter">{stat.valor}</h3>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">{stat.titulo}</p>
             </Card>
           );
         })}
       </div>
 
-      {/* Lista de procesos activos */}
-      <Card title="Procesos de Onboarding Activos">
-        <div className="space-y-4">
-          {Array.isArray(procesos) && procesos.length > 0 ? (
-            procesos.map((proceso) => (
-              <div key={proceso.id} className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800 border-l-4 border-brand-500">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-1">
+      {/* Lista de procesos activos (API CONSUMPTION) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card title="Procesos de Onboarding Activos" className="lg:col-span-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {procesos.length > 0 ? (
+              procesos.map((proceso) => (
+                <div 
+                  key={proceso.id} 
+                  className="group relative p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition-all cursor-pointer shadow-sm hover:shadow-md"
+                  onClick={() => handleVerDetalle(proceso)}
+                >
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="relative">
                       {proceso.avatar_url ? (
-                          <img src={proceso.avatar_url} alt={proceso.nombre_empleado} className="w-10 h-10 rounded-full object-cover border-2 border-brand-200" />
+                        <img src={proceso.avatar_url} alt={proceso.nombre_empleado} className="w-14 h-14 rounded-full object-cover border-2 border-brand-100" />
                       ) : (
-                          <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold">
-                              {proceso.nombre_empleado?.charAt(0)}
-                          </div>
+                        <div className="w-14 h-14 rounded-full bg-brand-50 flex items-center justify-center text-brand-600 font-bold text-xl">
+                          {proceso.nombre_empleado?.charAt(0)}
+                        </div>
                       )}
-                      <div>
-                          <h4 className="font-semibold text-slate-900 dark:text-white">{proceso.nombre_empleado}</h4>
-                          <p className="text-sm text-slate-600 dark:text-slate-400">{proceso.puesto_empleado}</p>
+                      <div className="absolute -bottom-1 -right-1 bg-white dark:bg-slate-900 rounded-full p-1 shadow-sm">
+                        <div className={`w-3 h-3 rounded-full ${proceso.progreso === 100 ? 'bg-green-500' : 'bg-orange-500 animate-pulse'}`}></div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex-1 overflow-hidden">
+                      <h4 className="font-bold text-slate-900 dark:text-white truncate">{proceso.nombre_empleado}</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate font-medium">{proceso.puesto_empleado}</p>
+                    </div>
+                    <ChevronRight className="text-slate-300 group-hover:text-brand-500 transition-colors" size={20} />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-end">
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Progreso</span>
+                      <span className="text-sm font-black text-brand-600">{proceso.progreso}%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                      <div 
+                        className={`h-full rounded-full transition-all duration-1000 ${
+                          proceso.progreso === 100 ? 'bg-green-500' : 'bg-brand-500'
+                        }`}
+                        style={{ width: `${proceso.progreso}%` }}
+                      ></div>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase pt-1">
                       <span className="flex items-center gap-1">
-                        <Calendar size={12} />
-                        Ingreso: {new Date(proceso.fecha_inicio).toLocaleDateString()}
+                        <Calendar size={10} /> {new Date(proceso.fecha_inicio).toLocaleDateString()}
                       </span>
-                      <span className="flex items-center gap-1">
-                        <FileText size={12} />
-                        {proceso.tareas_completadas}/{proceso.total_tareas} tareas
-                      </span>
+                      <span>{proceso.tareas_completadas}/{proceso.total_tareas} TAREAS</span>
                     </div>
                   </div>
-                  <div className="text-right ml-4">
-                    <span className="text-2xl font-bold text-brand-600">{proceso.progreso}%</span>
-                    <span className={`block text-xs mt-1 px-2 py-1 rounded-full ${
-                    proceso.estado?.toLowerCase() === 'completado' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                    'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200'
-                  }`}>
-                    {proceso.estado?.toLowerCase() === 'completado' ? 'Completado' : 'En progreso'}
-                    </span>
+                </div>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 bg-slate-50 dark:bg-slate-800/50 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700">
+                <Users className="mx-auto text-slate-300 mb-3" size={48} />
+                <p className="text-slate-500 font-medium">No hay procesos activos actualmente.</p>
+                <Button variant="outline" size="sm" className="mt-4" onClick={() => setMostrarModalNuevo(true)}>
+                  Iniciar primer proceso
+                </Button>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Modal Detalle + Checklist Interactivo */}
+      {mostrarModalDetalle && procesoSeleccionado && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+          <Card className="max-w-2xl w-full max-h-[90vh] flex flex-col p-0 overflow-hidden shadow-2xl border-none">
+            <div className="p-6 bg-gradient-to-r from-brand-600 to-brand-700 text-white">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white font-black text-2xl border border-white/30">
+                    {procesoSeleccionado.nombre_empleado?.charAt(0)}
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black">{procesoSeleccionado.nombre_empleado}</h3>
+                    <p className="text-brand-100 font-medium flex items-center gap-2">
+                       <FileText size={14} /> {procesoSeleccionado.puesto_empleado}
+                    </p>
                   </div>
                 </div>
-                <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 mb-3">
-                  <div 
-                    className={`h-2.5 rounded-full transition-all duration-300 ${
-                      proceso.progreso === 100 ? 'bg-gradient-to-r from-green-500 to-green-600' :
-                      'bg-gradient-to-r from-brand-500 to-brand-600'
-                    }`}
-                    style={{ width: `${proceso.progreso}%` }}
-                  ></div>
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={() => handleVerDetalle(proceso)}>Ver Detalle</Button>
-                  <Button size="sm" variant="outline" onClick={() => handleActualizarProgreso(proceso)}>Actualizar Progreso</Button>
+                <div className="text-right">
+                  <div className="text-4xl font-black">{procesoSeleccionado.progreso}%</div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-200">Completado</p>
                 </div>
               </div>
-            ))
-          ) : (
-            <div className="text-center py-10">
-              <Users className="mx-auto text-slate-300 mb-3" size={48} />
-              <p className="text-slate-500">No hay procesos de onboarding activos en este momento.</p>
             </div>
-          )}
-        </div>
-      </Card>
 
-      {/* Checklist estándar */}
-      <Card title="Checklist Estándar de Onboarding">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {tareasOnboarding.map((tarea, index) => (
-            <div key={index} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
-              <CheckCircle size={20} className="text-brand-600 flex-shrink-0" />
-              <span className="text-sm text-slate-900 dark:text-white">{tarea}</span>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      {/* Timeline de onboarding */}
-      <Card title="Timeline Típico de Onboarding">
-        <div className="space-y-4">
-          {[
-            { fase: 'Día 1', actividades: 'Bienvenida, firma de documentos, configuración inicial', duracion: '1 día' },
-            { fase: 'Semana 1', actividades: 'Inducción general, capacitaciones básicas, presentación al equipo', duracion: '5 días' },
-            { fase: 'Semana 2-4', actividades: 'Capacitación específica del puesto, primeros proyectos asignados', duracion: '3 semanas' },
-            { fase: 'Mes 2-3', actividades: 'Integración completa, evaluación inicial, feedback', duracion: '2 meses' },
-          ].map((etapa, index) => (
-            <div key={index} className="flex gap-4">
-              <div className="flex flex-col items-center">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold">
-                  {index + 1}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Fecha de Inicio</p>
+                  <p className="font-bold text-slate-700 dark:text-slate-200">
+                    {new Date(procesoSeleccionado.fecha_inicio).toLocaleDateString()}
+                  </p>
                 </div>
-                {index < 3 && <div className="w-0.5 h-16 bg-slate-200 dark:bg-slate-700 mt-2"></div>}
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Estado</p>
+                  <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
+                    procesoSeleccionado.progreso === 100 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+                  }`}>
+                    {procesoSeleccionado.estado}
+                  </span>
+                </div>
               </div>
-              <div className="flex-1 pb-8">
-                <h4 className="font-semibold text-slate-900 dark:text-white mb-1">{etapa.fase}</h4>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">{etapa.actividades}</p>
-                <span className="text-xs text-slate-500 dark:text-slate-500">Duración: {etapa.duracion}</span>
+
+              <div>
+                <h4 className="text-sm font-black text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle size={18} className="text-brand-600" />
+                  Listado de Tareas Asignadas
+                </h4>
+                <div className="space-y-3">
+                  {procesoSeleccionado.tareas && procesoSeleccionado.tareas.length > 0 ? (
+                    procesoSeleccionado.tareas.map((tarea) => (
+                      <div 
+                        key={tarea.id} 
+                        className={`group flex items-center gap-4 p-4 rounded-xl border transition-all ${
+                          tarea.completada 
+                            ? 'bg-green-50/50 border-green-100 opacity-75' 
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-brand-300'
+                        }`}
+                      >
+                        <div 
+                          className={`flex-shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors cursor-pointer ${
+                            tarea.completada 
+                              ? 'bg-green-500 border-green-500 text-white' 
+                              : 'border-slate-300 group-hover:border-brand-500'
+                          }`}
+                          onClick={() => handleToggleTask(tarea.id, tarea.completada)}
+                        >
+                          {cargandoTarea === tarea.id ? (
+                            <Loader2 size={12} className="animate-spin" />
+                          ) : tarea.completada ? (
+                            <CheckCircle size={14} />
+                          ) : null}
+                        </div>
+                        <div className="flex-1">
+                          <h5 className={`text-sm font-bold transition-all ${
+                            tarea.completada 
+                              ? 'text-slate-400 line-through' 
+                              : 'text-slate-800 dark:text-slate-200'
+                          }`}>
+                            {tarea.titulo}
+                          </h5>
+                          <p className={`text-xs font-medium transition-all ${
+                            tarea.completada ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
+                          }`}>
+                            Responsable: <span className={tarea.completada ? 'text-slate-300' : 'text-brand-600'}>{tarea.rol_responsable}</span> • Día Sugerido: {tarea.dia_esperado}
+                          </p>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-center py-4 text-slate-400 text-sm">Este proceso aún no tiene tareas generadas.</p>
+                  )}
+                </div>
               </div>
             </div>
-          ))}
-        </div>
-      </Card>
 
-      {/* Modal nuevo proceso */}
+            <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+              <Button variant="outline" className="w-full sm:w-auto" onClick={() => setMostrarModalDetalle(false)}>
+                Cerrar Panel
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Modal Nuevo (Simplificado) */}
       {mostrarModalNuevo && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <Card className="max-w-lg w-full">
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">Nuevo Proceso de Onboarding</h3>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <Card className="max-w-md w-full p-8">
+            <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Nuevo Onboarding</h3>
+            <p className="text-sm text-slate-500 mb-6 font-medium">Inicia un nuevo flujo de trabajo para un colaborador.</p>
             <form className="space-y-4" onSubmit={handleCrearProceso}>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Empleado *
-                </label>
+                <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">Seleccionar Empleado</label>
                 <select
                   name="empleado_id"
                   required
                   value={formNuevo.empleado_id}
                   onChange={manejarCambioForm}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-bold"
                 >
-                  <option value="">Seleccione un empleado...</option>
+                  <option value="">Buscar empleado...</option>
                   {empleados.map(emp => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.nombres} {emp.apellidos}
-                    </option>
+                    <option key={emp.id} value={emp.id}>{emp.nombres} {emp.apellidos}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Puesto
-                </label>
-                <input
-                  type="text"
-                  name="puesto"
-                  value={formNuevo.puesto}
-                  onChange={manejarCambioForm}
-                  placeholder="Cargo del empleado"
-                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Fecha de Ingreso *
-                </label>
+                <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">Fecha de Ingreso</label>
                 <input
                   type="date"
                   name="fecha_inicio"
                   required
                   value={formNuevo.fecha_inicio}
                   onChange={manejarCambioForm}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-bold"
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Responsable de Onboarding *
-                </label>
-                <select
-                  name="responsable_id"
-                  required
-                  value={formNuevo.responsable_id}
-                  onChange={manejarCambioForm}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-                >
-                  <option value="">Seleccione un responsable...</option>
-                  {empleados.map(emp => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.nombres} {emp.apellidos}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex gap-2 justify-end pt-4">
-                <Button type="button" variant="outline" onClick={() => setMostrarModalNuevo(false)}>
-                  Cancelar
-                </Button>
-                <Button type="submit">Crear Proceso</Button>
+              <div className="flex gap-3 pt-4">
+                <Button type="button" variant="outline" className="flex-1" onClick={() => setMostrarModalNuevo(false)}>Cancelar</Button>
+                <Button type="submit" className="flex-1">Iniciar Flujo</Button>
               </div>
             </form>
-          </Card>
-        </div>
-      )}
-
-      {/* Modal Detalle de Proceso */}
-      {mostrarModalDetalle && procesoSeleccionado && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <Card className="max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-xl">
-                  {procesoSeleccionado.nombre_empleado?.charAt(0)}
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                    Onboarding: {procesoSeleccionado.nombre_empleado}
-                  </h3>
-                  <p className="text-sm text-slate-500">{procesoSeleccionado.puesto_empleado}</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="text-3xl font-bold text-brand-600">{procesoSeleccionado.progreso}%</span>
-                <p className="text-xs text-slate-500 uppercase font-semibold tracking-wider">Progreso Total</p>
-              </div>
-            </div>
-
-            <div className="space-y-6">
-              {/* Info General */}
-              <div className="grid grid-cols-2 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                <div>
-                  <p className="text-xs text-slate-500 uppercase">Fecha de Inicio</p>
-                  <p className="font-medium text-slate-900 dark:text-white">
-                    {new Date(procesoSeleccionado.fecha_inicio).toLocaleDateString()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-slate-500 uppercase">Estado Actual</p>
-                  <p className="font-medium text-slate-900 dark:text-white">{procesoSeleccionado.estado}</p>
-                </div>
-              </div>
-
-              {/* Lista de Tareas (Mock) */}
-              <div>
-                <h4 className="font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                  <CheckCircle size={18} className="text-brand-600" />
-                  Checklist de Tareas
-                </h4>
-                <div className="space-y-2">
-                  {tareasOnboarding.map((tarea, index) => {
-                    // Simulamos que las primeras N tareas están completas según el progreso real
-                    const completada = index < (procesoSeleccionado.tareas_completadas || 0);
-                    return (
-                      <div 
-                        key={index} 
-                        className={`flex items-center justify-between p-3 rounded-md border ${
-                          completada ? 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-800' : 'bg-white border-slate-200 dark:bg-slate-800 dark:border-slate-700'
-                        }`}
-                      >
-                        <span className={`text-sm ${completada ? 'text-green-700 dark:text-green-300 line-through' : 'text-slate-700 dark:text-slate-300'}`}>
-                          {tarea}
-                        </span>
-                        {completada ? (
-                          <CheckCircle size={16} className="text-green-600" />
-                        ) : (
-                          <div className="w-4 h-4 rounded-full border border-slate-300"></div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-2 justify-end mt-8 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <Button variant="outline" onClick={() => setMostrarModalDetalle(false)}>
-                Cerrar
-              </Button>
-              <Button onClick={() => alert('Función de actualización en desarrollo')}>
-                Guardar Cambios
-              </Button>
-            </div>
           </Card>
         </div>
       )}

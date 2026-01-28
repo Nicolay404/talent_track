@@ -233,6 +233,10 @@ class EmpresaDetalleSerializer(EmpresaSerializer):
 
 class UnidadOrganizacionalSerializer(serializers.ModelSerializer):
     """Serializer para la proxy UnidadOrganizacional (basada en Sucursal)."""
+    
+    # Redefinimos para permitir mayor precisión en el input antes de redondear en la vista
+    latitud = serializers.DecimalField(max_digits=15, decimal_places=6, required=False, allow_null=True)
+    longitud = serializers.DecimalField(max_digits=15, decimal_places=6, required=False, allow_null=True)
 
     class Meta:
         model = UnidadOrganizacional
@@ -243,6 +247,9 @@ class UnidadOrganizacionalSerializer(serializers.ModelSerializer):
             "tipo",
             "sucursal_padre",
             "ubicacion",
+            "latitud",
+            "longitud",
+            "radio_permitido",
             "estado",
             "creada_el",
         ]

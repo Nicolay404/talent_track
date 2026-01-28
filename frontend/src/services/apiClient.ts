@@ -8,9 +8,17 @@
  */
 import axios, { InternalAxiosRequestConfig, AxiosError, AxiosInstance } from 'axios';
 
-// [CLEAN CODE] URL base desde variable de entorno. Forzamos 127.0.0.1 como fallback
+// [CLEAN CODE] URL base desde variable de entorno. Detecta dinámicamente el host para soporte en red.
 const rawApiUrl = import.meta.env.VITE_API_URL as string | undefined;
-const API_URL = rawApiUrl && rawApiUrl.length > 0 ? rawApiUrl : 'http://127.0.0.1:8000';
+let API_URL = rawApiUrl && rawApiUrl.length > 0 ? rawApiUrl : 'http://127.0.0.1:8000';
+
+if (typeof window !== 'undefined' && (!rawApiUrl || rawApiUrl.includes('127.0.0.1') || rawApiUrl.includes('localhost'))) {
+  // Si estamos en red (usando una IP), intentamos conectar al backend en esa misma IP
+  const currentHostname = window.location.hostname;
+  if (currentHostname !== 'localhost' && currentHostname !== '127.0.0.1') {
+    API_URL = `http://${currentHostname}:8000`;
+  }
+}
 
 // Log para depuración: mostrar la URL que usa el cliente API en el navegador
 if (typeof window !== 'undefined') {

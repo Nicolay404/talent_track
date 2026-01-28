@@ -10,7 +10,7 @@ class EmpleadoSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'codigo_empleado', 'nombres', 'apellidos', 'nombre_completo',
             'email', 'telefono', 'foto_url', 'estado', 'fecha_ingreso',
-            'sucursal', 'puesto', 'cargo', 'manager'
+            'sucursal', 'puesto', 'cargo', 'manager', 'turnos'
         ]
 
     def get_nombre_completo(self, obj):

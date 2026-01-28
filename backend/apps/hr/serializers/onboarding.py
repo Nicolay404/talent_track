@@ -1,19 +1,26 @@
 from rest_framework import serializers
-from ..models.onboarding import OnboardingProceso
+from ..models.onboarding import OnboardingProceso, OnboardingTarea, OnboardingTemplate
 from ..models.empleado import Empleado
+
+
+class OnboardingTareaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OnboardingTarea
+        fields = ['id', 'titulo', 'descripcion', 'rol_responsable', 'dia_esperado', 'completada', 'fecha_completado']
 
 
 class OnboardingProcesoSerializer(serializers.ModelSerializer):
     nombre_empleado = serializers.CharField(source='empleado.get_nombre_completo', read_only=True, default="")
     puesto_empleado = serializers.SerializerMethodField()
     avatar_url = serializers.CharField(source='empleado.foto_url', read_only=True, allow_null=True)
+    tareas = OnboardingTareaSerializer(many=True, read_only=True)
 
     class Meta:
         model = OnboardingProceso
         fields = [
             'id', 'empleado', 'nombre_empleado', 'puesto_empleado', 'avatar_url',
             'estado', 'progreso', 'tareas_completadas', 'total_tareas',
-            'fecha_inicio', 'fecha_fin', 'empresa_id'
+            'fecha_inicio', 'fecha_fin', 'empresa_id', 'tareas'
         ]
         read_only_fields = ['id', 'empresa_id', 'progreso']
 

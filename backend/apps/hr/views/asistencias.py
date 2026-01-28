@@ -7,8 +7,27 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
-from apps.hr.models import EventoAsistencia, Empleado, TipoEventoAsistencia, FuenteMarcacion
+from apps.hr.models import EventoAsistencia, Empleado, TipoEventoAsistencia, FuenteMarcacion, Turno
 from apps.hr.serializers.asistencia_movil import AsistenciaEntradaSerializer, AsistenciaSalidaSerializer
+from apps.hr.serializers.asistencia import TurnoSerializer
+
+class TurnoViewSet(viewsets.ModelViewSet):
+    """
+    CRUD completo para los turnos/horarios de la empresa.
+    """
+    serializer_class = TurnoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        # Filtrar siempre por la empresa del usuario logueado
+        empresa_id = getattr(self.request.user, 'empresa_id', None)
+        if not empresa_id:
+            return Turno.objects.none()
+        return Turno.objects.filter(empresa_id=empresa_id)
+
+    def perform_create(self, serializer):
+        # Asegurar que se asigne la empresa del usuario
+        serializer.save(empresa_id=self.request.user.empresa_id)
 
 class AsistenciasViewSet(viewsets.ViewSet):
     """

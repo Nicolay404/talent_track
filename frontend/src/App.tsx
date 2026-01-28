@@ -27,6 +27,7 @@ import ConfiguracionAPIKeys from './pages/superadmin/ConfiguracionAPIKeys';
 import DashboardRRHH from './pages/rrhh/DashboardPage';
 import EmpleadosPage from './pages/rrhh/EmpleadosPage';
 import SucursalesPage from './pages/rrhh/SucursalesPage';
+import TurnosPage from './pages/rrhh/TurnosPage';
 import AsistenciaPage from './pages/rrhh/AsistenciaPage';
 import SolicitudesPage from './pages/rrhh/SolicitudesPage';
 import OnboardingPage from './pages/rrhh/OnboardingPage';
@@ -143,6 +144,7 @@ const DashboardPrincipal: React.FC = () => {
         if (pestana === 'dashboard') navegar('/rrhh/dashboard');
         else if (pestana === 'employees') navegar('/rrhh/empleados');
         else if (pestana === 'sucursales') navegar('/rrhh/sucursales');
+        else if (pestana === 'turnos') navegar('/rrhh/turnos');
         else if (pestana === 'onboarding') navegar('/rrhh/onboarding');
         else if (pestana === 'organization') navegar('/rrhh/organigrama');
         else if (pestana === 'attendance') navegar('/rrhh/asistencia');
@@ -225,6 +227,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/rrhh" element={<Navigate to="/rrhh/dashboard" replace />} />
             <Route path="/rrhh/empleados" element={<EmpleadosPage />} />
             <Route path="/rrhh/sucursales" element={<SucursalesPage />} />
+            <Route path="/rrhh/turnos" element={<TurnosPage />} />
             <Route path="/rrhh/onboarding" element={<OnboardingPage />} />
             <Route path="/rrhh/organigrama" element={<OrganigramaPage />} />
             <Route path="/rrhh/asistencia" element={<AsistenciaPage />} />

@@ -293,6 +293,7 @@ export interface Employee {
   estado: 'ACTIVO' | 'INACTIVO' | 'BAJA' | 'activo' | 'suspendido' | 'baja';
   documento?: string;
   codigo_empleado?: string;
+  turnos?: number[];
   empresa_id?: string;
   creada_el?: string;
   manager?: number;
@@ -301,12 +302,15 @@ export interface Employee {
 
 // Sucursal
 export interface Sucursal {
-  id: number;
+  id: string;
   empresa_id: string;
   nombre: string;
   tipo: 'SEDE' | 'AREA' | 'DEPARTAMENTO';
   ubicacion?: string;
+  latitud?: number;
+  longitud?: number;
+  radio_permitido?: number;
   estado: 'ACTIVO' | 'INACTIVO' | 'ELIMINADO';
   creada_el: string;
-  sucursal_padre?: number;
+  sucursal_padre?: string | null;
 }

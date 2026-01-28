@@ -7,7 +7,7 @@ export const branchService = {
     return Array.isArray(response.data) ? response.data : response.data.results || [];
   },
 
-  getById: async (id: number): Promise<Sucursal> => {
+  getById: async (id: string): Promise<Sucursal> => {
     const response = await apiClient.get(`/api/companies/unidades/${id}/`);
     return response.data;
   },
@@ -17,12 +17,12 @@ export const branchService = {
     return response.data;
   },
 
-  update: async (id: number, data: Partial<Sucursal>): Promise<Sucursal> => {
+  update: async (id: string, data: Partial<Sucursal>): Promise<Sucursal> => {
     const response = await apiClient.patch(`/api/companies/unidades/${id}/`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<void> => {
+  delete: async (id: string): Promise<void> => {
     await apiClient.delete(`/api/companies/unidades/${id}/`);
   }
 };

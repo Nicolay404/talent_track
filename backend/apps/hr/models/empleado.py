@@ -26,7 +26,7 @@ class Empleado(models.Model):
     # Multitenancy por empresaId
     empresa_id = models.UUIDField()
 
-    codigo_empleado = models.CharField(max_length=50, unique=True)
+    codigo_empleado = models.CharField(max_length=50, unique=True, editable=False)
     nombres = models.CharField(max_length=150)
     apellidos = models.CharField(max_length=150)
     documento = models.CharField(max_length=50, unique=True)
@@ -57,12 +57,39 @@ class Empleado(models.Model):
         on_delete=models.SET_NULL,
         related_name="subordinados",
     )
+    turnos = models.ManyToManyField(
+        "hr.Turno",
+        blank=True,
+        related_name="empleados",
+        db_table="empleado_turnos"
+    )
 
     class Meta:
         db_table = "empleado"
         indexes = [
             models.Index(fields=["empresa_id", "codigo_empleado"], name="idx_empleado_emp_cod"),
         ]
+
+    def save(self, *args, **kwargs):
+        """Sobreescritura de save para autogenerar código de empleado."""
+        if not self.codigo_empleado:
+            ultimo_empleado = Empleado.objects.filter(
+                empresa_id=self.empresa_id
+            ).order_by('codigo_empleado').last()
+
+            if not ultimo_empleado or not ultimo_empleado.codigo_empleado.startswith("EMP-"):
+                nuevo_numero = 1
+            else:
+                try:
+                    # Extraer el número después de 'EMP-'
+                    numero_str = ultimo_empleado.codigo_empleado.split('-')[1]
+                    nuevo_numero = int(numero_str) + 1
+                except (IndexError, ValueError):
+                    nuevo_numero = 1
+            
+            self.codigo_empleado = f"EMP-{nuevo_numero:03d}"
+            
+        super().save(*args, **kwargs)
 
     # Métodos de dominio simples
     def get_nombre_completo(self) -> str:

@@ -28,6 +28,10 @@ def asistencia_admin_stats(request):
         registrado_el__gte=inicio_mes
     )
 
+    # Privacidad: No superusuarios no ven datos de superusuarios
+    if not user.is_superuser:
+        eventos = eventos.exclude(empleado__usuario__is_superuser=True)
+
     total_entradas = eventos.filter(tipo=TipoEventoAsistencia.CHECK_IN).count()
     
     # Asumimos que la entrada puntual es antes de las 09:05 AM (simplificado)

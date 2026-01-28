@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 import uuid
+import math
 
 
 class EstadoEmpresa(models.TextChoices):
@@ -113,6 +114,12 @@ class Sucursal(models.Model):
         blank=True,
         db_column="ubicacion",
     )
+    
+    # Geofencing
+    latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    radio_permitido = models.IntegerField(default=100) # Radio en metros
+
     # Estado operativo
     estado = models.CharField(
         max_length=20,
@@ -145,6 +152,24 @@ class Sucursal(models.Model):
     def es_raiz(self) -> bool:
         """True si no tiene sucursal padre."""
         return self.sucursal_padre_id is None
+
+    def esta_dentro_del_rango(self, lat_usuario: float, lng_usuario: float) -> bool:
+        """Valida si un punto GPS está dentro del radio permitido de la sucursal."""
+        if self.latitud is None or self.longitud is None:
+            return True # Si no hay GPS configurado, permitimos
+            
+        # Fórmula de Haversine para calcular distancia entre dos puntos
+        R = 6371000 # Radio de la Tierra en metros
+        d_lat = math.radians(float(lat_usuario) - float(self.latitud))
+        d_lng = math.radians(float(lng_usuario) - float(self.longitud))
+        
+        a = math.sin(d_lat/2) * math.sin(d_lat/2) + \
+            math.cos(math.radians(float(self.latitud))) * math.cos(math.radians(float(lat_usuario))) * \
+            math.sin(d_lng/2) * math.sin(d_lng/2)
+        c = 2 * math.asin(math.sqrt(a))
+        distancia = R * c
+        
+        return distancia <= self.radio_permitido
 
     def __str__(self) -> str:  # pragma: no cover
         return self.nombre

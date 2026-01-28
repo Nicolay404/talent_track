@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, Edit, Trash2, Mail, Phone, Building2, Filter, Download, UserPlus, Users } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -9,9 +10,11 @@ import Modal from '../../components/ui/Modal';
 import { employeeService } from '../../services/employee.service';
 import { branchService } from '../../services/branch.service';
 import { Employee, Sucursal } from '../../types';
+import NewEmployeeModal from './modals/NewEmployeeModal';
 
 const EmpleadosPage: React.FC = () => {
   const navigate = useNavigate();
+  const { usuario } = useAuth();
   const [empleados, establecerEmpleados] = useState<Employee[]>([]);
   const [sucursales, establecerSucursales] = useState<Sucursal[]>([]);
   const [empleadosFiltrados, establecerEmpleadosFiltrados] = useState<Employee[]>([]);
@@ -399,22 +402,31 @@ const EmpleadosPage: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex justify-end gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-blue-600 hover:text-blue-700"
-                        onClick={() => abrirModalEditar(empleado)}
-                      >
-                        <Edit size={16} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-red-600 hover:text-red-700"
-                        onClick={() => abrirModalEliminar(empleado)}
-                      >
-                        <Trash2 size={16} />
-                      </Button>
+                      {/* Seguridad: Admin RRHH no puede editar a un SuperAdmin */}
+                      {(!empleado.roles?.includes('superadmin') || usuario?.roles?.some(r => r.nombre === 'superadmin')) ? (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-blue-600 hover:text-blue-700"
+                            onClick={() => abrirModalEditar(empleado)}
+                          >
+                            <Edit size={16} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700"
+                            onClick={() => abrirModalEliminar(empleado)}
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-1 text-slate-400">
+                          <span className="text-[10px] italic">Protegido</span>
+                        </div>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -431,145 +443,30 @@ const EmpleadosPage: React.FC = () => {
       </Card>
 
       {/* Modal de Crear/Editar Empleado */}
-      <Modal
+      <NewEmployeeModal
         isOpen={modalAbierto}
         onClose={() => establecerModalAbierto(false)}
-        title={modoEdicion ? 'Editar Empleado' : 'Nuevo Empleado'}
-      >
-        <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
-              label="Código Empleado"
-              value={formulario.codigo_empleado}
-              onChange={(e) => manejarCambioFormulario('codigo_empleado', e.target.value)}
-              placeholder="EMP-001"
-              required
-            />
-            <Input
-              label="Documento Identidad"
-              value={formulario.documento}
-              onChange={(e) => manejarCambioFormulario('documento', e.target.value)}
-              placeholder="1712345678"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
-              label="Nombres"
-              value={formulario.nombres}
-              onChange={(e) => manejarCambioFormulario('nombres', e.target.value)}
-              placeholder="Juan"
-              required
-            />
-            <Input
-              label="Apellidos"
-              value={formulario.apellidos}
-              onChange={(e) => manejarCambioFormulario('apellidos', e.target.value)}
-              placeholder="Pérez"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
-              label="Email Corporativo"
-              type="email"
-              value={formulario.email}
-              onChange={(e) => manejarCambioFormulario('email', e.target.value)}
-              placeholder="email@empresa.com"
-              required
-            />
-            <Input
-              label="Teléfono"
-              value={formulario.telefono}
-              onChange={(e) => manejarCambioFormulario('telefono', e.target.value)}
-              placeholder="+593 999 999 999"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Departamento</span>
-              <select
-                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                value={formulario.departamento_id}
-                onChange={(e) => manejarCambioFormulario('departamento_id', e.target.value)}
-                required
-              >
-                <option value="">Seleccione Departamento</option>
-                {sucursales.map((suc) => (
-                  <option key={suc.id} value={suc.id}>
-                    {suc.nombre} ({suc.tipo})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Input
-              label="Fecha de Nacimiento"
-              type="date"
-              value={formulario.fecha_nacimiento}
-              onChange={(e) => manejarCambioFormulario('fecha_nacimiento', e.target.value)}
-            />
-          </div>
-
-          <Input
-            label="Dirección"
-            value={formulario.direccion}
-            onChange={(e) => manejarCambioFormulario('direccion', e.target.value)}
-            placeholder="Calle Principal 123, Quito, Ecuador"
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
-              label="Fecha de Contratación"
-              type="date"
-              value={formulario.fecha_contratacion}
-              onChange={(e) => manejarCambioFormulario('fecha_contratacion', e.target.value)}
-              required
-            />
-            <div className="flex flex-col gap-1.5 text-sm">
-              <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Líder / Manager / Reporta a</span>
-              <select
-                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                value={formulario.manager_id}
-                onChange={(e) => manejarCambioFormulario('manager_id', e.target.value)}
-                required
-              >
-                <option value="">Seleccione Manager</option>
-                {empleados
-                  .filter(e => e.estado.toUpperCase() === 'ACTIVO' && (!modoEdicion || e.id !== empleadoSeleccionado?.id))
-                  .map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.nombres} {emp.apellidos}
-                    </option>
-                  ))
-                }
-              </select>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5 text-sm">
-            <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">Estado</span>
-            <select
-              className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
-              value={formulario.estado}
-              onChange={(e) => manejarCambioFormulario('estado', e.target.value)}
-            >
-              <option value="ACTIVO">Activo</option>
-              <option value="INACTIVO">Inactivo</option>
-              <option value="BAJA">Baja</option>
-            </select>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-4">
-            <Button variant="outline" onClick={() => establecerModalAbierto(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={guardarEmpleado}>{modoEdicion ? 'Actualizar' : 'Crear'} Empleado</Button>
-          </div>
-        </div>
-      </Modal>
+        onSave={async (datos) => {
+          try {
+            if (modoEdicion && empleadoSeleccionado) {
+              await employeeService.update(empleadoSeleccionado.id, datos);
+              toast.success('Empleado actualizado correctamente');
+            } else {
+              const nuevoEmpleado = await employeeService.create(datos);
+              toast.success('Empleado registrado exitosamente');
+              if (window.confirm("¿Deseas asignar un contrato ahora?")) {
+                navigate(`/rrhh/contratos?empleado_id=${nuevoEmpleado.id}&showModal=true`);
+              }
+            }
+            establecerModalAbierto(false);
+            cargarEmpleados();
+          } catch (error) {
+            toast.error('Error al procesar el colaborador');
+          }
+        }}
+        employee={empleadoSeleccionado}
+        sucursales={sucursales}
+      />
 
       {/* Modal de Confirmación de Eliminación */}
       <Modal

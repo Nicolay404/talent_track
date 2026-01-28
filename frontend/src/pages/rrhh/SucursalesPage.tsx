@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
 import { branchService } from '../../services/branch.service';
 import { Sucursal } from '../../types';
+import NewBranchModal from './modals/NewBranchModal';
 
 const SucursalesPage: React.FC = () => {
   const [sucursales, establecerSucursales] = useState<Sucursal[]>([]);
@@ -18,10 +19,10 @@ const SucursalesPage: React.FC = () => {
   const [modalEliminar, establecerModalEliminar] = useState(false);
   const [sucursalSeleccionada, establecerSucursalSeleccionada] = useState<Sucursal | null>(null);
   const [modoEdicion, establecerModoEdicion] = useState(false);
-  const [nodosExpandidos, establecerNodosExpandidos] = useState<Set<number>>(new Set());
+  const [nodosExpandidos, establecerNodosExpandidos] = useState<Set<string>>(new Set());
 
   // Funciones para el arbol
-  const alternarNodo = (id: number) => {
+  const alternarNodo = (id: string) => {
     const nuevosExpandidos = new Set(nodosExpandidos);
     if (nuevosExpandidos.has(id)) {
       nuevosExpandidos.delete(id);
@@ -31,7 +32,7 @@ const SucursalesPage: React.FC = () => {
     establecerNodosExpandidos(nuevosExpandidos);
   };
 
-  const construirArbol = (lista: Sucursal[], padreId: number | null = null): any[] => {
+  const construirArbol = (lista: Sucursal[], padreId: string | null = null): any[] => {
     return lista
       .filter(s => {
         if (padreId === null) {
@@ -146,14 +147,14 @@ const SucursalesPage: React.FC = () => {
 
   const guardarSucursal = async () => {
     try {
-      if (formulario.sucursal_padre && modoEdicion && sucursalSeleccionada && parseInt(formulario.sucursal_padre) === sucursalSeleccionada.id) {
+      if (formulario.sucursal_padre && modoEdicion && sucursalSeleccionada && formulario.sucursal_padre === sucursalSeleccionada.id) {
         toast.warning('Una sucursal no puede ser padre de sí misma.');
         return;
       }
 
       const datosSucursal: any = {
         ...formulario,
-        sucursal_padre: formulario.sucursal_padre ? parseInt(formulario.sucursal_padre) : null,
+        sucursal_padre: formulario.sucursal_padre || null,
       };
 
       if (modoEdicion && sucursalSeleccionada) {
@@ -413,91 +414,27 @@ const SucursalesPage: React.FC = () => {
       </Card>
 
       {/* Modal Nuevo/Editar */}
-      <Modal
+      <NewBranchModal
         isOpen={modalAbierto}
         onClose={() => establecerModalAbierto(false)}
-        title={modoEdicion ? 'Editar Sucursal' : 'Nueva Sucursal'}
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Nombre *
-            </label>
-            <Input
-              type="text"
-              value={formulario.nombre}
-              onChange={(e) => manejarCambioFormulario('nombre', e.target.value)}
-              placeholder="Nombre de la sucursal"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Tipo *
-            </label>
-            <select
-              value={formulario.tipo}
-              onChange={(e) => manejarCambioFormulario('tipo', e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-            >
-              <option value="SEDE">Sede</option>
-              <option value="AREA">Área</option>
-              <option value="DEPARTAMENTO">Departamento</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Ubicación
-            </label>
-            <Input
-              type="text"
-              value={formulario.ubicacion}
-              onChange={(e) => manejarCambioFormulario('ubicacion', e.target.value)}
-              placeholder="Dirección o ubicación"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Estado *
-            </label>
-            <select
-              value={formulario.estado}
-              onChange={(e) => manejarCambioFormulario('estado', e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-            >
-              <option value="ACTIVO">Activo</option>
-              <option value="INACTIVO">Inactivo</option>
-              <option value="ELIMINADO">Eliminado</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Sucursal Padre (opcional)
-            </label>
-            <select
-              value={formulario.sucursal_padre}
-              onChange={(e) => manejarCambioFormulario('sucursal_padre', e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
-            >
-              <option value="">-- Ninguna (Es raíz) --</option>
-              {sucursales
-                .filter(s => !modoEdicion || (sucursalSeleccionada && s.id !== sucursalSeleccionada.id))
-                .map((sucursal) => (
-                  <option key={sucursal.id} value={sucursal.id}>
-                    {sucursal.nombre} ({sucursal.tipo})
-                  </option>
-                ))}
-            </select>
-          </div>
-        </div>
-        <div className="flex justify-end gap-3 mt-6">
-          <Button variant="outline" onClick={() => establecerModalAbierto(false)}>
-            Cancelar
-          </Button>
-          <Button onClick={guardarSucursal}>
-            {modoEdicion ? 'Actualizar' : 'Crear'} Sucursal
-          </Button>
-        </div>
-      </Modal>
+        onSave={async (datos) => {
+          try {
+            if (modoEdicion && sucursalSeleccionada) {
+              await branchService.update(sucursalSeleccionada.id, datos);
+              toast.success('Sucursal actualizada con éxito');
+            } else {
+              await branchService.create(datos);
+              toast.success('Sucursal creada con éxito');
+            }
+            establecerModalAbierto(false);
+            cargarSucursales();
+          } catch (error) {
+            toast.error('Error al guardar sucursal');
+          }
+        }}
+        sucursal={sucursalSeleccionada}
+        sucursalesPadre={sucursales}
+      />
 
       {/* Modal Eliminar */}
       <Modal

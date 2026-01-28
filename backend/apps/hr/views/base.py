@@ -34,6 +34,10 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
             return Empleado.objects.none()
         
         queryset = Empleado.objects.filter(empresa_id=empresa_id)
+
+        # Privacidad: No superusuarios no ven datos de superusuarios
+        if not user.is_superuser:
+            queryset = queryset.exclude(usuario__is_superuser=True)
         
         # Filtro por manager (Portal del Manager)
         manager_id = self.request.query_params.get('manager_id')
@@ -69,6 +73,10 @@ class JornadaAsistenciaViewSet(viewsets.ReadOnlyModelViewSet):
             .order_by("-fecha")
         )
 
+        # Privacidad: No superusuarios no ven datos de superusuarios
+        if not user.is_superuser:
+            qs = qs.exclude(empleado__usuario__is_superuser=True)
+
         # Filtros opcionales
         empleado_id = self.request.query_params.get("usuarioId")
         fecha_inicio = self.request.query_params.get("fechaInicio")
@@ -103,6 +111,10 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
             qs = qs.filter(
                 Q(empleado__empresa_id=user.empresa_id) | Q(empresa_id=user.empresa_id)
             )
+
+        # Privacidad: No superusuarios no ven datos de superusuarios
+        if not user.is_superuser:
+            qs = qs.exclude(empleado__usuario__is_superuser=True)
 
         estado = self.request.query_params.get("estado")
         if estado:

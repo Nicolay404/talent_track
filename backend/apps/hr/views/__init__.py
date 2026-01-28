@@ -6,7 +6,7 @@ from .base import (
     EmpleadoViewSet,
 )
 from .asistencia_movil import AsistenciaMovilViewSet
-from .asistencias import AsistenciasViewSet
+from .asistencias import AsistenciasViewSet, TurnoViewSet
 from .kpi import IndicadorDesempenoViewSet, ResultadoIndicadorViewSet
 from .onboarding import OnboardingViewSet
 from .desempeno import EvaluacionViewSet

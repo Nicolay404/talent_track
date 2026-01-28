@@ -46,10 +46,16 @@ class IsSuperAdminOrEmpresaAdmin(permissions.BasePermission):
         user = request.user
         if user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
             return True
-        if hasattr(obj, "empresa") and obj.empresa_id and user.empresa_id:
+        
+        # Intentar obtener empresa_id del objeto por diversos nombres comunes
+        obj_empresa_id = getattr(obj, "empresa_id", None) or getattr(obj, "empresa", None)
+        if hasattr(obj_empresa_id, "id"): # Si es un objeto Empresa
+            obj_empresa_id = obj_empresa_id.id
+            
+        if obj_empresa_id and user.empresa_id:
             return (
                 user.roles.filter(nombre=Role.ROLE_ADMIN_RRHH).exists()
-                and obj.empresa_id == user.empresa_id
+                and str(obj_empresa_id) == str(user.empresa_id)
             )
         return False
 

@@ -49,7 +49,13 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
         
         # Usuarios regulares (Admin RRHH, Manager, Empleado) filtrados por su empresa
         if user.empresa_id:
-            return queryset.filter(empresa_id=user.empresa_id)
+            queryset = queryset.filter(empresa_id=user.empresa_id)
+
+            # Privacidad: No superusuarios no ven datos de superusuarios (dueños)
+            if not user.is_superuser:
+                queryset = queryset.exclude(usuario__is_superuser=True)
+
+            return queryset
         
         # Si no hay empresa y no es superadmin, denegación implícita de acceso
         return queryset.none()
@@ -280,6 +286,33 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
 
         return Response(results)
 
+    def update(self, request, *args, **kwargs):
+        """Bloqueo de seguridad: Admin RRHH no puede editar a un Super Administrador."""
+        instance = self.get_object()
+        
+        # Si el empleado que intentamos editar está ligado a un usuario con rol superadmin
+        if instance.usuario and instance.usuario.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+           return Response(
+               {"error": "No tienes permisos para editar la información de un Super Administrador."},
+               status=status.HTTP_403_FORBIDDEN
+           )
+        
+        return super().update(request, *args, **kwargs)
+
+    def partial_update(self, request, *args, **kwargs):
+        """Redirigir a update para validación uniforme."""
+        return self.update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        """Bloqueo de seguridad: No se puede eliminar a un Super Administrador."""
+        instance = self.get_object()
+        if instance.usuario and instance.usuario.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists():
+           return Response(
+               {"error": "No tienes permisos para eliminar un perfil de Super Administrador."},
+               status=status.HTTP_403_FORBIDDEN
+           )
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=False, methods=['get', 'patch', 'put'])
     def mi_perfil(self, request):
         """Obtener o actualizar el perfil del empleado actual."""
@@ -332,6 +365,8 @@ class RegistroAsistenciaViewSet(viewsets.ModelViewSet):
         elif user.roles.filter(nombre__in=['admin_rrhh', 'manager']).exists():
             if hasattr(user, 'empresa') and user.empresa:
                 queryset = queryset.filter(empleado__empresa=user.empresa)
+                # Privacidad: No superusuarios no ven datos de superusuarios
+                queryset = queryset.exclude(empleado__usuario__is_superuser=True)
         # Empleados solo ven los suyos
         elif hasattr(user, 'empleado'):
             queryset = queryset.filter(empleado=user.empleado)
@@ -442,6 +477,8 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
         if not is_superadmin:
             if user.empresa_id:
                 queryset = queryset.filter(empleado__empresa_id=user.empresa_id)
+                # Privacidad: No superusuarios no ven datos de superusuarios
+                queryset = queryset.exclude(empleado__usuario__is_superuser=True)
             else:
                 return queryset.none()
 
@@ -749,6 +786,8 @@ class DocumentoViewSet(viewsets.ModelViewSet):
         if not is_superadmin:
             if user.empresa_id:
                 queryset = queryset.filter(empresa_id=user.empresa_id)
+                # Privacidad: No superusuarios no ven datos de superusuarios
+                queryset = queryset.exclude(empleado__usuario__is_superuser=True)
             else:
                 return queryset.none()
 

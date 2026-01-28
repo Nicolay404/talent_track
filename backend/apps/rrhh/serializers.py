@@ -54,7 +54,7 @@ class EmpleadoSerializer(serializers.ModelSerializer):
             'fecha_nacimiento', 'fecha_ingreso', 'fecha_salida', 'estado', 
             'puesto', 'sucursal', 'manager', 'empresa_id', 'documento', 
             'codigo_empleado', 'puesto_data', 'departamento_id', 'puesto_id', 
-            'fecha_contratacion', 'salario', 'roles', 'foto_url'
+            'fecha_contratacion', 'salario', 'roles', 'foto_url', 'turnos'
         ]
         read_only_fields = ['id']
         extra_kwargs = {
@@ -181,7 +181,15 @@ class EmpleadoSerializer(serializers.ModelSerializer):
         if not getattr(empleado, 'estado', None):
             empleado.estado = 'ACTIVO'
 
+        # 4.1 Recuperar turnos de validated_data antes de crear
+        turnos_data = validated_data.pop('turnos', None)
+
         empleado.save()
+
+        # 4.2 Asignar turnos después de guardar el objeto (necesita ID)
+        if turnos_data:
+            empleado.turnos.set(turnos_data)
+
         return empleado
 
     @transaction.atomic
@@ -224,8 +232,17 @@ class EmpleadoSerializer(serializers.ModelSerializer):
         if 'puesto_id' in validated_data and validated_data['puesto_id'] is None:
             validated_data.pop('puesto_id')
 
+        # 2.1 Gestión de Turnos (ManyToMany)
+        turnos_data = validated_data.pop('turnos', None)
+        
         # 3. Actualizar el resto de campos automáticos
-        return super().update(instance, validated_data)
+        instance = super().update(instance, validated_data)
+
+        # 4. Asignar turnos si se proporcionan
+        if turnos_data is not None:
+            instance.turnos.set(turnos_data)
+            
+        return instance
 
 
 class RegistroAsistenciaSerializer(serializers.ModelSerializer):
