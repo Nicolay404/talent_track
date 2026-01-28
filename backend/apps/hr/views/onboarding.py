@@ -60,6 +60,42 @@ class OnboardingViewSet(viewsets.ModelViewSet):
         else:
             serializer.save()
 
+    def retrieve(self, request, *args, **kwargs):
+        """
+        Sobrescribe el método retrieve para aplicar auto-reparación
+        si el proceso no tiene tareas.
+        """
+        instance = self.get_object()
+        
+        # TAREA 1: Auto-reparación si no hay tareas
+        if instance.tareas.count() == 0:
+            from ..models.onboarding import OnboardingTarea, OnboardingTemplate
+            
+            # Buscar si existen plantillas activas
+            tareas_maestras = OnboardingTemplate.objects.filter(es_activo=True)
+            
+            if tareas_maestras.exists():
+                tareas_crear = []
+                for tm in tareas_maestras:
+                    tareas_crear.append(OnboardingTarea(
+                        proceso=instance,
+                        template=tm,
+                        titulo=tm.titulo,
+                        descripcion=tm.descripcion,
+                        rol_responsable=tm.rol_responsable,
+                        dia_esperado=tm.dia_sugerido
+                    ))
+                
+                if tareas_crear:
+                    OnboardingTarea.objects.bulk_create(tareas_crear)
+                    # Forzar el recalcular para actualizar progreso, total_tareas, etc.
+                    instance.recalcular_progreso()
+                    # Refrescar la instancia desde la BD para que el serializer vea los datos correctos
+                    instance.refresh_from_db()
+        
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data)
+
     @action(detail=False, methods=['get'])
     def active(self, request):
         """Devuelve lista de procesos pendientes y en progreso."""

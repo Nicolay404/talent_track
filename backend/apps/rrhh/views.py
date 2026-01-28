@@ -844,3 +844,57 @@ class DocumentoViewSet(viewsets.ModelViewSet):
         user = self.request.user
         empresa_id = getattr(user, 'empresa_id', None)
         serializer.save(subido_por=user, empresa_id=empresa_id)
+
+
+class OrganigramaViewSet(viewsets.ViewSet):
+    """
+    ViewSet para generar la estructura del organigrama.
+    Permite visualizar la jerarquía de Sedes, Departamentos y sus Empleados.
+    """
+    permission_classes = [IsAuthenticated]
+
+    @action(detail=False, methods=['get'])
+    def structural_tree(self, request):
+        """
+        Genera un árbol jerárquico basado en Unidades Organizacionales (Sucursales).
+        Cada nodo incluye sus empleados directos y sus unidades hijas.
+        """
+        user = request.user
+        empresa_id = getattr(user, 'empresa_id', None)
+        
+        if not empresa_id:
+            return Response(
+                {"error": "El usuario no tiene una empresa asociada para consultar el organigrama."}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        def build_node(unit):
+            """Función recursiva para construir cada nivel del árbol."""
+            # Obtenemos hijos y empleados con select_related para performance
+            children = unit.sucursales_hijas.all()
+            employees = unit.empleados.all().select_related('puesto')
+            
+            return {
+                "id": str(unit.id),
+                "nombre": unit.nombre,
+                "tipo": unit.tipo,
+                "empleados": [
+                    {
+                        "id": str(emp.id),
+                        "nombre": emp.get_nombre_completo(),
+                        "codigo": emp.codigo_empleado,
+                        "puesto": emp.puesto.nombre if emp.puesto else "Sin puesto",
+                        "foto": request.build_absolute_uri(emp.foto_url) if emp.foto_url else None
+                    } for emp in employees
+                ],
+                "children": [build_node(child) for child in children]
+            }
+
+        # Solo unidades raíz de la empresa actual
+        raices = UnidadOrganizacional.objects.filter(
+            empresa_id=empresa_id,
+            sucursal_padre__isnull=True
+        ).prefetch_related('sucursales_hijas', 'empleados', 'empleados__puesto')
+        
+        tree = [build_node(raiz) for raiz in raices]
+        return Response(tree)

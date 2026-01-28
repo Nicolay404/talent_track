@@ -12,7 +12,7 @@ class OnboardingTareaSerializer(serializers.ModelSerializer):
 class OnboardingProcesoSerializer(serializers.ModelSerializer):
     nombre_empleado = serializers.CharField(source='empleado.get_nombre_completo', read_only=True, default="")
     puesto_empleado = serializers.SerializerMethodField()
-    avatar_url = serializers.CharField(source='empleado.foto_url', read_only=True, allow_null=True)
+    avatar_url = serializers.SerializerMethodField()
     tareas = OnboardingTareaSerializer(many=True, read_only=True)
 
     class Meta:
@@ -23,6 +23,14 @@ class OnboardingProcesoSerializer(serializers.ModelSerializer):
             'fecha_inicio', 'fecha_fin', 'empresa_id', 'tareas'
         ]
         read_only_fields = ['id', 'empresa_id', 'progreso']
+
+    def get_avatar_url(self, obj):
+        if not obj.empleado or not obj.empleado.foto_url:
+            return None
+        request = self.context.get('request')
+        if request:
+            return request.build_absolute_uri(obj.empleado.foto_url)
+        return obj.empleado.foto_url
 
     def get_puesto_empleado(self, obj):
         try:

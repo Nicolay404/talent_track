@@ -48,6 +48,11 @@ const onboardingService = {
         return response.data;
     },
 
+    getById: async (id: number): Promise<OnboardingProceso> => {
+        const response = await apiClient.get(`/api/hr/onboarding/${id}/`);
+        return response.data;
+    },
+
     toggleTask: async (taskId: number): Promise<{nuevo_progreso: number, completada: boolean, estado: string}> => {
         const response = await apiClient.post(`/api/hr/onboarding/${taskId}/check/`);
         return response.data;
@@ -66,6 +71,10 @@ const onboardingService = {
     update: async (id: number, data: Partial<OnboardingProceso>): Promise<OnboardingProceso> => {
         const response = await apiClient.patch(`/api/hr/onboarding/${id}/`, data);
         return response.data;
+    },
+
+    delete: async (id: number): Promise<void> => {
+        await apiClient.delete(`/api/hr/onboarding/${id}/`);
     }
 };
 

@@ -7,7 +7,8 @@ from .views import (
     RegistroAsistenciaViewSet, 
     SolicitudAusenciaViewSet, 
     DocumentoViewSet,
-    AnalyticsViewSet
+    AnalyticsViewSet,
+    OrganigramaViewSet
 )
 
 # Importaciones de vistas extendidas
@@ -36,6 +37,9 @@ router.register('solicitudes', SolicitudAusenciaViewSet, basename='solicitud')
 
 # --- Analítica y Reportes (Aquí estaba el conflicto) ---
 router.register('analytics', AnalyticsViewSet, basename='analytics')
+
+# --- Organigrama ---
+router.register('organigrama', OrganigramaViewSet, basename='organigrama')
 
 # --- Contratos ---
 router.register('plantillas', PlantillaContratoViewSet, basename='plantillas')

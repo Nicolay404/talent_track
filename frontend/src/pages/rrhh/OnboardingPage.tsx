@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { UserPlus, CheckCircle, Clock, FileText, Calendar, Users, Loader2, ChevronRight } from 'lucide-react';
+import { UserPlus, CheckCircle, Clock, FileText, Calendar, Users, Loader2, ChevronRight, Trash2 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import onboardingService, { OnboardingProceso, OnboardingStats } from '../../services/onboarding.service';
 import { employeeService } from '../../services/employee.service';
 import { Employee } from '../../types';
 import { toast } from 'react-toastify';
+import UserAvatar from '../../components/ui/UserAvatar';
 
 const OnboardingPage: React.FC = () => {
   const [procesos, setProcesos] = useState<OnboardingProceso[]>([]);
@@ -54,9 +55,38 @@ const OnboardingPage: React.FC = () => {
     }
   };
 
-  const handleVerDetalle = (proceso: OnboardingProceso) => {
-    setProcesoSeleccionado(proceso);
-    setMostrarModalDetalle(true);
+  const handleVerDetalle = async (proceso: OnboardingProceso) => {
+    try {
+      setMostrarModalDetalle(true);
+      // Cargamos el detalle completo (esto activa la auto-reparación en el backend si el proceso está vacío)
+      const detalle = await onboardingService.getById(proceso.id);
+      setProcesoSeleccionado(detalle);
+    } catch (error) {
+      console.error('Error al cargar detalle:', error);
+      toast.error('No se pudo cargar la información detallada');
+    }
+  };
+
+  const handleEliminarProceso = async () => {
+    if (!procesoSeleccionado) return;
+    
+    if (!window.confirm('¿Estás seguro de cancelar este onboarding? Esta acción eliminará el proceso y todas sus tareas.')) {
+      return;
+    }
+
+    try {
+      setCargando(true);
+      await onboardingService.delete(procesoSeleccionado.id);
+      toast.success('Proceso de onboarding eliminado correctamente');
+      setMostrarModalDetalle(false);
+      setProcesoSeleccionado(null);
+      await cargarDatos();
+    } catch (error) {
+      console.error('Error al eliminar proceso:', error);
+      toast.error('Error al intentar eliminar el proceso');
+    } finally {
+      setCargando(false);
+    }
   };
 
   const handleToggleTask = async (taskId: number, currentStatus: boolean) => {
@@ -214,13 +244,12 @@ const OnboardingPage: React.FC = () => {
                 >
                   <div className="flex items-center gap-4 mb-4">
                     <div className="relative">
-                      {proceso.avatar_url ? (
-                        <img src={proceso.avatar_url} alt={proceso.nombre_empleado} className="w-14 h-14 rounded-full object-cover border-2 border-brand-100" />
-                      ) : (
-                        <div className="w-14 h-14 rounded-full bg-brand-50 flex items-center justify-center text-brand-600 font-bold text-xl">
-                          {proceso.nombre_empleado?.charAt(0)}
-                        </div>
-                      )}
+                      <UserAvatar 
+                        src={proceso.avatar_url} 
+                        name={proceso.nombre_empleado} 
+                        size={56} 
+                        className="border-2 border-brand-100" 
+                      />
                       <div className="absolute -bottom-1 -right-1 bg-white dark:bg-slate-900 rounded-full p-1 shadow-sm">
                         <div className={`w-3 h-3 rounded-full ${proceso.progreso === 100 ? 'bg-green-500' : 'bg-orange-500 animate-pulse'}`}></div>
                       </div>
@@ -274,9 +303,12 @@ const OnboardingPage: React.FC = () => {
             <div className="p-6 bg-gradient-to-r from-brand-600 to-brand-700 text-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white font-black text-2xl border border-white/30">
-                    {procesoSeleccionado.nombre_empleado?.charAt(0)}
-                  </div>
+                  <UserAvatar 
+                    src={procesoSeleccionado.avatar_url} 
+                    name={procesoSeleccionado.nombre_empleado} 
+                    size={64} 
+                    className="rounded-2xl border border-white/30" 
+                  />
                   <div>
                     <h3 className="text-2xl font-black">{procesoSeleccionado.nombre_empleado}</h3>
                     <p className="text-brand-100 font-medium flex items-center gap-2">
@@ -362,7 +394,15 @@ const OnboardingPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
+              <Button 
+                variant="outline" 
+                className="w-full sm:w-auto text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                onClick={handleEliminarProceso}
+              >
+                <Trash2 size={16} className="mr-2" />
+                Eliminar Proceso
+              </Button>
               <Button variant="outline" className="w-full sm:w-auto" onClick={() => setMostrarModalDetalle(false)}>
                 Cerrar Panel
               </Button>

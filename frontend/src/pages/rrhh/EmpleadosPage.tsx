@@ -11,6 +11,7 @@ import { employeeService } from '../../services/employee.service';
 import { branchService } from '../../services/branch.service';
 import { Employee, Sucursal } from '../../types';
 import NewEmployeeModal from './modals/NewEmployeeModal';
+import UserAvatar from '../../components/ui/UserAvatar';
 
 const EmpleadosPage: React.FC = () => {
   const navigate = useNavigate();
@@ -357,13 +358,11 @@ const EmpleadosPage: React.FC = () => {
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
-                      <div className="h-10 w-10 flex-shrink-0">
-                        <div className="h-10 w-10 rounded-full bg-brand-100 dark:bg-brand-900/30 flex items-center justify-center">
-                          <span className="text-brand-600 dark:text-brand-400 font-medium text-sm">
-                            {empleado.nombres?.charAt(0) || 'E'}
-                          </span>
-                        </div>
-                      </div>
+                      <UserAvatar 
+                        src={empleado.foto_url} 
+                        name={`${empleado.nombres} ${empleado.apellidos}`} 
+                        size="md"
+                      />
                       <div className="ml-4">
                         <div className="text-sm font-medium text-slate-900 dark:text-white">
                           {empleado.nombres} {empleado.apellidos}

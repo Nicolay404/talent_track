@@ -38,6 +38,7 @@ class EmpleadoSerializer(serializers.ModelSerializer):
     """
     puesto_data = PuestoSerializer(source='puesto', read_only=True)
     roles = serializers.SerializerMethodField()
+    foto_url = serializers.SerializerMethodField()
     
     # Mapeo de campos para compatibilidad con el frontend
     departamento_id = serializers.UUIDField(source='sucursal_id', required=False, allow_null=True)
@@ -57,6 +58,15 @@ class EmpleadoSerializer(serializers.ModelSerializer):
             'fecha_contratacion', 'salario', 'roles', 'foto_url', 'turnos'
         ]
         read_only_fields = ['id']
+
+    def get_foto_url(self, obj):
+        """Devuelve la URL absoluta de la foto si está disponible."""
+        if not obj.foto_url:
+            return None
+        request = self.context.get('request')
+        if request:
+            return request.build_absolute_uri(obj.foto_url)
+        return obj.foto_url
         extra_kwargs = {
             'usuario': {'read_only': True, 'required': False, 'allow_null': True},
             'empresa': {'read_only': True, 'required': False, 'allow_null': True},

@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Building2, ChevronRight, User, Mail, Phone, Briefcase } from 'lucide-react';
+import { Users, Building2, ChevronRight, User, Mail, Phone, Briefcase, Network, LayoutGrid, List } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { employeeService } from '../../services/employee.service';
 import { branchService } from '../../services/branch.service';
+import organigramaService, { StructuralNode } from '../../services/organigrama.service';
 import { Employee, Sucursal } from '../../types';
+import StructuralOrgChart from '../../components/organization/StructuralOrgChart';
 
 const OrganigramaPage: React.FC = () => {
   const [empleados, setEmpleados] = useState<Employee[]>([]);
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
-  const [vistaActual, setVistaActual] = useState<'arbol' | 'lista'>('arbol');
+  const [estructura, setEstructura] = useState<StructuralNode[]>([]);
+  const [vistaActual, setVistaActual] = useState<'arbol' | 'lista' | 'estructural'>('estructural');
   const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
@@ -17,12 +20,14 @@ const OrganigramaPage: React.FC = () => {
 
   const cargarDatos = async () => {
     try {
-      const [emps, sucs] = await Promise.all([
+      const [emps, sucs, struct] = await Promise.all([
         employeeService.getAll(),
         branchService.getAll(),
+        organigramaService.getStructuralTree(),
       ]);
       setEmpleados(emps);
       setSucursales(sucs);
+      setEstructura(struct);
     } catch (error) {
       console.error('Error al cargar datos:', error);
     } finally {
@@ -182,26 +187,39 @@ const OrganigramaPage: React.FC = () => {
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Organigrama de la Empresa</h2>
           <p className="text-slate-500 dark:text-slate-400">Estructura organizacional basada en reportes reales</p>
         </div>
-        <div className="flex gap-2">
+        <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
           <button
-            onClick={() => setVistaActual('arbol')}
-            className={`px-4 py-2 rounded-lg transition-colors ${
-              vistaActual === 'arbol'
-                ? 'bg-brand-600 text-white'
-                : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+            onClick={() => setVistaActual('estructural')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+              vistaActual === 'estructural'
+                ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
             }`}
           >
-            Vista Árbol
+            <LayoutGrid size={14} />
+            Estructural
+          </button>
+          <button
+            onClick={() => setVistaActual('arbol')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+              vistaActual === 'arbol'
+                ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+            }`}
+          >
+            <Network size={14} />
+            Jerarquía
           </button>
           <button
             onClick={() => setVistaActual('lista')}
-            className={`px-4 py-2 rounded-lg transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               vistaActual === 'lista'
-                ? 'bg-brand-600 text-white'
-                : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
             }`}
           >
-            Vista Lista
+            <List size={14} />
+            Lista
           </button>
         </div>
       </div>
@@ -224,7 +242,19 @@ const OrganigramaPage: React.FC = () => {
         </Card>
       </div>
 
-      {vistaActual === 'arbol' ? (
+      {vistaActual === 'estructural' ? (
+        <div className="space-y-8 pb-12">
+          {estructura.length > 0 ? (
+            estructura.map(node => (
+              <StructuralOrgChart key={node.id} node={node} isRoot={true} />
+            ))
+          ) : (
+            <Card className="text-center py-12">
+              <p className="text-slate-500">Cargando estructura organizacional...</p>
+            </Card>
+          )}
+        </div>
+      ) : vistaActual === 'arbol' ? (
         <div className="max-w-4xl mx-auto pb-12">
           {organizacion.length > 0 ? (
             organizacion.map(root => renderEmpleadoNodo(root))
