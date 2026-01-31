@@ -90,24 +90,24 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           />
           
           {/* Dropdown menu */}
-          <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 z-50 py-1">
-            <div className="px-3 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+          <div className="absolute right-0 mt-2 w-48 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xl rounded-xl shadow-2xl border border-white dark:border-slate-700 z-50 py-1.5 overflow-hidden">
+            <div className="px-4 py-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
               {t('common.selectLanguage')}
             </div>
             {supportedLanguages.map((lang) => (
               <button
                 key={lang.code}
                 onClick={() => handleLanguageChange(lang.code as 'es' | 'en')}
-                className={`w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors ${
+                className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-all ${
                   currentLang === lang.code
-                    ? 'bg-brand-50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400'
-                    : 'text-slate-700 dark:text-slate-300'
+                    ? 'bg-brand-50/50 dark:bg-brand-900/20 text-brand-700 dark:text-brand-400 font-semibold'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'
                 }`}
               >
-                <span className="text-lg">{lang.flag}</span>
-                <span>{lang.name}</span>
+                <span className="text-xl">{lang.flag}</span>
+                <span className="flex-1">{lang.name}</span>
                 {currentLang === lang.code && (
-                  <span className="ml-auto text-brand-600">✓</span>
+                  <div className="w-1.5 h-1.5 rounded-full bg-brand-600 dark:bg-brand-400" />
                 )}
               </button>
             ))}

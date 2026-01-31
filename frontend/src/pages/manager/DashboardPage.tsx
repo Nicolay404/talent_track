@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart3, Users, CheckCircle, Clock, TrendingUp } from 'lucide-react';
+import { BarChart3, Users, CheckCircle, Clock, TrendingUp, Calendar } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import { useNavigate } from 'react-router-dom';
 import Card from '../../components/ui/Card';
 import { serviciosAPI } from '../../services/serviciosAPI';
 import ActiveBanners from '../../components/layout/ActiveBanners';
 
 const DashboardManager: React.FC = () => {
+  const navigate = useNavigate();
   const [estadisticas, setEstadisticas] = useState({
     miembros_equipo: 0,
     tareas_pendientes: 0,
@@ -101,11 +103,29 @@ const DashboardManager: React.FC = () => {
   return (
     <div className="animate-fade-in space-y-6">
       {/* Encabezado */}
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Dashboard Manager</h2>
-        <p className="text-slate-500 dark:text-slate-400">
-          Resumen de tu equipo y actividades
-        </p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Dashboard Manager</h2>
+          <p className="text-slate-500 dark:text-slate-400">
+            Resumen de tu equipo y actividades
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <button 
+            onClick={() => navigate('/manager/asistencia')}
+            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors shadow-sm"
+          >
+            <Clock size={18} />
+            <span>Registrar Asistencia</span>
+          </button>
+          <button 
+            onClick={() => navigate('/manager/solicitudes')}
+            className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg transition-colors shadow-sm"
+          >
+            <Calendar size={18} />
+            <span>Solicitar Permiso</span>
+          </button>
+        </div>
       </div>
 
       <ActiveBanners />
@@ -142,7 +162,7 @@ const DashboardManager: React.FC = () => {
               <h4 className="text-xs font-bold text-brand-700 dark:text-brand-300 uppercase tracking-widest mb-4">Acciones Rápidas</h4>
               <div className="grid grid-cols-1 gap-3">
                 <button 
-                  onClick={() => window.location.href = '/manager/proyectos'}
+                  onClick={() => navigate('/manager/proyectos')}
                   className="flex items-center gap-3 p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm hover:shadow-md border border-slate-100 dark:border-slate-700 transition-all text-left group"
                 >
                   <div className="p-2 rounded-lg bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform">
@@ -154,7 +174,7 @@ const DashboardManager: React.FC = () => {
                   </div>
                 </button>
                 <button 
-                  onClick={() => window.location.href = '/manager/tareas'}
+                  onClick={() => navigate('/manager/tareas')}
                   className="flex items-center gap-3 p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm hover:shadow-md border border-slate-100 dark:border-slate-700 transition-all text-left group"
                 >
                   <div className="p-2 rounded-lg bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 group-hover:scale-110 transition-transform">

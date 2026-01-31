@@ -72,7 +72,7 @@ class TareaViewSet(viewsets.ModelViewSet):
         Retorna las tareas asignadas específicamente al usuario actual.
         Soporta filtrado por proyecto via query param ?proyecto=UUID
         """
-        queryset = self.get_queryset().filter(asignado_a=request.user)
+        queryset = self.get_queryset().filter(asignado_a__usuario=request.user)
         
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)

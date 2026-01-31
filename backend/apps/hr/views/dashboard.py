@@ -197,8 +197,8 @@ def employee_dashboard_stats(request):
         {"name": "late", "value": tarde}
     ]
 
-    # 2. Tareas (Asignadas al User)
-    tareas = Tarea.objects.filter(asignado_a=user)
+    # 2. Tareas (Asignadas al Empleado)
+    tareas = Tarea.objects.filter(asignado_a=empleado)
     completadas = tareas.filter(estado=Tarea.ESTADO_COMPLETADA).count()
     pendientes = tareas.exclude(estado=Tarea.ESTADO_COMPLETADA).count()
     vencidas = tareas.filter(

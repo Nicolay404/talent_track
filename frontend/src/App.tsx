@@ -162,6 +162,8 @@ const DashboardPrincipal: React.FC = () => {
         
       case UserRole.MANAGER:
         if (pestana === 'dashboard') navegar('/manager/dashboard');
+        else if (pestana === 'attendance') navegar('/manager/asistencia');
+        else if (pestana === 'requests') navegar('/manager/solicitudes');
         else if (pestana === 'team') navegar('/manager/equipo');
         else if (pestana === 'tickets') navegar('/manager/tickets');
         else if (pestana === 'tasks') navegar('/manager/tareas');
@@ -250,6 +252,8 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/manager/dashboard" element={<DashboardManager />} />
             <Route path="/manager" element={<Navigate to="/manager/dashboard" replace />} />
             <Route path="/manager/equipo" element={<EquipoPage />} />
+            <Route path="/manager/asistencia" element={<MiAsistenciaPage />} />
+            <Route path="/manager/solicitudes" element={<MisSolicitudesPage />} />
             <Route path="/manager/tareas" element={<TareasPage />} />
             <Route path="/manager/proyectos" element={<ProyectosPage />} />
             <Route path="/manager/tickets" element={<TicketsPage />} />

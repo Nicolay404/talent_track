@@ -163,15 +163,19 @@ const LoginPage: React.FC = () => {
       </div>
 
       {/* Controles superiores (Idioma y Tema) */}
-      <div className="absolute top-6 right-6 z-30 flex items-center gap-4">
+      <div className="absolute top-8 right-8 z-30 flex items-center gap-4">
         <button
           onClick={toggleTheme}
-          className="group p-3 rounded-full bg-white/20 hover:bg-white/30 border border-white/30 text-white transition-all backdrop-blur-md shadow-lg"
+          className="group p-3.5 rounded-full bg-white/80 dark:bg-slate-900/50 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-white/20 text-slate-800 dark:text-amber-400 transition-all backdrop-blur-2xl shadow-2xl hover:scale-110 active:scale-95"
           title={modoOscuro ? 'Modo Claro' : 'Modo Oscuro'}
         >
-          {modoOscuro ? <Sun size={20} className="group-hover:rotate-45 transition-transform" /> : <Moon size={20} className="group-hover:-rotate-12 transition-transform" />}
+          {modoOscuro ? (
+            <Sun size={22} className="group-hover:rotate-90 transition-transform duration-500" />
+          ) : (
+            <Moon size={22} className="group-hover:-rotate-45 transition-transform duration-500" />
+          )}
         </button>
-        <div className="bg-white/20 border border-white/30 rounded-2xl px-2 py-1 backdrop-blur-md shadow-lg text-white">
+        <div className="bg-white/80 dark:bg-slate-900/50 border border-slate-200 dark:border-white/20 rounded-2xl px-2 py-0.5 backdrop-blur-2xl shadow-2xl text-slate-800 dark:text-white transition-all hover:bg-white dark:hover:bg-slate-900">
           <LanguageSelector variant="dropdown" />
         </div>
       </div>
