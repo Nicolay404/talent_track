@@ -53,6 +53,7 @@ import TeamAvailabilityPage from './pages/manager/TeamAvailabilityPage';
 import EmpleadoDesempenoPage from './pages/manager/EmpleadoDesempenoPage';
 import AlertsPage from './pages/manager/AlertsPage';
 import TicketsPage from './pages/manager/TicketsPage';
+import PuestosPage from './pages/manager/PuestosPage';
 
 // Páginas Employee
 import MiAsistenciaPage from './pages/employee/AttendancePage';
@@ -166,6 +167,7 @@ const DashboardPrincipal: React.FC = () => {
         else if (pestana === 'tasks') navegar('/manager/tareas');
         else if (pestana === 'proyectos') navegar('/manager/proyectos');
         else if (pestana === 'approvals') navegar('/manager/aprobaciones');
+        else if (pestana === 'puestos') navegar('/manager/puestos');
         else if (pestana === 'kpis') navegar('/manager/kpis');
         else if (pestana === 'performance') navegar('/manager/desempeno');
         else if (pestana === 'documents') navegar('/manager/documentos');
@@ -258,6 +260,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/manager/kpis" element={<KPIsPageManager />} />
             <Route path="/manager/documentos" element={<DocumentosManager />} />
             <Route path="/manager/alertas" element={<AlertsPage />} />
+            <Route path="/manager/puestos" element={<PuestosPage />} />
           </>
         )}
 

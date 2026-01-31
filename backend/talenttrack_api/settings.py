@@ -97,7 +97,8 @@ INSTALLED_APPS = [
     'apps.users',
     'apps.companies',
     'apps.rrhh',  # RRHH extended models (IntegracionAPI, CalendarioLaboral, etc.)
-    'apps.hr',    # Nuevo módulo de dominio RRHH alineado al modelo TalentTrack
+    'apps.hr',      # Nuevo módulo de dominio RRHH alineado al modelo TalentTrack
+    'apps.support', # Gestión de tickets de soporte
 ]
 
 MIDDLEWARE = [

@@ -1,6 +1,7 @@
 from rest_framework import serializers
-from apps.hr.models import Tarea, Proyecto
+from apps.hr.models import Tarea, Proyecto, Empleado
 from apps.users.serializers import UserSerializer
+from apps.hr.serializers.empleado import EmpleadoSerializer
 
 class TareaSerializer(serializers.ModelSerializer):
     """
@@ -9,16 +10,14 @@ class TareaSerializer(serializers.ModelSerializer):
     e implementa validaciones de multi-tenancy.
     """
     # Datos expandidos para lectura
-    asignado_a_data = UserSerializer(source='asignado_a', read_only=True)
+    asignado_a_data = EmpleadoSerializer(source='asignado_a', read_only=True)
     creado_por_data = UserSerializer(source='creado_por', read_only=True)
     
     # Alias para compatibilidad con el frontend (Jira-style Kanban)
-    # Se usan las propiedades calculadas definidas en el modelo
-    title = serializers.ReadOnlyField()
-    description = serializers.ReadOnlyField()
-    status = serializers.ReadOnlyField()
-    priority = serializers.ReadOnlyField()
-    dueDate = serializers.ReadOnlyField()
+    status = serializers.CharField(source='estado', read_only=True)
+    priority = serializers.CharField(source='prioridad', read_only=True)
+    dueDate = serializers.DateField(source='fecha_vencimiento', read_only=True)
+    createdAt = serializers.DateTimeField(source='created_at', read_only=True)
 
     class Meta:
         model = Tarea
@@ -26,11 +25,11 @@ class TareaSerializer(serializers.ModelSerializer):
             'id', 'empresa', 'proyecto', 'titulo', 'descripcion', 
             'asignado_a', 'asignado_a_data', 'creado_por', 'creado_por_data',
             'prioridad', 'estado', 'progreso', 'fecha_vencimiento', 
-            'creado_el', 'actualizado_el',
+            'created_at', 'updated_at',
             # Alias frontend
-            'title', 'description', 'status', 'priority', 'dueDate'
+            'status', 'priority', 'dueDate', 'createdAt'
         ]
-        read_only_fields = ['id', 'empresa', 'creado_por', 'creado_el', 'actualizado_el']
+        read_only_fields = ['id', 'empresa', 'creado_por', 'created_at', 'updated_at']
 
     def validate_proyecto(self, value):
         """
@@ -46,8 +45,27 @@ class TareaSerializer(serializers.ModelSerializer):
 
     def validate_asignado_a(self, value):
         """
-        [SEGURIDAD] Validar que el usuario asignado pertenezca a la misma empresa.
+        [SEGURIDAD] Validar que el empleado asignado pertenezca a la misma empresa
+        y si el creador es manager, que sea su subordinado.
         """
+        request = self.context.get('request')
+        user = request.user
+        empresa_id = getattr(user, 'empresa_id', None)
+
+        if str(value.empresa_id) != str(empresa_id):
+            raise serializers.ValidationError("El empleado no pertenece a su organización.")
+        
+        # Si no es superadmin/admin rrhh, validar que sea subordinado
+        is_staff_hr = user.roles.filter(nombre__in=['admin_rrhh', 'superadmin']).exists()
+        if not is_staff_hr:
+            try:
+                perfil_manager = Empleado.objects.get(usuario=user)
+                if value.manager_id != perfil_manager.id and value.id != perfil_manager.id:
+                    raise serializers.ValidationError("Solo puede asignar tareas a empleados bajo su supervisión.")
+            except Empleado.DoesNotExist:
+                raise serializers.ValidationError("No tiene un perfil de empleado asociado.")
+                
+        return value
         if value:
             request = self.context.get('request')
             empresa_id = getattr(request.user, 'empresa_id', None)

@@ -98,6 +98,21 @@ class AsistenciasViewSet(viewsets.ViewSet):
             if not empleado:
                 return Response({"error": "Empleado no encontrado o no tiene permisos para esta empresa."}, status=status.HTTP_404_NOT_FOUND)
 
+            # --- [NUEVA VALIDACIÓN GEOFENCING] ---
+            lat = data.get('gps_lat')
+            lng = data.get('gps_lng')
+            if lat and lng:
+                try:
+                    if not empleado.sucursal.esta_dentro_del_rango(lat, lng):
+                        return Response({
+                            "error": "Fuera de ubicación permitida",
+                            "mensaje": f"Debes estar dentro del rango permitido para marcar asistencia.",
+                            "codigo": "LOCATION_ERROR"
+                        }, status=status.HTTP_403_FORBIDDEN)
+                except Exception as e:
+                    print(f"Error en validación geofencing: {e}")
+            # --------------------------------------
+
             # 2. Manejo de Fecha/Hora Robustamente
             from django.utils.dateparse import parse_datetime
             from django.utils.timezone import is_aware, make_aware, get_current_timezone
@@ -255,3 +270,14 @@ class AsistenciasViewSet(viewsets.ViewSet):
         
         rows.sort(key=lambda x: x['fecha'], reverse=True)
         return Response(rows[:5], status=status.HTTP_200_OK)
+
+        promedio_horas = (total_horas / conteo_jornadas) if conteo_jornadas > 0 else 0
+        puntualidad_pct = ((total_entradas - tardanzas) / total_entradas * 100) if total_entradas > 0 else 100
+
+        return Response({
+            "total_dias": dias_trabajados,
+            "promedio_horas": round(promedio_horas, 1),
+            "puntualidad_pct": round(puntualidad_pct, 1),
+            "tardanzas_count": tardanzas,
+            "total_eventos_mes": eventos.count()
+        })

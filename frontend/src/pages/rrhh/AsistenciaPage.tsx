@@ -21,7 +21,7 @@ const AsistenciaPage: React.FC = () => {
       establecerCargando(true);
       const [datos, statsData] = await Promise.all([
         attendanceService.getAll(),
-        attendanceService.getAdminStats()
+        attendanceService.getAttendanceStats()
       ]);
       establecerRegistrosAsistencia(datos);
       setStats(statsData);
@@ -31,37 +31,6 @@ const AsistenciaPage: React.FC = () => {
       establecerCargando(false);
     }
   };
-
-  const calcularEstadisticas = () => {
-    const hoy = new Date();
-    const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-    const registrosMes = registrosAsistencia.filter(
-      (r) => new Date(r.fecha) >= inicioMes && new Date(r.fecha) <= hoy
-    );
-
-    const totalDiasTrabajo = registrosMes.length;
-    const tiempoPromedio =
-      registrosMes.reduce((sum, r) => {
-        const entrada = new Date(`2000-01-01T${r.hora_entrada}`);
-        const salida = r.hora_salida ? new Date(`2000-01-01T${r.hora_salida}`) : new Date();
-        return sum + (salida.getTime() - entrada.getTime()) / (1000 * 60 * 60);
-      }, 0) / (registrosMes.length || 1);
-
-    const tardanzas = registrosMes.filter((r) => {
-      const entrada = new Date(`2000-01-01T${r.hora_entrada}`);
-      const horaLimite = new Date(`2000-01-01T09:00:00`); // Asumimos 9 AM como hora de entrada
-      return entrada > horaLimite;
-    }).length;
-
-    return {
-      totalDiasTrabajo,
-      tiempoPromedio: tiempoPromedio.toFixed(1),
-      tardanzas,
-      puntualidad: totalDiasTrabajo > 0 ? (((totalDiasTrabajo - tardanzas) / totalDiasTrabajo) * 100).toFixed(0) : 0,
-    };
-  };
-
-  const estadisticas = calcularEstadisticas();
 
   const exportarReporte = () => {
     const encabezados = ['Fecha', 'Empleado', 'Hora Entrada', 'Hora Salida', 'Horas Trabajadas'];
@@ -151,8 +120,8 @@ const AsistenciaPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-blue-100 text-sm mb-1">Días Trabajados (Eventos)</p>
-              <h3 className="text-3xl font-bold">{stats?.total_eventos_mes || 0}</h3>
+              <p className="text-blue-100 text-sm mb-1">Días Trabajados</p>
+              <h3 className="text-3xl font-bold">{stats?.total_dias || 0}</h3>
               <p className="text-blue-100 text-xs mt-1">Este mes</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -191,7 +160,7 @@ const AsistenciaPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-orange-100 text-sm mb-1">Tardanzas</p>
-              <h3 className="text-3xl font-bold">{stats?.tardanzas?.length || 0}</h3>
+              <h3 className="text-3xl font-bold">{stats?.tardanzas_count || 0}</h3>
               <p className="text-orange-100 text-xs mt-1">Este mes</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">

@@ -4,6 +4,7 @@ from .base import (
     SolicitudAusenciaSerializer,
     TipoAusenciaSerializer,
     CatalogoTipoContratoSerializer,
+    PuestoSerializer,
 )
 from .asistencia_movil import (
     AsistenciaEntradaSerializer,

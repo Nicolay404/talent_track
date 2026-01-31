@@ -27,6 +27,7 @@ class PuestoSerializer(serializers.ModelSerializer):
             "nivel",
             "salario_referencial",
             "unidad",
+            "rol_asociado",
         ]
 
 
@@ -63,10 +64,16 @@ class EmpleadoSerializer(serializers.ModelSerializer):
         """Devuelve la URL absoluta de la foto si está disponible."""
         if not obj.foto_url:
             return None
+        
+        foto_path = obj.foto_url
+        # Asegurar que la ruta comience con /media/ si es relativa y no lo tiene
+        if not foto_path.startswith(('http://', 'https://', '/media/')):
+            foto_path = f"/media/{foto_path}"
+
         request = self.context.get('request')
         if request:
-            return request.build_absolute_uri(obj.foto_url)
-        return obj.foto_url
+            return request.build_absolute_uri(foto_path)
+        return foto_path
         extra_kwargs = {
             'usuario': {'read_only': True, 'required': False, 'allow_null': True},
             'empresa': {'read_only': True, 'required': False, 'allow_null': True},

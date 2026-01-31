@@ -12,6 +12,7 @@ const DashboardManager: React.FC = () => {
     tareas_completadas: 0,
     solicitudes_pendientes: 0,
   });
+  const [equipo, setEquipo] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
   const [productivityData] = useState([]); // Datos de productividad (se pueden cargar de la API de KPIs en el futuro)
 
@@ -41,6 +42,7 @@ const DashboardManager: React.FC = () => {
         ['COMPLETADA', 'DONE', 'FINALIZADA'].includes(t.estado)
       );
 
+      setEquipo(miEquipo);
       setEstadisticas({
         miembros_equipo: miEquipo.length,
         tareas_pendientes: tareasPendientes.length,
@@ -108,28 +110,71 @@ const DashboardManager: React.FC = () => {
 
       <ActiveBanners />
 
-      {/* Tarjetas de Estadísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {tarjetasEstadisticas.map((tarjeta, index) => {
-          const Icono = tarjeta.icono;
-          return (
-            <Card key={index} className="relative overflow-hidden">
-              <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${tarjeta.color} opacity-10 rounded-full -mr-16 -mt-16`}></div>
-              <div className="relative">
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`p-3 rounded-lg bg-gradient-to-br ${tarjeta.color}`}>
-                    <Icono size={24} className="text-white" />
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Tarjetas de Estadísticas */}
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {tarjetasEstadisticas.map((tarjeta, index) => {
+            const Icono = tarjeta.icono;
+            return (
+              <Card key={index} className="relative overflow-hidden">
+                <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${tarjeta.color} opacity-10 rounded-full -mr-16 -mt-16`}></div>
+                <div className="relative">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className={`p-3 rounded-lg bg-gradient-to-br ${tarjeta.color}`}>
+                      <Icono size={24} className="text-white" />
+                    </div>
                   </div>
+                  <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
+                    {tarjeta.valor}
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{tarjeta.titulo}</p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{tarjeta.descripcion}</p>
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
-                  {tarjeta.valor}
-                </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">{tarjeta.titulo}</p>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{tarjeta.descripcion}</p>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* ACCIONES RÁPIDAS */}
+        <div className="lg:w-80">
+          <Card className="h-full border-brand-200 dark:border-brand-800 bg-brand-50/50 dark:bg-brand-900/10 shadow-sm">
+            <div className="p-4 h-full flex flex-col justify-center">
+              <h4 className="text-xs font-bold text-brand-700 dark:text-brand-300 uppercase tracking-widest mb-4">Acciones Rápidas</h4>
+              <div className="grid grid-cols-1 gap-3">
+                <button 
+                  onClick={() => window.location.href = '/manager/proyectos'}
+                  className="flex items-center gap-3 p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm hover:shadow-md border border-slate-100 dark:border-slate-700 transition-all text-left group"
+                >
+                  <div className="p-2 rounded-lg bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 group-hover:scale-110 transition-transform">
+                    <TrendingUp size={20} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Nuevo Proyecto</p>
+                    <p className="text-xs text-slate-500">Planifica el equipo</p>
+                  </div>
+                </button>
+                <button 
+                  onClick={() => window.location.href = '/manager/tareas'}
+                  className="flex items-center gap-3 p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm hover:shadow-md border border-slate-100 dark:border-slate-700 transition-all text-left group"
+                >
+                  <div className="p-2 rounded-lg bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 group-hover:scale-110 transition-transform">
+                    <CheckCircle size={20} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-200">Asignar Tarea</p>
+                    <p className="text-xs text-slate-500">Gestiona pendientes</p>
+                  </div>
+                </button>
+                <button 
+                  onClick={() => window.location.href = '/manager/soporte'}
+                  className="text-xs text-center text-brand-600 hover:text-brand-700 dark:text-brand-400 font-medium underline-offset-4 hover:underline mt-2"
+                >
+                  ¿Problemas técnicos? Contactar Soporte
+                </button>
               </div>
-            </Card>
-          );
-        })}
+            </div>
+          </Card>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

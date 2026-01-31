@@ -106,10 +106,10 @@ const DashboardRRHH: React.FC = () => {
 
       {/* Tarjetas de Estadísticas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-        {tarjetasEstadisticas.map((tarjeta, index) => {
+        {tarjetasEstadisticas.map((tarjeta) => {
           const Icono = tarjeta.icono;
           return (
-            <Card key={index} className="relative overflow-hidden hover:shadow-lg transition-shadow duration-200">
+            <Card key={tarjeta.titulo} className="relative overflow-hidden hover:shadow-lg transition-shadow duration-200">
               <div className={`absolute top-0 right-0 w-24 h-24 sm:w-32 sm:h-32 bg-gradient-to-br ${tarjeta.color} opacity-10 rounded-full -mr-12 -mt-12 sm:-mr-16 sm:-mt-16`}></div>
               <div className="relative">
                 <div className="flex items-center justify-between mb-3 sm:mb-4">
@@ -132,8 +132,8 @@ const DashboardRRHH: React.FC = () => {
         <Card title="Próximos Cumpleaños">
           <div className="space-y-2 sm:space-y-3">
             {cumpleanos.length > 0 ? (
-              cumpleanos.map((emp, index) => (
-                <div key={index} className="flex items-center gap-3 p-2.5 sm:p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer active:scale-[0.98]">
+              cumpleanos.map((emp) => (
+                <div key={emp.id || emp.nombre_completo} className="flex items-center gap-3 p-2.5 sm:p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer active:scale-[0.98]">
                   <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                     {getInitials(emp.nombre_completo || 'User')}
                   </div>
@@ -160,8 +160,8 @@ const DashboardRRHH: React.FC = () => {
         <Card title="Alertas y Notificaciones">
           <div className="space-y-2 sm:space-y-3">
             {estadisticas?.alertas && estadisticas.alertas.length > 0 ? (
-              estadisticas.alertas.map((alerta, index) => (
-                <div key={index} className="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
+              estadisticas.alertas.map((alerta) => (
+                <div key={alerta.id || alerta.texto} className="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
                   <AlertCircle size={16} className={`sm:w-5 sm:h-5 mt-0.5 flex-shrink-0 ${
                     alerta.tipo === 'error' ? 'text-red-500' : 
                     alerta.tipo === 'warning' ? 'text-orange-500' : 

@@ -45,6 +45,10 @@ const requestsService = {
     const response = await apiClient.post<Solicitud>('/api/hr/solicitudes/me/', formData);
     return response.data;
   },
+
+  escalateRequest: async (id: number): Promise<void> => {
+    await apiClient.post(`/api/hr/solicitudes/${id}/escalar/`);
+  },
 };
 
 export default requestsService;

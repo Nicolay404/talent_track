@@ -96,6 +96,7 @@ export default function CumplimientoDocumentalPage() {
   // Generar opciones de periodo
   const opcionesPeriodo = Array.from({ length: 12 }, (_, i) => {
     const date = new Date();
+    date.setDate(1); // Importante: evitar problemas con meses de 31 días (como el caso de 2025-03 repetido)
     date.setMonth(date.getMonth() - i);
     const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
     const label = date.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
@@ -281,7 +282,7 @@ export default function CumplimientoDocumentalPage() {
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                 {reportes.map((reporte) => (
-                  <tr key={reporte.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                  <tr key={`${reporte.unidad}-${reporte.periodo}`} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="px-6 py-4">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
                         {reporte.unidad_nombre}

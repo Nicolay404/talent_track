@@ -12,6 +12,7 @@ const EquipoPage: React.FC = () => {
   const [busqueda, establecerBusqueda] = useState('');
   const [cargando, establecerCargando] = useState(true);
   const [miembroSeleccionado, establecerMiembroSeleccionado] = useState<User | null>(null);
+  const [imagenesErroneas, establecerImagenesErroneas] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     cargarMiembrosEquipo();
@@ -20,6 +21,10 @@ const EquipoPage: React.FC = () => {
   useEffect(() => {
     filtrarMiembros();
   }, [miembrosEquipo, busqueda]);
+
+  const manejarErrorImagen = (id: string) => {
+    establecerImagenesErroneas(prev => ({ ...prev, [id]: true }));
+  };
 
   const cargarMiembrosEquipo = async () => {
     try {
@@ -149,8 +154,13 @@ const EquipoPage: React.FC = () => {
             <div className="flex flex-col items-center text-center">
               {/* Avatar */}
               <div className="w-20 h-20 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-2xl font-bold mb-4 overflow-hidden">
-                {(miembro as any).foto_url ? (
-                  <img src={(miembro as any).foto_url} alt={(miembro as any).nombre_completo} className="w-full h-full object-cover" />
+                {(miembro as any).foto_url && !imagenesErroneas[miembro.id] ? (
+                  <img 
+                    src={(miembro as any).foto_url} 
+                    alt={(miembro as any).nombre_completo} 
+                    className="w-full h-full object-cover" 
+                    onError={() => manejarErrorImagen(miembro.id)}
+                  />
                 ) : (
                   (miembro as any).nombres?.charAt(0) || 'U'
                 )}
@@ -236,8 +246,13 @@ const EquipoPage: React.FC = () => {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
               <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white text-3xl font-bold overflow-hidden shrink-0">
-                {(miembroSeleccionado as any).foto_url ? (
-                  <img src={(miembroSeleccionado as any).foto_url} alt={(miembroSeleccionado as any).nombre_completo} className="w-full h-full object-cover" />
+                {(miembroSeleccionado as any).foto_url && !imagenesErroneas[miembroSeleccionado.id] ? (
+                  <img 
+                    src={(miembroSeleccionado as any).foto_url} 
+                    alt={(miembroSeleccionado as any).nombre_completo} 
+                    className="w-full h-full object-cover" 
+                    onError={() => manejarErrorImagen(miembroSeleccionado.id)}
+                  />
                 ) : (
                   (miembroSeleccionado as any).nombres?.charAt(0) || 'U'
                 )}

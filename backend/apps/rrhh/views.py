@@ -39,26 +39,76 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
     permission_classes = [IsEmpresaOperativa]
     
     def get_queryset(self):
-        """Aislamiento de datos: Filtrar por empresa o permitir acceso global a superadmin."""
+        """Aislamiento de datos: Filtrar por empresa y jerarquía de roles (RBAC)."""
         user = self.request.user
         queryset = super().get_queryset()
         
+        # Mapeo de jerarquía de roles (mayor número = mayor rango)
+        HIERARCHY = {
+            Role.ROLE_SUPERADMIN: 100,
+            Role.ROLE_ADMIN_RRHH: 80,
+            Role.ROLE_AUDITOR: 70,    # Auditor revisa pero no manda sobre RRHH
+            Role.ROLE_MANAGER: 60,
+            Role.ROLE_EMPLEADO: 20,
+        }
+        
+        # Obtener el rol más alto del usuario actual
+        user_roles = user.roles.all().values_list('nombre', flat=True)
+        user_level = max([HIERARCHY.get(r, 0) for r in user_roles]) if user_roles else 0
+        
         # Superadministrador ve todos los registros de todos los tenants
-        if user.is_superuser or user.roles.filter(nombre='superadmin').exists():
+        if user_level >= 100 or user.is_superuser:
             return queryset
         
-        # Usuarios regulares (Admin RRHH, Manager, Empleado) filtrados por su empresa
+        # Usuarios regulares filtrados por su propia empresa
         if user.empresa_id:
             queryset = queryset.filter(empresa_id=user.empresa_id)
 
-            # Privacidad: No superusuarios no ven datos de superusuarios (dueños)
-            if not user.is_superuser:
-                queryset = queryset.exclude(usuario__is_superuser=True)
+            # Restricción de Jerarquía: No ver roles SUPERIORES
+            superior_roles = [role for role, level in HIERARCHY.items() if level > user_level]
+            if superior_roles:
+                queryset = queryset.exclude(usuario__roles__nombre__in=superior_roles)
+
+            # Privacidad: No superusuarios no ven datos de superusuarios (Django level)
+            queryset = queryset.exclude(usuario__is_superuser=True)
 
             return queryset
         
         # Si no hay empresa y no es superadmin, denegación implícita de acceso
         return queryset.none()
+
+    @action(detail=False, methods=['get'])
+    def posibles_managers(self, request):
+        """Lista de empleados que pueden ser managers, filtrada por jerarquía."""
+        user = self.request.user
+        empresa_id = getattr(user, 'empresa_id', None)
+        if not empresa_id:
+            return Response([])
+
+        # Jerarquía para filtrado
+        HIERARCHY_LEVELS = {
+            Role.ROLE_SUPERADMIN: 100,
+            Role.ROLE_ADMIN_RRHH: 80,
+            Role.ROLE_AUDITOR: 70,
+            Role.ROLE_MANAGER: 60,
+            Role.ROLE_EMPLEADO: 20,
+        }
+
+        user_roles = user.roles.all().values_list('nombre', flat=True)
+        user_level = max([HIERARCHY_LEVELS.get(r, 0) for r in user_roles]) if user_roles else 0
+
+        # Roles que pueden ser managers (Managers, RRHH, etc.)
+        roles_manager = [role for role, level in HIERARCHY_LEVELS.items() if level >= 60 and level <= user_level]
+
+        from apps.hr.models import Empleado
+        qs = Empleado.objects.filter(
+            empresa_id=empresa_id,
+            usuario__roles__nombre__in=roles_manager
+        ).distinct()
+
+        from apps.hr.serializers.empleado import EmpleadoSerializer
+        serializer = EmpleadoSerializer(qs, many=True, context={'request': request})
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         """Inyectar la empresa del usuario automáticamente."""
@@ -126,14 +176,39 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                         status=status.HTTP_400_BAD_REQUEST
                     )
 
-                # 5. PUESTO (Fallback preventivo)
+                # 5. PUESTO (Soporte Jerarquía RBAC)
                 puesto_id = data.get('puesto') or data.get('puesto_id')
                 puesto_obj = None
+                
+                # Jerarquía para validación (Consistente en todo el sistema)
+                HIERARCHY_LEVELS = {
+                    Role.ROLE_SUPERADMIN: 100,
+                    Role.ROLE_ADMIN_RRHH: 80,
+                    Role.ROLE_AUDITOR: 70,
+                    Role.ROLE_MANAGER: 60,
+                    Role.ROLE_EMPLEADO: 20,
+                }
+                creador_roles = user.roles.all().values_list('nombre', flat=True)
+                creador_level = max([HIERARCHY_LEVELS.get(r, 0) for r in creador_roles]) if creador_roles else 0
+
                 if puesto_id:
-                    puesto_obj = Puesto.objects.filter(id=puesto_id, empresa_id=empresa_id).first()
+                    # Buscamos el puesto pero validamos que el rol asociado sea INFERIOR al del creador
+                    puesto_candidate = Puesto.objects.filter(id=puesto_id, empresa_id=empresa_id).first()
+                    if puesto_candidate:
+                        puesto_rol_level = HIERARCHY_LEVELS.get(puesto_candidate.rol_asociado, 20)
+                        if not user.is_superuser and puesto_rol_level >= creador_level:
+                            return Response(
+                                {"error": f"No tienes permisos para asignar el cargo '{puesto_candidate.nombre}' (nivel jerárquico no permitido)."},
+                                status=status.HTTP_403_FORBIDDEN
+                            )
+                        puesto_obj = puesto_candidate
                 
                 if not puesto_obj:
-                    puesto_obj = Puesto.objects.filter(empresa_id=empresa_id).first()
+                    # Fallback: Primer puesto de nivel 'empleado' disponible
+                    puesto_obj = Puesto.objects.filter(
+                        empresa_id=empresa_id, 
+                        rol_asociado='empleado'
+                    ).first() or Puesto.objects.filter(empresa_id=empresa_id).first()
                 
                 if not puesto_obj:
                     return Response(
@@ -153,13 +228,38 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                     last_name=apellidos
                 )
 
-                # 6.1 ASIGNACIÓN DE ROL (Crítico para Login)
-                print("   - Asignando Rol 'empleado'...")
-                rol_empleado, _ = Role.objects.get_or_create(
-                    nombre=Role.ROLE_EMPLEADO,
-                    defaults={'descripcion': 'Rol predeterminado para empleados'}
-                )
-                nuevo_usuario.roles.add(rol_empleado)
+                # 6.1 ASIGNACIÓN DE ROL (Vínculo con Jerarquía RBAC)
+                # Prioridad: 1. Rol explícito en data, 2. Rol asociado al puesto, 3. Empleado por defecto
+                rol_slug = data.get('rol') or getattr(puesto_obj, 'rol_asociado', Role.ROLE_EMPLEADO)
+                print(f"   - Solicitando asignación de Rol: {rol_slug} (Origen: {'Data' if data.get('rol') else 'Puesto/Default'})")
+
+                # Jerarquía para validación de creación
+                HIERARCHY_LEVELS = {
+                    Role.ROLE_SUPERADMIN: 100,
+                    Role.ROLE_ADMIN_RRHH: 80,
+                    Role.ROLE_AUDITOR: 70,
+                    Role.ROLE_MANAGER: 60,
+                    Role.ROLE_EMPLEADO: 20,
+                }
+
+                # Obtener nivel del creador
+                creador_roles = user.roles.all().values_list('nombre', flat=True)
+                creador_level = max([HIERARCHY_LEVELS.get(r, 0) for r in creador_roles]) if creador_roles else 0
+                target_level = HIERARCHY_LEVELS.get(rol_slug, 20)
+
+                # Validación: No puedes crear a alguien con mayor rango que tú
+                if not user.is_superuser and target_level > creador_level:
+                    return Response(
+                        {"error": f"Seguridad: No puedes crear un usuario con el rol '{rol_slug}' (jerarquía superior)."},
+                        status=status.HTTP_403_FORBIDDEN
+                    )
+
+                rol_obj = Role.objects.filter(nombre=rol_slug).first()
+                if not rol_obj:
+                    # Fallback a empleado si el rol no existe
+                    rol_obj, _ = Role.objects.get_or_create(nombre=Role.ROLE_EMPLEADO)
+                
+                nuevo_usuario.roles.add(rol_obj)
 
                 # 7. Crear Ficha Empleado
                 print(f"   - Creando Ficha Empleado en: {sucursal_obj.nombre}")
@@ -171,8 +271,15 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                 except (ValueError, TypeError):
                     fecha_ingreso = date.today()
 
+                # 7.1 MANAGER (Nuevo: Soporte Jerarquía 2.0)
+                manager_id = data.get('manager_id') or data.get('manager')
+                manager_obj = None
+                if manager_id:
+                    manager_obj = Empleado.objects.filter(id=manager_id, empresa_id=empresa_id).first()
+
                 empleado = Empleado.objects.create(
                     empresa_id=empresa_id,
+                    usuario=nuevo_usuario,
                     nombres=nombres,
                     apellidos=apellidos,
                     documento=documento,
@@ -183,6 +290,7 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                     fecha_ingreso=fecha_ingreso,
                     sucursal=sucursal_obj,   
                     puesto=puesto_obj,
+                    manager=manager_obj,
                     estado=EstadoEmpleado.ACTIVO,
                     codigo_empleado=data.get('codigo_empleado') or f"EMP-{documento[-4:] if documento and len(documento) >= 4 else str(uuid.uuid4())[:8]}"
                 )
@@ -200,6 +308,33 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                 else:
                     # En algunos casos el related_name puede ser diferente, o requerir set()
                     print(" [WARNING] No se encontró campo directo 'empleado', revisando alternativas...")
+
+                # 9. NOTIFICACIÓN DE BIENVENIDA AL MANAGER (Requerimiento 2.0)
+                if manager_obj and manager_obj.email:
+                    try:
+                        from apps.core.email_service import EmailService
+                        EmailService.enviar_email(
+                            destinatario=manager_obj.email,
+                            asunto=f"¡Bienvenido! Nuevo integrante en tu equipo: {empleado.get_nombre_completo()}",
+                            mensaje_texto=f"Hola {manager_obj.nombres}, {empleado.get_nombre_completo()} se ha unido a tu equipo.",
+                            mensaje_html=f"""
+                                <div style="font-family: sans-serif; border: 1px solid #E11D48; border-radius: 12px; padding: 25px; max-width: 500px;">
+                                    <h2 style="color: #E11D48; margin-top: 0;">¡Nuevo integrante!</h2>
+                                    <p>Hola <strong>{manager_obj.nombres}</strong>,</p>
+                                    <p>Te informamos que un nuevo colaborador ha sido asignado bajo tu supervisión:</p>
+                                    <div style="background: #FFF1F2; padding: 20px; border-radius: 8px; border-left: 4px solid #E11D48;">
+                                        <p style="margin: 0; font-size: 1.1em;"><strong>{empleado.get_nombre_completo()}</strong></p>
+                                        <p style="margin: 5px 0 0 0; color: #475569;">Email: {empleado.email}</p>
+                                        <p style="margin: 5px 0 0 0; color: #475569;">Puesto: {puesto_obj.nombre}</p>
+                                    </div>
+                                    <p style="margin-top: 25px; font-size: 0.9em; color: #64748B;">
+                                        Por favor, asegúrate de coordinar su inducción y herramientas de trabajo.
+                                    </p>
+                                </div>
+                            """
+                        )
+                    except Exception as email_err:
+                        print(f" [WARNING] No se pudo enviar email al manager: {email_err}")
 
                 print(f" [ÉXITO] EMPLEADO {empleado.id} CREADO.")
                 
@@ -797,7 +932,23 @@ class DocumentoViewSet(viewsets.ModelViewSet):
         
         # Filtro de Visibilidad por Rol (Solo si no es superadmin)
         if not is_superadmin:
-            if not user.roles.filter(nombre__in=['admin_rrhh', 'manager', 'auditor']).exists():
+            roles = user.roles.values_list('nombre', flat=True)
+            if 'admin_rrhh' in roles or 'auditor' in roles:
+                # Admin/Auditor ve todo de la empresa
+                pass 
+            elif 'manager' in roles:
+                # Manager ve sus propios documentos + los de sus subordinados
+                # Intentamos obtener el perfil del manager
+                empleado_manager = Empleado.objects.filter(usuario=user, empresa_id=user.empresa_id).first()
+                if empleado_manager:
+                    queryset = queryset.filter(
+                        Q(empleado=empleado_manager) | 
+                        Q(empleado__manager=empleado_manager) |
+                        Q(empleado__isnull=True) # Documentos públicos/institucionales
+                    )
+                else:
+                    queryset = queryset.filter(empleado__email=user.email)
+            else:
                 # Colaboradores solo ven sus propios documentos
                 queryset = queryset.filter(empleado__email=user.email)
         

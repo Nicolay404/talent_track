@@ -37,6 +37,15 @@ const TareasPage: React.FC = () => {
     priority: 'media',
   });
 
+  const miembrosFiltrados = useMemo(() => {
+    if (!formulario.proyectoId) return teamMembers;
+    const proyecto = proyectos.find(p => p.id === formulario.proyectoId);
+    if (!proyecto || !proyecto.miembros) return teamMembers;
+    
+    // Si el proyecto tiene miembros definidos, solo mostramos esos
+    return teamMembers.filter(m => proyecto.miembros.includes(m.id) || proyecto.lider === m.id);
+  }, [formulario.proyectoId, teamMembers, proyectos]);
+
   const [historialTareas, establecerHistorialTareas] = useState<Record<string, Array<any>>>({});
 
   
@@ -53,18 +62,15 @@ const TareasPage: React.FC = () => {
       const miPerfil = await serviciosAPI.empleados.obtenerMiPerfil();
       
       // 2. Cargar datos en paralelo
-      const [datosTareas, datosProyectos, equipo] = await Promise.all([
-        serviciosAPI.tareas.listarTareas(),
-        serviciosAPI.proyectos.listarProjects() || Promise.resolve([]), // Fallback
-        serviciosAPI.empleados.listarEmpleados({ manager_id: miPerfil.id }),
+      const [datosTareas, datosProyectos, subordinados] = await Promise.all([
+        serviciosAPI.tareas.getMyTeamTasks(),
+        serviciosAPI.proyectos.listarProyectos(),
+        serviciosAPI.tareas.getMySubordinates(),
       ]);
       
-      // En el backend el endpoint es listarProyectos, corrijo la llamada
-      const actualProyectos = await serviciosAPI.proyectos.listarProyectos();
-
       establecerTareas(datosTareas);
-      setProyectos(actualProyectos);
-      setTeamMembers(equipo);
+      setProyectos(datosProyectos);
+      setTeamMembers(subordinados);
       
     } catch (error) {
       console.error('Error al cargar tareas:', error);
@@ -370,54 +376,28 @@ const TareasPage: React.FC = () => {
       </div>
 
       {/* Estadísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-br from-slate-500 to-slate-600 text-white border-none">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-slate-100 text-sm mb-1">Total Tareas</p>
-              <h3 className="text-3xl font-bold">{estadisticas.total}</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        {[
+          { label: 'Total Tareas', value: estadisticas.total, icon: CheckCircle, color: 'from-slate-500 to-slate-600' },
+          { label: 'Pendientes', value: estadisticas.pendientes, icon: Clock, color: 'from-orange-500 to-orange-600' },
+          { label: 'En Progreso', value: estadisticas.enProgreso, icon: AlertCircle, color: 'from-blue-500 to-blue-600' },
+          { label: 'Completadas', value: estadisticas.completadas, icon: CheckCircle, color: 'from-green-500 to-green-600' },
+        ].map((stat) => (
+          <Card key={stat.label} className="relative overflow-hidden hover:shadow-lg transition-shadow duration-200">
+            <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${stat.color} opacity-10 rounded-full -mr-16 -mt-16`}></div>
+            <div className="relative">
+              <div className="flex items-center justify-between mb-4">
+                <div className={`p-3 rounded-lg bg-gradient-to-br ${stat.color}`}>
+                  <stat.icon size={24} className="text-white" />
+                </div>
+              </div>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
+                {stat.value}
+              </h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{stat.label}</p>
             </div>
-            <div className="p-3 bg-white/20 rounded-lg">
-              <CheckCircle size={24} />
-            </div>
-          </div>
-        </Card>
-
-        <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-none">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-orange-100 text-sm mb-1">Pendientes</p>
-              <h3 className="text-3xl font-bold">{estadisticas.pendientes}</h3>
-            </div>
-            <div className="p-3 bg-white/20 rounded-lg">
-              <Clock size={24} />
-            </div>
-          </div>
-        </Card>
-
-        <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-100 text-sm mb-1">En Progreso</p>
-              <h3 className="text-3xl font-bold">{estadisticas.enProgreso}</h3>
-            </div>
-            <div className="p-3 bg-white/20 rounded-lg">
-              <AlertCircle size={24} />
-            </div>
-          </div>
-        </Card>
-
-        <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-none">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-100 text-sm mb-1">Completadas</p>
-              <h3 className="text-3xl font-bold">{estadisticas.completadas}</h3>
-            </div>
-            <div className="p-3 bg-white/20 rounded-lg">
-              <CheckCircle size={24} />
-            </div>
-          </div>
-        </Card>
+          </Card>
+        ))}
       </div>
 
       {/* Barra de búsqueda y filtros */}
@@ -476,17 +456,22 @@ const TareasPage: React.FC = () => {
               key={key}
               onDragOver={allowDrop}
               onDrop={(e) => handleDrop(e, key === '__unassigned__' ? null : key)}
-              className="min-w-[300px] max-w-xs bg-slate-800/30 dark:bg-slate-700/20 rounded-lg p-3"
+              className="min-w-[320px] max-w-sm bg-slate-100/50 dark:bg-slate-800/40 rounded-xl p-4 border border-slate-200/60 dark:border-slate-700/50 flex flex-col h-fit transition-colors"
             >
-              <h4 className="text-sm font-semibold mb-3 text-slate-200">
-                {key === '__unassigned__'
-                  ? 'Sin asignar'
-                  : obtenerEtiquetaUsuario(
-                      key,
-                      `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email
-                    )}
-              </h4>
-              <div className="space-y-3">
+              <div className="flex items-center justify-between mb-4 px-1">
+                <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">
+                  {key === '__unassigned__'
+                    ? 'Sin asignar'
+                    : obtenerEtiquetaUsuario(
+                        key,
+                        `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email
+                      )}
+                </h4>
+                <span className="text-xs font-medium px-2 py-0.5 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 rounded-full">
+                  {tareasDeMiembro.length}
+                </span>
+              </div>
+              <div className="space-y-3 min-h-[50px]">
                 {tareasDeMiembro.map((tarea) => (
                   <Card
                     key={tarea.id}
@@ -613,7 +598,7 @@ const TareasPage: React.FC = () => {
               onChange={(e) => manejarCambioFormulario('assignedTo', e.target.value)}
             >
               <option value="">-- Sin asignar --</option>
-              {teamMembers.map((u) => (
+              {miembrosFiltrados.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.nombres} {u.apellidos} — {u.cargo || 'Empleado'}
                 </option>

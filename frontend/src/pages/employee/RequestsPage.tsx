@@ -322,7 +322,27 @@ export default function RequestsPage() {
                                {getStatusBadge(req.estado)}
                             </td>
                             <td className="px-6 py-4 text-right">
-                               <button className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold underline">Ver detalle</button>
+                               <div className="flex items-center justify-end gap-3">
+                                  {req.estado === 'REJECTED' && (
+                                    <button 
+                                      onClick={async () => {
+                                        if (window.confirm("¿Deseas escalar esta solicitud a RRHH para una segunda revisión?")) {
+                                          try {
+                                            await requestsService.escalateRequest(req.id);
+                                            fetchRequests();
+                                            setMessage({ type: 'success', text: "Solicitud escalada a RRHH." });
+                                          } catch (e) {
+                                            setMessage({ type: 'error', text: "No se pudo escalar la solicitud." });
+                                          }
+                                        }
+                                      }}
+                                      className="bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 px-3 py-1 rounded-lg text-xs font-bold hover:bg-orange-200 dark:hover:bg-orange-500/30 transition-all"
+                                    >
+                                      Escalar a RRHH
+                                    </button>
+                                  )}
+                                  <button className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold underline">Ver detalle</button>
+                               </div>
                             </td>
                           </tr>
                         ))}

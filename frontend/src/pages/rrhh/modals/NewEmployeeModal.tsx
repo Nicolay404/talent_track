@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { UserPlus, Clock, Hash, Mail, Phone, Briefcase, MapPin, Calendar } from 'lucide-react';
+import { UserPlus, Clock, Hash, Mail, Phone, Briefcase, MapPin, Calendar, UserCheck, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Modal from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { turnoService, Turno } from '../../../services/turno.service';
-import { Employee, Sucursal } from '../../../types';
+import { employeeService } from '../../../services/employee.service';
+import puestosService from '../../../services/puestos.service';
+import { Employee, Sucursal, Puesto, UserRole } from '../../../types';
+import { useAuth } from '../../../context/AuthContext';
 
 interface NewEmployeeModalProps {
   isOpen: boolean;
@@ -24,9 +27,27 @@ interface FormValues {
   fecha_ingreso: string;
   sucursal_id: string;
   puesto_id: string;
+  manager_id: string;
+  rol: string;
   turnos: string[];
   estado: string;
 }
+
+const HIERARCHY_WEIGHTS: Record<string, number> = {
+  [UserRole.SUPER_ADMIN]: 100,
+  [UserRole.HR_ADMIN]: 80,
+  [UserRole.AUDITOR]: 70,
+  [UserRole.MANAGER]: 60,
+  [UserRole.EMPLOYEE]: 20,
+};
+
+const ALL_ROLES = [
+  { value: UserRole.SUPER_ADMIN, label: 'Super Administrador' },
+  { value: UserRole.HR_ADMIN, label: 'Administrador RRHH' },
+  { value: UserRole.AUDITOR, label: 'Auditor' },
+  { value: UserRole.MANAGER, label: 'Gerente / Manager' },
+  { value: UserRole.EMPLOYEE, label: 'Colaborador Estándar' },
+];
 
 const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
   isOpen,
@@ -35,10 +56,24 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
   employee,
   sucursales,
 }) => {
+  const { usuario: currentUser } = useAuth();
   const [turnos, setTurnos] = useState<Turno[]>([]);
+  const [puestos, setPuestos] = useState<Puesto[]>([]);
+  const [posiblesManagers, setPosiblesManagers] = useState<Employee[]>([]);
   const [cargandoTurnos, setCargandoTurnos] = useState(false);
+  const [cargandoData, setCargandoData] = useState(false);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+  // Determinar rol máximo del usuario actual
+  const userMaxRole = currentUser?.roles?.reduce((max, role) => {
+    const roleName = typeof role === 'string' ? role : role.nombre;
+    const weight = HIERARCHY_WEIGHTS[roleName as keyof typeof HIERARCHY_WEIGHTS] || 0;
+    return weight > max ? weight : max;
+  }, 0) || 0;
+
+  // Filtrar roles que el usuario puede asignar (solo iguales o inferiores)
+  const availableRoles = ALL_ROLES.filter(r => HIERARCHY_WEIGHTS[r.value] <= userMaxRole);
+
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({
     defaultValues: {
       nombres: '',
       apellidos: '',
@@ -48,31 +83,63 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
       estado: 'ACTIVO',
       sucursal_id: '',
       puesto_id: '',
+      manager_id: '',
+      rol: UserRole.EMPLOYEE,
       turnos: [],
     }
   });
 
+  const selectedManagerId = watch('manager_id');
+  const selectedPuestoId = watch('puesto_id');
+
   useEffect(() => {
-    const fetchTurnos = async () => {
+    const fetchData = async () => {
       try {
-        setCargandoTurnos(true);
-        const data = await turnoService.getAll();
-        setTurnos(data);
+        setCargandoData(true);
+        const [turnosData, puestosData, managersData] = await Promise.all([
+          turnoService.getAll(),
+          puestosService.listarPuestos(),
+          employeeService.getPosiblesManagers()
+        ]);
+        setTurnos(turnosData);
+        setPuestos(Array.isArray(puestosData) ? puestosData : (puestosData as any).results || []);
+        setPosiblesManagers(managersData);
       } catch (error) {
-        toast.error('Error al cargar la lista de turnos');
+        toast.error('Error al cargar datos del formulario');
+        console.error(error);
       } finally {
-        setCargandoTurnos(false);
+        setCargandoData(false);
       }
     };
 
     if (isOpen) {
-      fetchTurnos();
+      fetchData();
     }
   }, [isOpen]);
 
+  // Lógica de validación de unidad: Si se selecciona manager, se bloquea a su sucursal
+  useEffect(() => {
+    if (selectedManagerId) {
+      const manager = posiblesManagers.find(m => m.id.toString() === selectedManagerId);
+      if (manager && (manager.sucursal_id || (manager as any).sucursal)) {
+        const sucursalId = manager.sucursal_id || (manager as any).sucursal;
+        setValue('sucursal_id', sucursalId.toString());
+      }
+    }
+  }, [selectedManagerId, posiblesManagers, setValue]);
+
+  // Lógica de Sincronización de Rol: Al elegir un puesto, se pre-selecciona el rol vinculado
+  useEffect(() => {
+    if (selectedPuestoId) {
+      const puesto = puestos.find(p => p.id.toString() === selectedPuestoId);
+      if (puesto && puesto.rol_asociado) {
+        setValue('rol', puesto.rol_asociado);
+      }
+    }
+  }, [selectedPuestoId, puestos, setValue]);
+
   useEffect(() => {
     if (employee) {
-      console.log('Cargando empleado en modal:', employee);
       reset({
         nombres: employee.nombres,
         apellidos: employee.apellidos,
@@ -81,6 +148,8 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
         fecha_ingreso: employee.fecha_contratacion ? employee.fecha_contratacion.split('T')[0] : '',
         sucursal_id: (employee.departamento_id || (employee as any).sucursal || '')?.toString(),
         puesto_id: (employee.puesto_id || employee.puesto)?.toString() || '',
+        manager_id: (employee.manager_id || (employee as any).manager || '')?.toString(),
+        rol: (employee as any).roles?.[0] || UserRole.EMPLOYEE,
         turnos: employee.turnos?.map(t => typeof t === 'object' ? (t as any).id.toString() : t.toString()) || [],
         estado: employee.estado || 'ACTIVO',
       });
@@ -94,6 +163,8 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
         estado: 'ACTIVO',
         sucursal_id: '',
         puesto_id: '',
+        manager_id: '',
+        rol: UserRole.EMPLOYEE,
         turnos: [],
       });
     }
@@ -109,8 +180,11 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
       fecha_contratacion: data.fecha_ingreso,
       estado: data.estado as any,
       puesto_id: data.puesto_id ? parseInt(data.puesto_id) : undefined,
+      manager_id: data.manager_id ? parseInt(data.manager_id) : undefined,
+      rol: data.rol,
       turnos: data.turnos.map(id => parseInt(id)),
       departamento_id: data.sucursal_id || undefined,
+      sucursal_id: data.sucursal_id || undefined,
     };
 
     await onSave(employeeData);
@@ -167,6 +241,26 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
                 <Input {...register('telefono')} className="pl-10" placeholder="+52 ..." />
               </div>
             </div>
+
+            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800/30">
+              <label className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase mb-2 flex items-center gap-1">
+                <Shield className="h-3 w-3" />
+                Rol de Acceso al Sistema *
+              </label>
+              <select
+                {...register('rol', { required: true })}
+                className="w-full px-3 py-2 border border-amber-200 dark:border-amber-800 rounded-lg bg-white dark:bg-slate-900 text-sm focus:ring-amber-500"
+              >
+                {availableRoles.map(role => (
+                  <option key={role.value} value={role.value}>
+                    {role.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[10px] text-amber-600 dark:text-amber-500 mt-1 italic">
+                Solo puedes asignar roles de tu mismo nivel o inferiores.
+              </p>
+            </div>
           </div>
 
           {/* Información Laboral */}
@@ -176,19 +270,72 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
               Asignación Laboral
             </h3>
 
-            <div>
-              <label className="block text-sm font-medium mb-1">Sucursal / Sede *</label>
+            {/* Selector de Manager - Glassmorphism Style */}
+            <div className="p-4 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border border-brand-100 dark:border-brand-900/30 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-brand-700 dark:text-brand-400 uppercase tracking-tighter flex items-center gap-1">
+                  <UserCheck className="h-3 w-3" />
+                  Jefe Directo (Manager)
+                </label>
+                {selectedManagerId && (
+                  <span className="text-[10px] px-2 py-0.5 bg-brand-50 text-brand-600 rounded-full border border-brand-100 animate-pulse">
+                    Unidad Sincronizada
+                  </span>
+                )}
+              </div>
               <div className="relative">
-                <MapPin className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <Shield className="absolute left-3 top-3 h-4 w-4 text-brand-400" />
                 <select
-                  {...register('sucursal_id', { required: true })}
-                  className="w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800"
+                  {...register('manager_id')}
+                  className="w-full pl-10 pr-3 py-2.5 border border-brand-200 dark:border-slate-700 rounded-lg bg-white/80 dark:bg-slate-900/80 focus:ring-2 focus:ring-brand-500 transition-all text-sm"
                 >
-                  <option value="">Seleccione una sucursal</option>
-                  {sucursales.map(s => (
-                    <option key={s.id} value={s.id}>{s.nombre}</option>
+                  <option value="">Sin Jefe Directo (Reporta a RRHH)</option>
+                  {posiblesManagers.map(m => (
+                    <option key={m.id} value={m.id}>
+                      {m.nombres} {m.apellidos} ({m.puesto_nombre || 'Manager'})
+                    </option>
                   ))}
                 </select>
+              </div>
+              <p className="text-[10px] text-slate-500">
+                Al seleccionar un jefe, se heredará automáticamente su sucursal y unidad de costo.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Puesto / Cargo *</label>
+                <div className="relative">
+                  <Briefcase className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <select
+                    {...register('puesto_id', { required: true })}
+                    className="w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800"
+                  >
+                    <option value="">Seleccione puesto</option>
+                    {puestos.map(p => (
+                      <option key={p.id} value={p.id}>{p.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Sucursal / Sede *</label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <select
+                    {...register('sucursal_id', { required: true })}
+                    disabled={!!selectedManagerId}
+                    className={`w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 ${
+                      selectedManagerId ? 'opacity-60 cursor-not-allowed bg-slate-50' : ''
+                    }`}
+                  >
+                    <option value="">Seleccione...</option>
+                    {sucursales.map(s => (
+                      <option key={s.id} value={s.id}>{s.nombre}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 

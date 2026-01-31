@@ -43,6 +43,8 @@ urlpatterns = [
     path("api/v1/movil/", include("apps.hr.urls_movil")),
     path("api/core/", include("apps.core.urls")),
     path("api/catalogos/", include("apps.core.urls_catalogos")),
+    path("api/performance/", include("apps.hr.urls_performance")),
+    path("api/support/", include("apps.support.urls")),
 ]
 
 # 👇 2. LA SOLUCIÓN DEFINITIVA (Sin preguntar 'if DEBUG')

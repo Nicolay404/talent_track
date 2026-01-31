@@ -23,6 +23,7 @@ import {
   FileSignature,
   ChevronLeft,
   ChevronRight,
+  Briefcase,
 } from 'lucide-react';
 import { UserRole } from '../../types';
 // import Logo from '../ui/Logo'; // Descomenta para usar componente Logo personalizado
@@ -87,6 +88,7 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
         { id: 'team', etiqueta: 'Mi Equipo', icono: Users },
         { id: 'tickets', etiqueta: 'Soporte', icono: FileText },
         { id: 'tasks', etiqueta: 'Tareas de Equipo', icono: CheckCircle },
+        { id: 'puestos', etiqueta: 'Estructura / Cargos', icono: Briefcase },
         { id: 'approvals', etiqueta: 'Aprobaciones', icono: CheckCircle },
         { id: 'performance', etiqueta: 'Evaluaciones', icono: BarChart3 },
         { id: 'kpis', etiqueta: 'KPIs', icono: Target },

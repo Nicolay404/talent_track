@@ -229,9 +229,16 @@ export const servicioProyectos = {
     return extractArrayFromResponse<any>(respuesta.data);
   },
 
+  getProjects: async (): Promise<any[]> => {
+    return servicioProyectos.listarProyectos();
+  },
+
+  listarProjects: async (): Promise<any[]> => {
+    return servicioProyectos.listarProyectos();
+  },
+
   listar: async (): Promise<any[]> => {
-    const respuesta = await apiClient.get('/api/hr/proyectos/');
-    return extractArrayFromResponse<any>(respuesta.data);
+    return servicioProyectos.listarProyectos();
   },
 
   obtenerProyecto: async (id: string): Promise<any> => {
@@ -280,12 +287,27 @@ export const servicioTareas = {
     return extractArrayFromResponse<Task>(respuesta.data);
   },
 
+  getMyTeamTasks: async (): Promise<Task[]> => {
+    const respuesta = await apiClient.get('/api/hr/tareas/');
+    return extractArrayFromResponse<Task>(respuesta.data);
+  },
+
+  getMySubordinates: async (): Promise<Employee[]> => {
+    const respuesta = await apiClient.get('/api/hr/tareas/subordinados/');
+    return extractArrayFromResponse<Employee>(respuesta.data);
+  },
+
   obtenerTarea: async (id: string): Promise<Task> => {
     const respuesta = await apiClient.get<Task>(`/api/hr/tareas/${id}/`);
     return respuesta.data;
   },
 
   crearTarea: async (datos: Partial<Task>): Promise<Task> => {
+    const respuesta = await apiClient.post<Task>('/api/hr/tareas/', datos);
+    return respuesta.data;
+  },
+
+  createTask: async (datos: Partial<Task>): Promise<Task> => {
     const respuesta = await apiClient.post<Task>('/api/hr/tareas/', datos);
     return respuesta.data;
   },
@@ -559,6 +581,24 @@ export const servicioSucursales = {
   },
 };
 
+// ==================== SERVICIOS DE SOPORTE ====================
+export const servicioSoporte = {
+  listarTickets: async (): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/support/tickets/');
+    return extractArrayFromResponse(respuesta.data);
+  },
+
+  obtenerTicket: async (id: string): Promise<any> => {
+    const respuesta = await apiClient.get(`/api/support/tickets/${id}/`);
+    return respuesta.data;
+  },
+
+  crearTicket: async (datos: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/support/tickets/', datos);
+    return respuesta.data;
+  },
+};
+
 // ==================== EXPORTAR TODO ====================
 export const serviciosAPI = {
   usuarios: servicioUsuarios,
@@ -573,6 +613,7 @@ export const serviciosAPI = {
   auditoria: servicioAuditoria,
   catalogos: servicioCatalogos,
   sucursales: servicioSucursales,
+  soporte: servicioSoporte,
 };
 
 export default serviciosAPI;

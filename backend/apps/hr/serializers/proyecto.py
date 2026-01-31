@@ -13,9 +13,9 @@ class ProyectoSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'nombre', 'descripcion', 'fecha_inicio', 'fecha_fin', 
             'estado', 'empresa', 'lider', 'lider_nombre', 'miembros',
-            'creado_el', 'actualizado_el'
+            'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'empresa', 'creado_el', 'actualizado_el']
+        read_only_fields = ['id', 'empresa', 'created_at', 'updated_at']
 
     def validate_miembros(self, value):
         """

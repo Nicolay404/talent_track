@@ -3,17 +3,18 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
-from apps.hr.models import Tarea
+from apps.hr.models import Tarea, Empleado
 from apps.hr.serializers.tarea import TareaSerializer
+from apps.hr.serializers.empleado import EmpleadoSerializer
 
 class TareaViewSet(viewsets.ModelViewSet):
     """
     ViewSet para gestionar tareas, integrando soporte para Proyectos.
     Mapeado a apps/hr/models/tarea.py
     """
-    queryset = Tarea.objects.all().order_by('-creado_el')
     serializer_class = TareaSerializer
     permission_classes = [IsAuthenticated]
+    ordering = ['-created_at']
 
     def get_queryset(self):
         user = self.request.user
@@ -32,10 +33,38 @@ class TareaViewSet(viewsets.ModelViewSet):
         # Lógica de visibilidad (Arquitectura TalentTrack)
         is_staff_hr = user.roles.filter(nombre__in=['admin_rrhh', 'superadmin']).exists()
         if not is_staff_hr:
-            # Colaboradores solo ven tareas asignadas o creadas por ellos
-            queryset = queryset.filter(Q(asignado_a=user) | Q(creado_por=user))
+            try:
+                perfil_manager = Empleado.objects.get(usuario=user)
+                # Si soy Manager: Veo tareas de mis subordinados O las mías
+                # Si soy Empleado normal: Solo las mías
+                queryset = queryset.filter(
+                    Q(asignado_a=perfil_manager) | 
+                    Q(asignado_a__manager=perfil_manager) |
+                    Q(creado_por=user)
+                )
+            except Empleado.DoesNotExist:
+                queryset = queryset.filter(Q(asignado_a__usuario=user) | Q(creado_por=user))
 
-        return queryset.select_related('proyecto', 'asignado_a', 'creado_por')
+        return queryset.select_related('proyecto', 'asignado_a', 'creado_por').order_by('-created_at').distinct()
+
+    def perform_create(self, serializer):
+        serializer.save(
+            empresa_id=self.request.user.empresa_id,
+            creado_por=self.request.user
+        )
+
+    @action(detail=False, methods=['get'])
+    def subordinados(self, request):
+        """
+        Retorna la lista de empleados que reportan al usuario actual.
+        """
+        try:
+            perfil = Empleado.objects.get(usuario=request.user)
+            subordinados = Empleado.objects.filter(manager=perfil, estado='ACTIVO')
+            serializer = EmpleadoSerializer(subordinados, many=True)
+            return Response(serializer.data)
+        except Empleado.DoesNotExist:
+            return Response([], status=status.HTTP_200_OK)
 
     @action(detail=False, methods=['get'], url_path='me')
     def me(self, request):

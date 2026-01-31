@@ -46,6 +46,7 @@ router.register('plantillas', PlantillaContratoViewSet, basename='plantillas')
 router.register('contratos', ContratoViewSet, basename='contratos')
 
 # --- Documentos ---
+router.register('documentos', DocumentoViewSet, basename='documentos-rrhh')
 router.register('documentos-empleado', DocumentoViewSet, basename='documentos-empleado')
 router.register('documentos-institucionales', DocumentoInstitucionalViewSet, basename='documento-institucional')
 router.register('cumplimiento-documental', CumplimientoDocumentalViewSet, basename='cumplimiento-documental')

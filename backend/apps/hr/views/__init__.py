@@ -4,6 +4,7 @@ from .base import (
     TipoAusenciaViewSet,
     CatalogoTipoContratoViewSet,
     EmpleadoViewSet,
+    PuestoViewSet,
 )
 from .asistencia_movil import AsistenciaMovilViewSet
 from .asistencias import AsistenciasViewSet, TurnoViewSet

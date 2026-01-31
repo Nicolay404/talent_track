@@ -124,6 +124,12 @@ class User(AbstractBaseUser, PermissionsMixin):
         db_table = "usuario"
 
     # Métodos de dominio simples
+    def get_full_name(self):
+        """Retorna el nombre completo del usuario."""
+        if self.first_name or self.last_name:
+            return f"{self.first_name or ''} {self.last_name or ''}".strip()
+        return self.username or self.email
+
     def esta_activo(self) -> bool:
         """Verifica si el usuario está en estado ACTIVO."""
         return self.estado == EstadoUsuario.ACTIVO

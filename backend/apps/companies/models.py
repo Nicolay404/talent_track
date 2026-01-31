@@ -115,7 +115,17 @@ class Sucursal(models.Model):
         db_column="ubicacion",
     )
     
-    # Geofencing
+    # Geofencing Vinculado
+    geocerca = models.ForeignKey(
+        "hr.Geocerca",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sucursales_vinculadas",
+        db_column="geocerca_id"
+    )
+
+    # Legacy Geofencing (se mantiene por compatibilidad)
     latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     radio_permitido = models.IntegerField(default=100) # Radio en metros
@@ -154,7 +164,12 @@ class Sucursal(models.Model):
         return self.sucursal_padre_id is None
 
     def esta_dentro_del_rango(self, lat_usuario: float, lng_usuario: float) -> bool:
-        """Valida si un punto GPS está dentro del radio permitido de la sucursal."""
+        """Valida si un punto GPS está dentro del radio permitido de la sucursal o su geocerca vinculada."""
+        # 1. Validar por Geocerca específica si existe
+        if self.geocerca and self.geocerca.activo:
+            return self._validar_geocerca_compleja(lat_usuario, lng_usuario)
+
+        # 2. Fallback a GPS simple (Legacy)
         if self.latitud is None or self.longitud is None:
             return True # Si no hay GPS configurado, permitimos
             
@@ -170,6 +185,46 @@ class Sucursal(models.Model):
         distancia = R * c
         
         return distancia <= self.radio_permitido
+
+    def _validar_geocerca_compleja(self, lat: float, lng: float) -> bool:
+        """Implementación robusta para círculos y polígonos desde el modelo Geocerca."""
+        geo = self.geocerca
+        if geo.tipo == "CIRCULO":
+            centro = geo.coordenadas.get("centro", {})
+            c_lat = centro.get("lat")
+            c_lng = centro.get("lng")
+            radio = geo.radio_metros or geo.coordenadas.get("radio", 100)
+            
+            if c_lat is None or c_lng is None: return True
+            
+            R = 6371000
+            d_lat = math.radians(float(lat) - float(c_lat))
+            d_lng = math.radians(float(lng) - float(c_lng))
+            a = math.sin(d_lat/2)**2 + math.cos(math.radians(float(c_lat))) * math.cos(math.radians(float(lat))) * math.sin(d_lng/2)**2
+            distancia = R * 2 * math.asin(math.sqrt(a))
+            return distancia <= radio
+            
+        elif geo.tipo == "POLIGONO":
+            # Algoritmo de Ray Casting para punto en polígono
+            puntos = geo.coordenadas.get("puntos", [])
+            if not puntos: return True
+            
+            inside = False
+            n = len(puntos)
+            p1x, p1y = float(puntos[0]['lng']), float(puntos[0]['lat'])
+            for i in range(n + 1):
+                p2x, p2y = float(puntos[i % n]['lng']), float(puntos[i % n]['lat'])
+                if float(lat) > min(p1y, p2y):
+                    if float(lat) <= max(p1y, p2y):
+                        if float(lng) <= max(p1x, p2x):
+                            if p1y != p2y:
+                                xints = (float(lat) - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
+                            if p1x == p2x or float(lng) <= xints:
+                                inside = not inside
+                p1x, p1y = p2x, p2y
+            return inside
+            
+        return True
 
     def __str__(self) -> str:  # pragma: no cover
         return self.nombre

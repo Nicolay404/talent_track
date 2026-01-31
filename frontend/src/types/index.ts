@@ -177,10 +177,26 @@ export interface Task {
   assignedToName?: string;
   assignedBy?: string;
   dueDate: string;
-  status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled';
-  priority: 'Low' | 'Medium' | 'High';
+  status: 'Pending' | 'In Progress' | 'Completed' | 'Cancelled' | 'pendiente' | 'en_progreso' | 'completada';
+  priority: 'Low' | 'Medium' | 'High' | 'baja' | 'media' | 'alta';
   createdAt?: string;
   completedAt?: string;
+  proyecto?: string;
+}
+
+// Proyecto
+export interface Proyecto {
+  id: string;
+  nombre: string;
+  descripcion?: string;
+  fecha_inicio: string;
+  fecha_fin?: string;
+  estado: 'PLANIFICADO' | 'EN_CURSO' | 'FINALIZADO';
+  empresa: string;
+  lider?: string;
+  miembros?: string[];
+  created_at?: string;
+  updated_at?: string;
 }
 
 // Documento

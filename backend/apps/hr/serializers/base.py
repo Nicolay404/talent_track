@@ -8,7 +8,14 @@ from apps.hr.models import (
     Contrato,
     TipoContrato,
     CatalogoTipoContrato,
+    Puesto,
 )
+
+
+class PuestoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Puesto
+        fields = '__all__'
 
 
 class JornadaAsistenciaSerializer(serializers.ModelSerializer):

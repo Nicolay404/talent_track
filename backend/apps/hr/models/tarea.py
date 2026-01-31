@@ -53,11 +53,11 @@ class Tarea(models.Model):
     # [NOTA ARCHITECT] Se recomienda Empleado, pero se mantiene User para compatibilidad si es necesario.
     # Aquí usamos User como en el modelo original de rrhh.
     asignado_a = models.ForeignKey(
-        'users.User',
+        'hr.Empleado',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='tareas_asignadas_hr',
+        related_name='tareas_asignadas',
         db_column='asignado_a_id'
     )
     creado_por = models.ForeignKey(
@@ -83,8 +83,8 @@ class Tarea(models.Model):
     progreso = models.IntegerField(default=0)
     fecha_vencimiento = models.DateField(null=True, blank=True)
     
-    creado_el = models.DateTimeField(default=timezone.now, editable=False)
-    actualizado_el = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     # [COMPATIBILIDAD FRONTEND]
     @property

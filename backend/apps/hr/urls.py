@@ -14,6 +14,7 @@ from .views import (
     ProyectoViewSet,
     TareaViewSet,
     EmpleadoViewSet,
+    PuestoViewSet,
 )
 from .views.kpi import IndicadorDesempenoViewSet
 from .views.contrato import PlantillaContratoViewSet
@@ -28,6 +29,7 @@ router.register(r"solicitudes-ausencia", SolicitudAusenciaViewSet, basename="sol
 router.register(r"asistencia", JornadaAsistenciaViewSet, basename="asistencia-hr")
 router.register(r"solicitudes", SolicitudAusenciaViewSet, basename="solicitud-hr")
 router.register(r"tareas", TareaViewSet, basename="tareas-hr")
+router.register(r"puestos", PuestoViewSet, basename="puestos")
 router.register(r"tipos-ausencia", TipoAusenciaViewSet, basename="tipo-ausencia")
 router.register(r"tipos-contrato", CatalogoTipoContratoViewSet, basename="tipo-contrato")
 router.register(r"asistencias", AsistenciasViewSet, basename="asistencias")

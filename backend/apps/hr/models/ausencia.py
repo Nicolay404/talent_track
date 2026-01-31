@@ -30,6 +30,11 @@ class TipoAusencia(models.Model):
         return self.nombre
 
 
+class FlujoAprobacion(models.TextChoices):
+    MANAGER = "MANAGER", "Manager Directo"
+    RRHH = "RRHH", "Admin RRHH"
+
+
 class SolicitudAusencia(models.Model):
     """Petición de ausencia (Unificación total de permisos y ausencias)."""
 
@@ -59,6 +64,14 @@ class SolicitudAusencia(models.Model):
     )
     adjunto_url = models.CharField(max_length=255, null=True, blank=True)
     
+    # Flujo Multinivel
+    flujo_actual = models.CharField(
+        max_length=20,
+        choices=FlujoAprobacion.choices,
+        default=FlujoAprobacion.MANAGER
+    )
+    escalada = models.BooleanField(default=False)
+
     aprobado_por = models.ForeignKey(
         "users.User",
         on_delete=models.SET_NULL,
@@ -74,6 +87,34 @@ class SolicitudAusencia(models.Model):
         indexes = [
             models.Index(fields=["empresa_id", "empleado"], name="idx_sol_aus_emp_empleado"),
         ]
+
+    def save(self, *args, **kwargs):
+        is_new = self.id is None
+        # Lógica de flujo inicial
+        if is_new:  # Creación
+            # Si el solicitante es Manager, salta directo a RRHH
+            is_manager = self.empleado.subordinados.exists()
+            if is_manager:
+                self.flujo_actual = FlujoAprobacion.RRHH
+            else:
+                self.flujo_actual = FlujoAprobacion.MANAGER
+        
+        super().save(*args, **kwargs)
+
+        # Logging de auditoría
+        try:
+            from apps.core.models import LogAuditoria
+            LogAuditoria.objects.create(
+                empresa_id=self.empresa_id,
+                usuario=f"empleado_{self.empleado_id}",
+                modulo="HR_AUSENCIAS",
+                accion="CREACION" if is_new else "ACTUALIZACION",
+                entidad="SolicitudAusencia",
+                entidad_id=str(self.id),
+                detalle=f"Solicitud {self.tipo_ausencia.nombre} - Estado: {self.estado} - Flujo: {self.flujo_actual}"
+            )
+        except Exception as e:
+            print(f"Error logging auditoría: {e}")
 
     # Métodos de dominio simples
     def calcular_dias_habiles(self) -> int:

@@ -72,6 +72,49 @@ class EmailService:
         except Exception as e:
             logger.error(f"Error enviando email a {destinatario}: {e}")
             return False
+
+    @classmethod
+    def send_welcome_email(cls, email: str, nombres: str, password: str, empresa_nombre: str) -> bool:
+        """
+        Envía email de bienvenida con credenciales iniciales.
+        """
+        asunto = f"Bienvenido a {empresa_nombre} - Tus credenciales de TalentTrack"
+        mensaje_texto = f"""
+        Hola {nombres},
+
+        Bienvenido al equipo de {empresa_nombre}.
+        Se ha creado tu cuenta en TalentTrack para la gestión de tus asistencias, nóminas y solicitudes.
+
+        Tus credenciales de acceso son:
+        - URL: https://talenttrack.app/login
+        - Usuario: {email}
+        - Contraseña Temporal: {password}
+
+        Por seguridad, deberás cambiar tu contraseña en el primer inicio de sesión.
+
+        Atentamente,
+        Departamento de RRHH
+        """
+        
+        mensaje_html = f"""
+        <html>
+            <body style="font-family: Arial, sans-serif; color: #333;">
+                <h2 style="color: #c026d3;">¡Bienvenido a {empresa_nombre}!</h2>
+                <p>Hola <strong>{nombres}</strong>,</p>
+                <p>Estamos emocionados de tenerte en el equipo. Se ha configurado tu perfil en nuestra plataforma de gestión de talento.</p>
+                <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; border-left: 4px solid #c026d3; margin: 20px 0;">
+                    <p style="margin: 0;"><strong>Acceso a TalentTrack:</strong></p>
+                    <p style="margin: 5px 0;">Usuario: {email}</p>
+                    <p style="margin: 5px 0;">Contraseña Temporal: <code style="background: #fff; padding: 2px 5px; border: 1px solid #ddd;">{password}</code></p>
+                </div>
+                <p>Por favor, cambia tu contraseña tan pronto como ingreses.</p>
+                <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
+                <p style="font-size: 12px; color: #666;">Este es un mensaje automático, por favor no respondas a este correo.</p>
+            </body>
+        </html>
+        """
+        
+        return cls.enviar_email(email, asunto, mensaje_texto, mensaje_html)
     
     @classmethod
     def enviar_emails_masivos(
