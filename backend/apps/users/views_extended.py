@@ -19,7 +19,7 @@ from .serializers_extended import (
     AsignarPermisosSerializer,
     CambiarEstadoRolSerializer,
 )
-from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
+from .permissions import IsSuperAdmin, IsSuperAdminOrAdminRRHH
 
 logger = logging.getLogger('apps.users')
 
@@ -28,7 +28,7 @@ class PermisoViewSet(viewsets.ModelViewSet):
     """ViewSet para gestión de permisos."""
     queryset = Permiso.objects.all().order_by('codigo')
     serializer_class = PermisoSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         """Aislamiento de permisos por empresa."""
@@ -88,7 +88,7 @@ class PermisoViewSet(viewsets.ModelViewSet):
 class RoleExtendedViewSet(viewsets.ModelViewSet):
     """ViewSet extendido para roles con gestión de permisos."""
     queryset = Role.objects.all().order_by('id')
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     def get_serializer_class(self):
         # Para listado y detalle usamos el serializer detallado que

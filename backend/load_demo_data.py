@@ -38,9 +38,9 @@ def load_demo_data(json_file_path="demo_data.json"):
     try:
         with transaction.atomic():
             # Asegurar roles básicos
-            rol_empresa_admin, _ = Role.objects.get_or_create(
-                nombre="EMPRESA_ADMIN", 
-                defaults={"descripcion": "Administrador de Empresa"}
+            rol_admin_rrhh, _ = Role.objects.get_or_create(
+                nombre=Role.ROLE_ADMIN_RRHH, 
+                defaults={"descripcion": "Nivel Empresa: Gestión de estructura organizacional."}
             )
             
             for emp_data in data:
@@ -77,7 +77,7 @@ def load_demo_data(json_file_path="demo_data.json"):
                         is_staff=False
                     )
                     # Asignar rol
-                    UserRole.objects.create(usuario=user_admin, rol=rol_empresa_admin)
+                    UserRole.objects.create(usuario=user_admin, rol=rol_admin_rrhh)
                     logger.info(f" -> Admin creado: {admin_email}")
                 else:
                     logger.info(f" -> Admin ya existe: {admin_email}")
@@ -89,7 +89,7 @@ def load_demo_data(json_file_path="demo_data.json"):
                         nombre=suc_nombre,
                         empresa_id=empresa.id,
                         defaults={
-                            "tipo": "SUCURSAL", # Ajustar según choices reales de tu modelo
+                            "tipo": "SEDE", # Ajustar según choices reales de tu modelo
                             "ubicacion": "Dirección por defecto"
                         }
                     )

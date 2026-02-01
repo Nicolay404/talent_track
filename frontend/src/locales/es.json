@@ -25,6 +25,7 @@
     "approved": "Aprobado",
     "rejected": "Rechazado",
     "success": "Éxito",
+    "of": "de",
     "error": "Error",
     "warning": "Advertencia",
     "info": "Información",
@@ -102,38 +103,6 @@
     "manager": "Manager",
     "empleado": "Empleado",
     "auditor": "Auditor"
-  },
-  "documents": {
-    "title": "Documentos Institucionales",
-    "subtitle": "Gestiona políticas, procedimientos y manuales de la organización",
-    "newDocument": "Nuevo Documento Institucional",
-    "code": "Código",
-    "documentTitle": "Título",
-    "responsible": "Responsable",
-    "version": "Versión",
-    "type": "Tipo",
-    "description": "Descripción",
-    "requiresAcceptance": "Requiere aceptación de empleados",
-    "status": "Estado",
-    "scope": "Alcance",
-    "assignedUnits": "Unidades asignadas",
-    "versionHistory": "Historial de versiones",
-    "noVersions": "No hay versiones registradas",
-    "approved": "Aprobado",
-    "total": "Total",
-    "active": "Vigentes",
-    "drafts": "Borradores",
-    "policies": "Políticas",
-    "procedures": "Procedimientos",
-    "manuals": "Manuales",
-    "searchPlaceholder": "Buscar por código o título...",
-    "allTypes": "Todos los tipos",
-    "allStatuses": "Todos los estados",
-    "draft": "Borrador",
-    "review": "En revisión",
-    "obsolete": "Obsoleto",
-    "noDocuments": "No hay documentos institucionales",
-    "approve": "Aprobar"
   },
   "dashboard": {
     "welcome": "Bienvenido",
@@ -246,54 +215,6 @@
     "size": "Tamaño",
     "website": "Sitio Web",
     "logo": "Logo"
-  },
-  "attendance": {
-    "title": "Control de Asistencia",
-    "subtitle": "Gestiona los registros de asistencia",
-    "checkIn": "Entrada",
-    "checkOut": "Salida",
-    "breakStart": "Inicio Pausa",
-    "breakEnd": "Fin Pausa",
-    "workedHours": "Horas Trabajadas",
-    "overtime": "Horas Extra",
-    "absence": "Ausencia",
-    "tardiness": "Tardanza",
-    "present": "Presente",
-    "absent": "Ausente",
-    "late": "Tarde",
-    "onLeave": "De Permiso",
-    "holiday": "Festivo",
-    "location": "Ubicación",
-    "device": "Dispositivo",
-    "mapView": "Ver en Mapa"
-  },
-  "requests": {
-    "title": "Solicitudes",
-    "subtitle": "Gestiona las solicitudes de los empleados",
-    "newRequest": "Nueva Solicitud",
-    "requestDetails": "Detalles de la Solicitud",
-    "requestType": "Tipo de Solicitud",
-    "startDate": "Fecha de Inicio",
-    "endDate": "Fecha de Fin",
-    "reason": "Motivo",
-    "comments": "Comentarios",
-    "attachments": "Adjuntos",
-    "approver": "Aprobador",
-    "approve": "Aprobar",
-    "reject": "Rechazar",
-    "vacation": "Vacaciones",
-    "sickLeave": "Permiso Médico",
-    "personalLeave": "Permiso Personal",
-    "workFromHome": "Trabajo Remoto",
-    "requestSubmitted": "Solicitud enviada exitosamente",
-    "requestApproved": "Solicitud aprobada",
-    "requestRejected": "Solicitud rechazada",
-    "approvalFlow": "Flujo de Aprobación",
-    "history": "Historial de Cambios",
-    "step": "Paso",
-    "approvedBy": "Aprobado por",
-    "rejectedBy": "Rechazado por",
-    "pendingLevel": "Pendiente de Nivel"
   },
   "alerts": {
     "title": "Alertas del Sistema",
@@ -481,28 +402,6 @@
       "registerMeasurement": "Registrar Medición",
       "notes": "Notas"
     },
-    "metrics": {
-      "title": "Métricas de Procesos",
-      "subtitle": "Analiza el desempeño de los procesos internos",
-      "generating": "Generando...",
-      "generate": "Generar Métricas",
-      "summaryFor": "Resumen para",
-      "totalProcesses": "Procesos Analizados",
-      "avgTime": "Tiempo Promedio",
-      "avgCompliance": "Cumplimiento Promedio",
-      "days": "días",
-      "period": "Período",
-      "process": "Proceso",
-      "allProcesses": "Todos los procesos",
-      "minTime": "Mínimo",
-      "maxTime": "Máximo",
-      "requests": "Solicitudes",
-      "total": "total",
-      "compliance": "Cumplimiento",
-      "onTime": "Dentro del tiempo",
-      "noMetrics": "No hay métricas para el período seleccionado",
-      "generateNow": "Generar Ahora"
-    },
     "alerts": {
       "title": "Alertas de Auditoría",
       "subtitle": "Monitorea y gestiona anomalías detectadas en los procesos",
@@ -645,6 +544,43 @@
     }
   },
   "rrhh": {
+    "shifts": {
+      "title": "Configuración de Turnos y Horarios",
+      "subtitle": "Define los horarios de entrada, salida y reglas de asistencia para tus empleados.",
+      "newShift": "Nuevo Turno",
+      "searchPlaceholder": "Buscar por nombre de turno...",
+      "modal": {
+        "createTitle": "Crear Nuevo Turno",
+        "editTitle": "Editar Turno",
+        "deleteTitle": "Eliminar Turno",
+        "deleteMessage": "¿Estás seguro de que deseas eliminar el turno {{name}}? Esta acción no se puede deshacer.",
+        "nameLabel": "Nombre del Turno",
+        "entryLabel": "Hora Entrada",
+        "exitLabel": "Hora Salida",
+        "daysLabel": "Días de la semana",
+        "toleranceLabel": "Tolerancia (minutos)",
+        "gpsLabel": "Requerir GPS para marcar",
+        "photoLabel": "Requerir Foto para marcar",
+        "cancel": "Cancelar",
+        "save": "Guardar Cambios",
+        "delete": "Eliminar"
+      },
+      "days": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+      },
+      "messages": {
+        "createSuccess": "Turno creado exitosamente",
+        "updateSuccess": "Turno actualizado exitosamente",
+        "deleteSuccess": "Turno eliminado",
+        "error": "Error al procesar la solicitud"
+      }
+    },
     "attendance": {
       "title": "Control de Asistencia",
       "subtitle": "Gestión y seguimiento de asistencia de empleados",
@@ -683,7 +619,56 @@
       "calendar": {
         "records": "reg.",
         "more": "más"
-      }
+      },
+      "gpsLowAccuracy": "Ubicación con baja precisión",
+      "gpsLowAccuracyDesc": "Continuando con la mejor ubicación disponible.",
+      "gpsRequired": "GPS Requerido",
+      "gpsRequiredDesc": "Para cumplir con la política de seguridad, activa tu ubicación.",
+      "cameraUnavailable": "Cámara no disponible",
+      "cameraUnavailableDesc": "Asegúrate de conceder permisos y que no esté en uso por otra app.",
+      "photoRequired": "Foto necesaria",
+      "photoRequiredDesc": "Utilizamos reconocimiento facial básico para validar tu identidad.",
+      "outOfScheduleWarning": "Atención: Estás fuera de tu horario ({{start}} - {{end}}). ¿Deseas registrar entrada de todas formas?",
+      "checkoutSuccessTitle": "¡Jornada finalizada!",
+      "checkoutSuccessDesc": "Has registrado tu salida correctamente.",
+      "checkinSuccessTitle": "¡Bienvenido!",
+      "checkinSuccessDesc": "Entrada registrada correctamente.",
+      "syncError": "No se pudo sincronizar con el servidor. Reintenta en unos segundos.",
+      "accessDenied": "Acceso Denegado",
+      "connectionError": "Error de conexión",
+      "downloadError": "Error al descargar",
+      "csvError": "No se pudo generar el reporte CSV.",
+      "myAttendance": "Mi Asistencia",
+      "shift": "Turno",
+      "registerDaily": "Registra tu jornada de trabajo diaria desde aquí.",
+      "synchronizingGps": "Sincronizando GPS...",
+      "location": "Ubicación",
+      "gpsDisabled": "GPS Desactivado",
+      "markAttendance": "Marcar Asistencia",
+      "since": "Desde las",
+      "securingData": "Segurizando datos...",
+      "startingLens": "Iniciando Lente...",
+      "cancel": "Cancelar",
+      "identifyFace": "Identificar Rostro",
+      "biometricCapture": "Captura Biométrica",
+      "positionFace": "Posiciona tu rostro frente a la cámara para validar el acceso.",
+      "activateCamera": "Activar Cámara",
+      "repeat": "Repetir",
+      "registerExit": "REGISTRAR SALIDA",
+      "registerEntry": "MARCAR ASISTENCIA",
+      "geofenceWarning": "Toda marcación fuera del rango de geocerca de la oficina será marcada para revisión manual por RRHH. Asegúrate de estar en tu zona autorizada.",
+      "recentHistory": "Historial Reciente",
+      "searchingRecords": "Buscando registros...",
+      "noData": "NO HAY DATOS EN ESTE PERIODO",
+      "date": "Fecha",
+      "entry": "Entrada",
+      "exit": "Salida",
+      "totalHours": "Total Horas",
+      "status": "Estado",
+      "inProgress": "En curso...",
+      "completed": "CUMPLIDO",
+      "pending": "PENDIENTE",
+      "downloadReport": "Descargar Reporte Completo de Asistencia"
     },
     "performance": {
       "title": "Gestión de Desempeño",
@@ -730,33 +715,156 @@
         "error": "Error al guardar evaluación"
       }
     },
-    "documents": {
-      "title": "Gestión de Documentos",
-      "subtitle": "Administra todos los documentos del sistema",
-      "upload": "Subir Documento",
-      "search": "Buscar documentos...",
-      "types": {
-        "all": "Todos los tipos",
-        "contract": "Contratos",
-        "payroll": "Nóminas",
-        "evaluation": "Evaluaciones",
-        "certificate": "Certificados",
-        "other": "Otros"
+    "onboarding": {
+      "title": "Panel de Onboarding",
+      "subtitle": "Seguimiento en tiempo real de nuevas incorporaciones",
+      "startOnboarding": "Iniciar Incorporación",
+      "activeProcesses": "Procesos de Onboarding Activos",
+      "noActiveProcesses": "No hay procesos activos actualmente.",
+      "startFirstProcess": "Iniciar primer proceso",
+      "progress": "Progreso",
+      "tasks": "TAREAS",
+      "loading": "Cargando dashboard de incorporación...",
+      "stats": {
+        "inProgress": "En Progreso",
+        "completed": "Completados",
+        "pending": "Pendientes",
+        "totalHistory": "Total Histórico"
       },
-      "noDescription": "Sin descripción",
-      "uploaded": "Subido",
-      "download": "Descargar",
-      "noDocuments": "No se encontraron documentos",
       "modal": {
-        "title": "Subir Documento",
-        "name": "Nombre del documento",
-        "type": "Tipo de documento",
-        "description": "Descripción (opcional)",
-        "file": "Archivo",
+        "detailTitle": "Detalle del Proceso",
+        "startDate": "Fecha de Inicio",
+        "status": "Estado",
+        "tasksList": "Listado de Tareas Asignadas",
+        "responsible": "Responsable",
+        "suggestedDay": "Día Sugerido",
+        "noTasks": "Este proceso aún no tiene tareas generadas.",
+        "deleteProcess": "Eliminar Proceso",
+        "closePanel": "Cerrar Panel",
+        "newTitle": "Nuevo Onboarding",
+        "newSubtitle": "Inicia un nuevo flujo de trabajo para un colaborador.",
+        "selectEmployee": "Seleccionar Empleado",
+        "searchEmployee": "Buscar empleado...",
+        "entryDate": "Fecha de Ingreso",
         "cancel": "Cancelar",
-        "upload": "Subir"
+        "startFlow": "Iniciar Flujo",
+        "completed": "Completado"
       },
-      "confirmDelete": "¿Estás seguro de eliminar este documento?"
+      "messages": {
+        "confirmDelete": "¿Estás seguro de cancelar este onboarding? Esta acción eliminará el proceso y todas sus tareas.",
+        "deleteSuccess": "Proceso de onboarding eliminado correctamente",
+        "deleteError": "Error al intentar eliminar el proceso",
+        "taskCompleted": "Tarea marcada como completada",
+        "createSuccess": "Proceso de onboarding iniciado",
+        "createError": "Error al crear el proceso",
+        "loadError": "Error al conectar con el servidor de onboarding"
+      }
+    },
+    "branches": {
+      "title": "Gestión de Sucursales",
+      "subtitle": "{{count}} de {{total}} sucursales",
+      "export": "Exportar",
+      "newBranch": "Nueva Sucursal",
+      "searchPlaceholder": "Buscar sucursales...",
+      "filters": {
+        "all": "Todos",
+        "active": "Activos",
+        "inactive": "Inactivos"
+      },
+      "table": {
+        "name": "Nombre",
+        "type": "Tipo",
+        "location": "Ubicación",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "empty": {
+        "title": "No hay sucursales",
+        "description": "Comienza creando tu primera sucursal."
+      },
+      "modal": {
+        "createTitle": "Nueva Sucursal",
+        "editTitle": "Editar Sucursal",
+        "deleteTitle": "Eliminar Sucursal",
+        "deleteMessage": "Esta acción no se puede deshacer. Se eliminará permanentemente la sucursal",
+        "selfParentWarning": "Una sucursal no puede ser padre de sí misma.",
+        "nameLabel": "Nombre",
+        "typeLabel": "Tipo",
+        "locationLabel": "Ubicación",
+        "parentLabel": "Sucursal Padre / Depende de",
+        "statusLabel": "Estado",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "delete": "Eliminar"
+      },
+      "types": {
+        "SEDE": "Sede Central",
+        "AREA": "Área / Sucursal",
+        "DEPARTAMENTO": "Departamento"
+      },
+      "messages": {
+        "createSuccess": "Sucursal creada con éxito",
+        "updateSuccess": "Sucursal actualizada con éxito",
+        "deleteSuccess": "Sucursal eliminada",
+        "errorFetch": "Error al cargar sucursales",
+        "errorSave": "Error al guardar sucursal",
+        "errorDelete": "No se pudo eliminar la sucursal"
+      }
+    },
+    "reports": {
+      "title": "Centro de Reportes",
+      "subtitle": "Genera y consulta reportes del sistema",
+      "availableReports": "Reportes Disponibles",
+      "stats": {
+        "activeEmployees": "Empleados Activos",
+        "avgAttendance": "Asistencia Promedio",
+        "pendingRequests": "Solicitudes Pendientes",
+        "monthlyRotation": "Rotación Mensual"
+      },
+      "types": {
+        "attendance": {
+          "title": "Reporte de Asistencia",
+          "description": "Análisis detallado de asistencia del mes"
+        },
+        "payroll": {
+          "title": "Reporte de Nómina",
+          "description": "Resumen de pagos y deducciones"
+        },
+        "performance": {
+          "title": "Reporte de Desempeño",
+          "description": "Evaluaciones y KPIs del equipo"
+        },
+        "leave": {
+          "title": "Reporte de Permisos",
+          "description": "Análisis de solicitudes y ausencias"
+        },
+        "turnover": {
+          "title": "Reporte de Rotación",
+          "description": "Análisis de altas y bajas de personal"
+        },
+        "training": {
+          "title": "Reporte de Capacitaciones",
+          "description": "Seguimiento de formación y desarrollo"
+        }
+      },
+      "download": "Descargar",
+      "attendanceSummary": "Resumen de Asistencia - Últimos 7 Días",
+      "attendanceStatus": {
+        "present": "presentes",
+        "absent": "ausencias",
+        "late": "tardanzas"
+      },
+      "noRecentRecords": "No hay registros recientes",
+      "requestsSummary": "Resumen de Solicitudes por Tipo",
+      "noRequestData": "No hay datos de solicitudes",
+      "requestStatus": {
+        "total": "Total",
+        "approved": "Aprobadas",
+        "pending": "Pendientes"
+      },
+      "trends": "Tendencias Mensuales",
+      "trendsPlaceholder": "Gráfico de tendencias mensuales (implementar con recharts)",
+      "errorDownload": "Error al generar el reporte."
     },
     "kpis": {
       "title": "KPIs del Equipo",
@@ -815,219 +923,33 @@
         "number": "Número / Unidades"
       }
     },
-    "onboarding": {
-      "title": "Panel de Onboarding",
-      "subtitle": "Seguimiento en tiempo real de nuevas incorporaciones",
-      "startOnboarding": "Iniciar Incorporación",
-      "activeProcesses": "Procesos de Onboarding Activos",
-      "noActiveProcesses": "No hay procesos activos actualmente.",
-      "startFirstProcess": "Iniciar primer proceso",
-      "progress": "Progreso",
-      "tasks": "TAREAS",
-      "loading": "Cargando dashboard de incorporación...",
-      "stats": {
-        "inProgress": "En Progreso",
-        "completed": "Completados",
-        "pending": "Pendientes",
-        "totalHistory": "Total Histórico"
-      },
-      "modal": {
-        "detailTitle": "Detalle del Proceso",
-        "startDate": "Fecha de Inicio",
-        "status": "Estado",
-        "tasksList": "Listado de Tareas Asignadas",
-        "responsible": "Responsable",
-        "suggestedDay": "Día Sugerido",
-        "noTasks": "Este proceso aún no tiene tareas generadas.",
-        "deleteProcess": "Eliminar Proceso",
-        "closePanel": "Cerrar Panel",
-        "newTitle": "Nuevo Onboarding",
-        "newSubtitle": "Inicia un nuevo flujo de trabajo para un colaborador.",
-        "selectEmployee": "Seleccionar Empleado",
-        "searchEmployee": "Buscar empleado...",
-        "entryDate": "Fecha de Ingreso",
-        "cancel": "Cancelar",
-        "startFlow": "Iniciar Flujo",
-        "completed": "Completado"
-      },
-      "messages": {
-        "confirmDelete": "¿Estás seguro de cancelar este onboarding? Esta acción eliminará el proceso y todas sus tareas.",
-        "deleteSuccess": "Proceso de onboarding eliminado correctamente",
-        "deleteError": "Error al intentar eliminar el proceso",
-        "taskCompleted": "Tarea marcada como completada",
-        "createSuccess": "Proceso de onboarding iniciado",
-        "createError": "Error al crear el proceso",
-        "loadError": "Error al conectar con el servidor de onboarding"
-      }
-    },
-    "organigram": {
-      "title": "Organigrama de la Empresa",
-      "subtitle": "Estructura organizacional basada en reportes reales",
-      "views": {
-        "structural": "Estructural",
-        "hierarchy": "Jerarquía",
-        "list": "Lista"
-      },
-      "stats": {
-        "totalEmployees": "Empleados Totales",
-        "units": "Unidades/Deptos",
-        "positions": "Cargos Diferentes"
-      },
-      "loading": "Cargando estructura organizacional...",
-      "hierarchyFallback": "No se pudo construir la jerarquía. Verifique que los empleados tengan managers asignados.",
-      "list": {
-        "employee": "Empleado",
-        "position": "Puesto",
-        "email": "Email"
-      },
-      "node": {
-        "reports": "Reportes",
-        "superadmin": "Superadmin",
-        "rrhh": "RRHH"
-      }
-    },
-    "branches": {
-      "title": "Gestión de Sucursales",
-      "subtitle": "{{count}} de {{total}} sucursales",
-      "export": "Exportar",
-      "newBranch": "Nueva Sucursal",
-      "searchPlaceholder": "Buscar sucursales...",
-      "filters": {
-        "all": "Todos",
-        "active": "Activos",
-        "inactive": "Inactivos"
-      },
-      "table": {
-        "name": "Nombre",
-        "type": "Tipo",
-        "location": "Ubicación",
-        "status": "Estado",
-        "actions": "Acciones"
-      },
-      "empty": {
-        "title": "No hay sucursales",
-        "description": "Comienza creando tu primera sucursal."
-      },
-      "modal": {
-        "createTitle": "Nueva Sucursal",
-        "editTitle": "Editar Sucursal",
-        "deleteTitle": "Eliminar Sucursal",
-        "deleteMessage": "Esta acción no se puede deshacer. Se eliminará permanentemente la sucursal",
-        "selfParentWarning": "Una sucursal no puede ser padre de sí misma.",
-        "nameLabel": "Nombre",
-        "typeLabel": "Tipo",
-        "locationLabel": "Ubicación",
-        "parentLabel": "Sucursal Padre / Depende de",
-        "statusLabel": "Estado",
-        "cancel": "Cancelar",
-        "save": "Guardar",
-        "delete": "Eliminar"
-      },
+    "documents": {
+      "title": "Gestión de Documentos",
+      "subtitle": "Administra todos los documentos del sistema",
+      "upload": "Subir Documento",
+      "search": "Buscar documentos...",
       "types": {
-        "HEADQUARTERS": "SEDE",
-        "AREA": "AREA",
-        "DEPARTMENT": "DEPARTAMENTO"
+        "all": "Todos los tipos",
+        "contract": "Contratos",
+        "payroll": "Nóminas",
+        "evaluation": "Evaluaciones",
+        "certificate": "Certificados",
+        "other": "Otros"
       },
-      "messages": {
-        "createSuccess": "Sucursal creada con éxito",
-        "updateSuccess": "Sucursal actualizada con éxito",
-        "deleteSuccess": "Sucursal eliminada",
-        "errorFetch": "Error al cargar sucursales",
-        "errorSave": "Error al guardar sucursal",
-        "errorDelete": "No se pudo eliminar la sucursal"
-      }
-    },
-    "shifts": {
-      "title": "Configuración de Turnos y Horarios",
-      "subtitle": "Define los horarios de entrada, salida y reglas de asistencia para tus empleados.",
-      "newShift": "Nuevo Turno",
-      "searchPlaceholder": "Buscar por nombre de turno...",
-      "modal": {
-        "createTitle": "Crear Nuevo Turno",
-        "editTitle": "Editar Turno",
-        "deleteTitle": "Eliminar Turno",
-        "deleteMessage": "¿Estás seguro de que deseas eliminar el turno {{name}}? Esta acción no se puede deshacer.",
-        "nameLabel": "Nombre del Turno",
-        "entryLabel": "Hora Entrada",
-        "exitLabel": "Hora Salida",
-        "daysLabel": "Días de la semana",
-        "toleranceLabel": "Tolerancia (minutos)",
-        "gpsLabel": "Requerir GPS para marcar",
-        "photoLabel": "Requerir Foto para marcar",
-        "cancel": "Cancelar",
-        "save": "Guardar Cambios",
-        "delete": "Eliminar"
-      },
-      "days": {
-        "monday": "Lunes",
-        "tuesday": "Martes",
-        "wednesday": "Miércoles",
-        "thursday": "Jueves",
-        "friday": "Viernes",
-        "saturday": "Sábado",
-        "sunday": "Domingo"
-      },
-      "messages": {
-        "createSuccess": "Turno creado exitosamente",
-        "updateSuccess": "Turno actualizado exitosamente",
-        "deleteSuccess": "Turno eliminado",
-        "error": "Error al procesar la solicitud"
-      }
-    },
-    "reports": {
-      "title": "Centro de Reportes",
-      "subtitle": "Genera y consulta reportes del sistema",
-      "availableReports": "Reportes Disponibles",
-      "stats": {
-        "activeEmployees": "Empleados Activos",
-        "avgAttendance": "Asistencia Promedio",
-        "pendingRequests": "Solicitudes Pendientes",
-        "monthlyRotation": "Rotación Mensual"
-      },
-      "types": {
-        "attendance": {
-          "title": "Reporte de Asistencia",
-          "description": "Análisis detallado de asistencia del mes"
-        },
-        "payroll": {
-          "title": "Reporte de Nómina",
-          "description": "Resumen de pagos y deducciones"
-        },
-        "performance": {
-          "title": "Reporte de Desempeño",
-          "description": "Evaluaciones y KPIs del equipo"
-        },
-        "leave": {
-          "title": "Reporte de Permisos",
-          "description": "Análisis de solicitudes y ausencias"
-        },
-        "turnover": {
-          "title": "Reporte de Rotación",
-          "description": "Análisis de altas y bajas de personal"
-        },
-        "training": {
-          "title": "Reporte de Capacitaciones",
-          "description": "Seguimiento de formación y desarrollo"
-        }
-      },
+      "noDescription": "Sin descripción",
+      "uploaded": "Subido",
       "download": "Descargar",
-      "attendanceSummary": "Resumen de Asistencia - Últimos 7 Días",
-      "attendanceStatus": {
-        "present": "presentes",
-        "absent": "ausencias",
-        "late": "tardanzas"
+      "noDocuments": "No se encontraron documentos",
+      "modal": {
+        "title": "Subir Documento",
+        "name": "Nombre del documento",
+        "type": "Tipo de documento",
+        "description": "Descripción (opcional)",
+        "file": "Archivo",
+        "cancel": "Cancelar",
+        "upload": "Subir"
       },
-      "noRecentRecords": "No hay registros recientes",
-      "requestsSummary": "Resumen de Solicitudes por Tipo",
-      "noRequestData": "No hay datos de solicitudes",
-      "requestStatus": {
-        "total": "Total",
-        "approved": "Aprobadas",
-        "pending": "Pendientes"
-      },
-      "trends": "Tendencias Mensuales",
-      "trendsPlaceholder": "Gráfico de tendencias mensuales (implementar con recharts)",
-      "errorDownload": "Error al generar el reporte."
+      "confirmDelete": "¿Estás seguro de eliminar este documento?"
     },
     "requests": {
       "title": "Gestión de Solicitudes",
@@ -1079,6 +1001,37 @@
         "approve": "Error al aprobar la solicitud",
         "reject": "Error al rechazar la solicitud"
       }
+    },
+    "institutional_documents": {
+      "title": "Título",
+      "subtitle": "Gestiona políticas, procedimientos y manuales de la organización",
+      "newDocument": "Nuevo Documento Institucional",
+      "code": "Código",
+      "responsible": "Responsable",
+      "version": "Versión",
+      "type": "Tipo",
+      "description": "Descripción",
+      "requiresAcceptance": "Requiere aceptación de empleados",
+      "status": "Estado",
+      "scope": "Alcance",
+      "assignedUnits": "Unidades asignadas",
+      "versionHistory": "Historial de versiones",
+      "noVersions": "No hay versiones registradas",
+      "approved": "Aprobado",
+      "total": "Total",
+      "active": "Vigentes",
+      "drafts": "Borradores",
+      "policies": "Políticas",
+      "procedures": "Procedimientos",
+      "manuals": "Manuales",
+      "searchPlaceholder": "Buscar por código o título...",
+      "allTypes": "Todos los tipos",
+      "allStatuses": "Todos los estados",
+      "draft": "Borrador",
+      "review": "En revisión",
+      "obsolete": "Obsoleto",
+      "noDocuments": "No hay documentos institucionales",
+      "approve": "Aprobar"
     }
   },
   "priority": {
@@ -1215,57 +1168,6 @@
     "salaryChange": "Cambio Salarial",
     "previousPosition": "Puesto Anterior",
     "newPosition": "Nuevo Puesto"
-  },
-  "attendancePage": {
-    "gpsLowAccuracy": "Ubicación con baja precisión",
-    "gpsLowAccuracyDesc": "Continuando con la mejor ubicación disponible.",
-    "gpsRequired": "GPS Requerido",
-    "gpsRequiredDesc": "Para cumplir con la política de seguridad, activa tu ubicación.",
-    "cameraUnavailable": "Cámara no disponible",
-    "cameraUnavailableDesc": "Asegúrate de conceder permisos y que no esté en uso por otra app.",
-    "photoRequired": "Foto necesaria",
-    "photoRequiredDesc": "Utilizamos reconocimiento facial básico para validar tu identidad.",
-    "outOfScheduleWarning": "Atención: Estás fuera de tu horario ({{start}} - {{end}}). ¿Deseas registrar entrada de todas formas?",
-    "checkoutSuccessTitle": "¡Jornada finalizada!",
-    "checkoutSuccessDesc": "Has registrado tu salida correctamente.",
-    "checkinSuccessTitle": "¡Bienvenido!",
-    "checkinSuccessDesc": "Entrada registrada correctamente.",
-    "syncError": "No se pudo sincronizar con el servidor. Reintenta en unos segundos.",
-    "accessDenied": "Acceso Denegado",
-    "connectionError": "Error de conexión",
-    "downloadError": "Error al descargar",
-    "csvError": "No se pudo generar el reporte CSV.",
-    "myAttendance": "Mi Asistencia",
-    "shift": "Turno",
-    "registerDaily": "Registra tu jornada de trabajo diaria desde aquí.",
-    "synchronizingGps": "Sincronizando GPS...",
-    "location": "Ubicación",
-    "gpsDisabled": "GPS Desactivado",
-    "markAttendance": "Marcar Asistencia",
-    "since": "Desde las",
-    "securingData": "Segurizando datos...",
-    "startingLens": "Iniciando Lente...",
-    "cancel": "Cancelar",
-    "identifyFace": "Identificar Rostro",
-    "biometricCapture": "Captura Biométrica",
-    "positionFace": "Posiciona tu rostro frente a la cámara para validar el acceso.",
-    "activateCamera": "Activar Cámara",
-    "repeat": "Repetir",
-    "registerExit": "REGISTRAR SALIDA",
-    "registerEntry": "MARCAR ASISTENCIA",
-    "geofenceWarning": "Toda marcación fuera del rango de geocerca de la oficina será marcada para revisión manual por RRHH. Asegúrate de estar en tu zona autorizada.",
-    "recentHistory": "Historial Reciente",
-    "searchingRecords": "Buscando registros...",
-    "noData": "NO HAY DATOS EN ESTE PERIODO",
-    "date": "Fecha",
-    "entry": "Entrada",
-    "exit": "Salida",
-    "totalHours": "Total Horas",
-    "status": "Estado",
-    "inProgress": "En curso...",
-    "completed": "CUMPLIDO",
-    "pending": "PENDIENTE",
-    "downloadReport": "Descargar Reporte Completo de Asistencia"
   },
   "superAdminDashboard": {
     "title": "Panel de Control - SuperAdmin",
@@ -1727,5 +1629,53 @@
       "updated": "Perfil actualizado (mock)",
       "saved": "Tus cambios se guardaron localmente (mock)."
     }
+  },
+  "organigram": {
+    "title": "Organigrama de la Empresa",
+    "subtitle": "Estructura organizacional basada en reportes reales",
+    "views": {
+      "structural": "Estructural",
+      "hierarchy": "Jerarquía",
+      "list": "Lista"
+    },
+    "stats": {
+      "totalEmployees": "Empleados Totales",
+      "units": "Unidades/Deptos",
+      "positions": "Cargos Diferentes"
+    },
+    "loading": "Cargando estructura organizacional...",
+    "hierarchyFallback": "No se pudo construir la jerarquía. Verifique que los empleados tengan managers asignados.",
+    "list": {
+      "employee": "Empleado",
+      "position": "Puesto",
+      "email": "Email"
+    },
+    "node": {
+      "reports": "Reportes",
+      "superadmin": "Superadmin",
+      "rrhh": "RRHH"
+    }
+  },
+  "metrics": {
+    "title": "Métricas de Procesos",
+    "subtitle": "Analiza el desempeño de los procesos internos",
+    "generating": "Generando...",
+    "generate": "Generar Métricas",
+    "summaryFor": "Resumen para",
+    "totalProcesses": "Procesos Analizados",
+    "avgTime": "Tiempo Promedio",
+    "avgCompliance": "Cumplimiento Promedio",
+    "days": "días",
+    "period": "Período",
+    "process": "Proceso",
+    "allProcesses": "Todos los procesos",
+    "minTime": "Mínimo",
+    "maxTime": "Máximo",
+    "requests": "Solicitudes",
+    "total": "total",
+    "compliance": "Cumplimiento",
+    "onTime": "Dentro del tiempo",
+    "noMetrics": "No hay métricas para el período seleccionado",
+    "generateNow": "Generar Ahora"
   }
 }

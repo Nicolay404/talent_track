@@ -5,13 +5,15 @@ class EmpleadoSerializer(serializers.ModelSerializer):
     nombre_completo = serializers.SerializerMethodField()
     cargo = serializers.SerializerMethodField()
     foto_url = serializers.SerializerMethodField()
+    sucursal_id = serializers.ReadOnlyField()
+    puesto_id = serializers.ReadOnlyField()
 
     class Meta:
         model = Empleado
         fields = [
             'id', 'codigo_empleado', 'nombres', 'apellidos', 'nombre_completo',
             'email', 'telefono', 'foto_url', 'estado', 'fecha_ingreso',
-            'sucursal', 'puesto', 'cargo', 'manager', 'turnos'
+            'sucursal', 'sucursal_id', 'puesto', 'puesto_id', 'cargo', 'manager', 'turnos'
         ]
 
     def get_nombre_completo(self, obj):

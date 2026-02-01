@@ -30,8 +30,22 @@ class IsSuperAdmin(permissions.BasePermission):
             return False
         return user.roles.filter(nombre=Role.ROLE_SUPERADMIN).exists()
 
+class IsAuditor(permissions.BasePermission):
+    """Permite lectura global a usuarios con rol auditor."""
 
-class IsSuperAdminOrEmpresaAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        
+        # El auditor SOLO puede ver (GET, HEAD, OPTIONS)
+        if request.method not in permissions.SAFE_METHODS:
+            return False
+
+        return user.roles.filter(nombre=Role.ROLE_AUDITOR).exists()
+
+
+class IsSuperAdminOrAdminRRHH(permissions.BasePermission):
     """SuperAdmin o admin_rrhh de la misma empresa."""
 
     def has_permission(self, request, view):
@@ -60,7 +74,7 @@ class IsSuperAdminOrEmpresaAdmin(permissions.BasePermission):
         return False
 
 
-class IsSuperAdminOrEmpresaAdminOrManager(permissions.BasePermission):
+class IsSuperAdminOrAdminRRHHOrManager(permissions.BasePermission):
     """SuperAdmin, admin_rrhh o manager de la misma empresa."""
 
     def has_permission(self, request, view):

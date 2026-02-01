@@ -65,12 +65,14 @@ class Puesto(models.Model):
             from apps.core.models import LogAuditoria
             LogAuditoria.objects.create(
                 empresa_id=self.empresa_id,
-                usuario="SISTEMA", # O el usuario actual si estuviera disponible en el modelo
-                modulo="HR_ESTRUCTURA",
+                usuario_id=None,
                 accion="CREACION" if is_new else "ACTUALIZACION",
                 entidad="Puesto",
                 entidad_id=str(self.id),
-                detalle=f"Gestión de Puesto: {self.nombre} en Unidad: {self.unidad.nombre if self.unidad else 'N/A'}"
+                detalles={
+                    "modulo": "HR_ESTRUCTURA",
+                    "info": f"Gestión de Puesto: {self.nombre} en Unidad: {self.unidad.nombre if self.unidad else 'N/A'}"
+                }
             )
         except Exception as e:
             print(f"Error logging auditoría en Puesto: {e}")

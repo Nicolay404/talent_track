@@ -32,7 +32,12 @@ from .serializers import (
     UserRoleSerializer,
     CustomTokenObtainPairSerializer,
 )
-from .permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin, IsSuperAdminOrEmpresaAdminOrManager
+from .permissions import (
+    IsSuperAdmin, 
+    IsSuperAdminOrAdminRRHH, 
+    IsSuperAdminOrAdminRRHHOrManager,
+    IsAuditor
+)
 
 # [CLEAN CODE - Semana 11] Logger profesional en lugar de print()
 logger = logging.getLogger('apps.users')
@@ -62,7 +67,7 @@ class UserViewSet(viewsets.ModelViewSet):
     ).order_by("-creado_el")
     
     serializer_class = UserSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdminOrManager]
+    permission_classes = [IsSuperAdminOrAdminRRHHOrManager | IsAuditor]
 
     def get_queryset(self):
         """
@@ -71,11 +76,13 @@ class UserViewSet(viewsets.ModelViewSet):
         user = self.request.user
         qs = super().get_queryset()
         
-        # nombre__iexact='superadmin': Busca 'SuperAdmin', 'SUPERADMIN' o 'superadmin'.
-        es_superadmin = user.is_superuser or user.roles.filter(nombre__iexact="superadmin").exists()
+        # SuperAdmin y Auditor tienen visión GLOBAL
+        es_global = user.is_superuser or user.roles.filter(
+            nombre__in=[Role.ROLE_SUPERADMIN, Role.ROLE_AUDITOR]
+        ).exists()
         
-        if es_superadmin:
-            # [OPTIMIZACIÓN] Si es superadmin, permitimos filtrar por empresa y rol
+        if es_global:
+            # [OPTIMIZACIÓN] Si es global, permitimos filtrar por empresa y rol
             empresa_id = self.request.query_params.get('empresa_id')
             role_id = self.request.query_params.get('role_id')
             
@@ -214,7 +221,7 @@ class UserViewSet(viewsets.ModelViewSet):
             status=status.HTTP_404_NOT_FOUND
         )
 
-    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrAdminRRHH])
     def assign_role(self, request, pk=None):
         user = self.get_object()
         role_id = request.data.get("role_id")
@@ -229,7 +236,7 @@ class UserViewSet(viewsets.ModelViewSet):
         UserRole.objects.get_or_create(usuario=user, rol=role)
         return Response({"detail": "Rol asignado correctamente"})
 
-    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrAdminRRHH])
     def remove_role(self, request, pk=None):
         user = self.get_object()
         role_id = request.data.get("role_id")
@@ -241,7 +248,7 @@ class UserViewSet(viewsets.ModelViewSet):
             return Response({"detail": "Relación no encontrada"}, status=status.HTTP_404_NOT_FOUND)
         return Response({"detail": "Rol removido correctamente"})
 
-    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    @action(detail=True, methods=["post"], permission_classes=[IsSuperAdminOrAdminRRHH])
     def cambiar_estado(self, request, pk=None):
         """Cambiar estado del usuario (activo/bloqueado)."""
         user = self.get_object()
@@ -288,7 +295,7 @@ class UserViewSet(viewsets.ModelViewSet):
             "usuario": UserSerializer(user).data
         })
 
-    @action(detail=False, methods=["get"], permission_classes=[IsSuperAdminOrEmpresaAdmin])
+    @action(detail=False, methods=["get"], permission_classes=[IsSuperAdminOrAdminRRHH])
     def estadisticas(self, request):
         """Obtener estadísticas de usuarios."""
         qs = self.get_queryset()
@@ -314,7 +321,7 @@ class UserViewSet(viewsets.ModelViewSet):
 class RoleViewSet(viewsets.ModelViewSet):
     queryset = Role.objects.all().order_by("id")
     serializer_class = RoleSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
 
     def get_queryset(self):
         """Aislamiento de roles por empresa."""

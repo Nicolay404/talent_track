@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from apps.users.models import Role
-from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin, IsEmpresaOperativa
+from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrAdminRRHH, IsEmpresaOperativa
 from apps.companies.models import UnidadOrganizacional
 from apps.hr.models import Puesto
 
@@ -463,7 +463,7 @@ class ValidacionFichajeViewSet(viewsets.ModelViewSet):
 
 class EmpleadoExtendedViewSet(viewsets.ViewSet):
     """ViewSet con acciones extendidas para empleados."""
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     @action(detail=False, methods=['post'])
     def mover(self, request):
@@ -509,7 +509,7 @@ class DocumentoInstitucionalViewSet(viewsets.ModelViewSet):
     """ViewSet para documentos institucionales con versionado."""
     queryset = DocumentoInstitucional.objects.all()
     serializer_class = DocumentoInstitucionalSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         user = self.request.user
@@ -727,7 +727,7 @@ class PoliticaDepartamentoViewSet(viewsets.ModelViewSet):
     """ViewSet para asignación de políticas a unidades organizacionales."""
     queryset = PoliticaDepartamento.objects.all()
     serializer_class = PoliticaDepartamentoSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         user = self.request.user
@@ -807,7 +807,7 @@ class CumplimientoDocumentalViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet para reportes de cumplimiento documental."""
     queryset = CumplimientoDocumental.objects.all()
     serializer_class = CumplimientoDocumentalSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         user = self.request.user

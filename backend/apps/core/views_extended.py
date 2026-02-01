@@ -13,7 +13,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
 
 from apps.users.models import Role
-from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin, IsSuperAdminOrAuditor
+from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrAdminRRHH, IsSuperAdminOrAuditor
 
 from .models import LogAuditoria
 from .serializers import LogAuditoriaSerializer
@@ -357,7 +357,7 @@ class PlantillaEmailViewSet(viewsets.ModelViewSet):
     """ViewSet para plantillas de email."""
     queryset = PlantillaEmail.objects.all()
     serializer_class = PlantillaEmailSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         user = self.request.user
@@ -405,7 +405,7 @@ class TextoLegalViewSet(viewsets.ModelViewSet):
     """ViewSet para textos legales."""
     queryset = TextoLegal.objects.all()
     serializer_class = TextoLegalSerializer
-    permission_classes = [IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         user = self.request.user

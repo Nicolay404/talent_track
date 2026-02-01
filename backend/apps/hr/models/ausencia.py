@@ -106,12 +106,15 @@ class SolicitudAusencia(models.Model):
             from apps.core.models import LogAuditoria
             LogAuditoria.objects.create(
                 empresa_id=self.empresa_id,
-                usuario=f"empleado_{self.empleado_id}",
-                modulo="HR_AUSENCIAS",
+                usuario_id=None,
                 accion="CREACION" if is_new else "ACTUALIZACION",
                 entidad="SolicitudAusencia",
                 entidad_id=str(self.id),
-                detalle=f"Solicitud {self.tipo_ausencia.nombre} - Estado: {self.estado} - Flujo: {self.flujo_actual}"
+                detalles={
+                    "modulo": "HR_AUSENCIAS",
+                    "info": f"Solicitud {self.tipo_ausencia.nombre} - Estado: {self.estado} - Flujo: {self.flujo_actual}",
+                    "legacy_user": f"empleado_{self.empleado_id}"
+                }
             )
         except Exception as e:
             print(f"Error logging auditoría: {e}")

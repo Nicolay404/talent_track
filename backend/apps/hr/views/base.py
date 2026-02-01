@@ -21,23 +21,40 @@ from apps.hr.serializers import (
     PuestoSerializer,
 )
 from apps.hr.serializers.empleado import EmpleadoSerializer
-from apps.users.permissions import IsSuperAdminOrEmpresaAdmin, IsSuperAdminOrEmpresaAdminOrManager
+from apps.users.models import Role
+from apps.users.permissions import (
+    IsSuperAdminOrAdminRRHH, 
+    IsSuperAdminOrAdminRRHHOrManager,
+    IsAuditor
+)
 
 
 class EmpleadoViewSet(viewsets.ModelViewSet):
     """ViewSet para la gestión de empleados en el módulo HR."""
     serializer_class = EmpleadoSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHHOrManager | IsAuditor]
 
     def get_queryset(self):
         user = self.request.user
-        empresa_id = getattr(user, 'empresa_id', None)
-        if not empresa_id:
-            return Empleado.objects.none()
         
-        queryset = Empleado.objects.filter(empresa_id=empresa_id)
+        # SuperAdmin y Auditor tienen visión GLOBAL
+        es_global = user.is_superuser or user.roles.filter(
+            nombre__in=[Role.ROLE_SUPERADMIN, Role.ROLE_AUDITOR]
+        ).exists()
 
-        # Privacidad: No superusuarios no ven datos de superusuarios
+        if es_global:
+            queryset = Empleado.objects.all()
+            # Filtro opcional por empresa si se pasa en query params
+            emp_id = self.request.query_params.get('empresa_id')
+            if emp_id:
+                queryset = queryset.filter(empresa_id=emp_id)
+        else:
+            empresa_id = getattr(user, 'empresa_id', None)
+            if not empresa_id:
+                return Empleado.objects.none()
+            queryset = Empleado.objects.filter(empresa_id=empresa_id)
+
+        # Privacidad: No superusuarios no ven datos de superusuarios (excepto si son superusuarios ellos mismos)
         if not user.is_superuser:
             queryset = queryset.exclude(usuario__is_superuser=True)
         
@@ -101,10 +118,14 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
             from apps.core.models import LogAuditoria
             LogAuditoria.objects.create(
                 empresa_id=self.request.user.empresa_id,
-                usuario=self.request.user,
+                usuario_id=self.request.user.id,
                 accion="CAMBIO_CARGO",
-                detalle=f"Colaborador {new_instance.get_nombre_completo()} cambió de {old_instance.puesto} a {new_instance.puesto}",
-                modulo="RH"
+                entidad="Empleado",
+                entidad_id=str(new_instance.id),
+                detalles={
+                    "modulo": "RH",
+                    "info": f"Colaborador {new_instance.get_nombre_completo()} cambió de {old_instance.puesto} a {new_instance.puesto}"
+                }
             )
 
     @action(detail=False, methods=['get'])
@@ -124,19 +145,29 @@ class JornadaAsistenciaViewSet(viewsets.ReadOnlyModelViewSet):
     """
 
     serializer_class = JornadaAsistenciaSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdminOrManager]
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHHOrManager | IsAuditor]
 
     def get_queryset(self):
         user = self.request.user
         empresa_id = getattr(user, 'empresa_id', None)
         
-        if not empresa_id and not user.is_superuser:
+        # Auditor y SuperAdmin tienen visión global
+        es_global = user.is_superuser or user.usuario_roles.filter(
+            rol__nombre__in=[Role.ROLE_SUPERADMIN, Role.ROLE_AUDITOR]
+        ).exists()
+
+        if not es_global and not empresa_id:
             return JornadaCalculada.objects.none()
 
         qs = JornadaCalculada.objects.select_related("empleado")
         
-        if not user.is_superuser:
+        if not es_global:
             qs = qs.filter(empresa_id=empresa_id)
+        else:
+            # Si es global pero pasa empresaId por query param, filtrar
+            emp_id_param = self.request.query_params.get("empresaId")
+            if emp_id_param:
+                qs = qs.filter(empresa_id=emp_id_param)
 
         # Filtro de Privacidad: No superusuarios no ven datos de superusuarios
         if not user.is_superuser:
@@ -144,9 +175,10 @@ class JornadaAsistenciaViewSet(viewsets.ReadOnlyModelViewSet):
 
         # --- Filtro para MANAGERS ---
         is_manager = user.usuario_roles.filter(rol__nombre__iexact='manager').exists()
-        is_admin = user.usuario_roles.filter(rol__nombre__in=['admin_rrhh', 'superadmin']).exists()
+        is_admin = user.usuario_roles.filter(rol__nombre__in=[Role.ROLE_ADMIN_RRHH, Role.ROLE_SUPERADMIN]).exists()
+        is_auditor = user.usuario_roles.filter(rol__nombre=Role.ROLE_AUDITOR).exists()
         
-        if is_manager and not is_admin:
+        if is_manager and not is_admin and not is_auditor:
             # Solo ver subordinados
             qs = qs.filter(empleado__manager__usuario=user)
             # Solo subordinados directos
@@ -211,27 +243,39 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = SolicitudAusenciaSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHHOrManager | IsAuditor]
 
     def get_queryset(self):
         user = self.request.user
+        
+        # Auditor y SuperAdmin tienen visión global
+        es_global = user.is_superuser or user.usuario_roles.filter(
+            rol__nombre__in=[Role.ROLE_SUPERADMIN, Role.ROLE_AUDITOR]
+        ).exists()
+
         qs = SolicitudAusencia.objects.select_related("empleado", "tipo_ausencia").order_by(
             "-fecha_inicio"
         )
 
-        if user.empresa_id:
-            qs = qs.filter(
-                Q(empleado__empresa_id=user.empresa_id) | Q(empresa_id=user.empresa_id)
-            )
+        if not es_global:
+            if user.empresa_id:
+                qs = qs.filter(
+                    Q(empleado__empresa_id=user.empresa_id) | Q(empresa_id=user.empresa_id)
+                )
+        else:
+            # Si es global pero pasa empresaId por query param, filtrar
+            emp_id_param = self.request.query_params.get("empresaId")
+            if emp_id_param:
+                qs = qs.filter(Q(empleado__empresa_id=emp_id_param) | Q(empresa_id=emp_id_param))
 
         # Filtro Multinivel Jerárquico
-        # Nota: Se usa la relación usuario_roles definida en apps.users.models
         is_manager = user.usuario_roles.filter(rol__nombre__iexact='manager').exists()
-        is_rrhh = user.usuario_roles.filter(rol__nombre__in=['admin_rrhh', 'superadmin']).exists()
+        is_rrhh = user.usuario_roles.filter(rol__nombre__in=[Role.ROLE_ADMIN_RRHH, Role.ROLE_SUPERADMIN]).exists()
+        is_auditor = user.usuario_roles.filter(rol__nombre=Role.ROLE_AUDITOR).exists()
 
         from apps.hr.models.ausencia import FlujoAprobacion
 
-        if is_manager and not is_rrhh:
+        if is_manager and not is_rrhh and not is_auditor:
             # Manager solo ve solicitudes pendientes de su flujo (MANAGER) y que son de sus subordinados
             qs = qs.filter(flujo_actual=FlujoAprobacion.MANAGER, empleado__manager__usuario=user)
         
@@ -323,11 +367,13 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
         from apps.core.models import LogAuditoria
         LogAuditoria.objects.create(
             empresa_id=getattr(request.user, 'empresa_id', None),
-            usuario=request.user,
+            usuario_id=request.user.id,
             accion="APROBACION_AUSENCIA",
-            detalle=f"Solicitud {solicitud.id} aprobada por {request.user.email}",
-            modulo="RH",
-            ip_origen=request.META.get('REMOTE_ADDR')
+            detalles={
+                "info": f"Solicitud {solicitud.id} aprobada por {request.user.email}",
+                "modulo": "RH"
+            },
+            ip=request.META.get('REMOTE_ADDR')
         )
 
         serializer = self.get_serializer(solicitud)
@@ -349,11 +395,13 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
         from apps.core.models import LogAuditoria
         LogAuditoria.objects.create(
             empresa_id=getattr(request.user, 'empresa_id', None),
-            usuario=request.user,
+            usuario_id=request.user.id,
             accion="ESCALACION_AUSENCIA",
-            detalle=f"Solicitud {solicitud.id} escalada a RRHH por {request.user.email}",
-            modulo="RH",
-            ip_origen=request.META.get('REMOTE_ADDR')
+            detalles={
+                "info": f"Solicitud {solicitud.id} escalada a RRHH por {request.user.email}",
+                "modulo": "RH"
+            },
+            ip=request.META.get('REMOTE_ADDR')
         )
 
         return Response({"status": "solicitud escalada a RRHH"}, status=status.HTTP_200_OK)
@@ -377,11 +425,13 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
         from apps.core.models import LogAuditoria
         LogAuditoria.objects.create(
             empresa_id=getattr(request.user, 'empresa_id', None),
-            usuario=request.user,
+            usuario_id=request.user.id,
             accion="RECHAZO_AUSENCIA",
-            detalle=f"Solicitud {solicitud.id} rechazada por {request.user.email}. Razón: {razon}",
-            modulo="RH",
-            ip_origen=request.META.get('REMOTE_ADDR')
+            detalles={
+                "info": f"Solicitud {solicitud.id} rechazada por {request.user.email}. Razón: {razon}",
+                "modulo": "RH"
+            },
+            ip=request.META.get('REMOTE_ADDR')
         )
 
         serializer = self.get_serializer(solicitud)
@@ -396,7 +446,7 @@ class TipoAusenciaViewSet(viewsets.ModelViewSet):
     """
     
     serializer_class = TipoAusenciaSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         user = self.request.user
@@ -420,7 +470,7 @@ class CatalogoTipoContratoViewSet(viewsets.ModelViewSet):
     """
     
     serializer_class = CatalogoTipoContratoSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrEmpresaAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHH]
     
     def get_queryset(self):
         qs = CatalogoTipoContrato.objects.all().order_by('nombre')
@@ -484,10 +534,12 @@ class PuestoViewSet(viewsets.ModelViewSet):
         from apps.core.models import LogAuditoria
         LogAuditoria.objects.create(
             empresa_id=user.empresa_id,
-            usuario=user,
+            usuario_id=user.id,
             accion="CREACION_PUESTO",
-            detalle=f"Puesto {serializer.validated_data.get('nombre')} creado",
-            modulo="RH"
+            detalles={
+                "info": f"Puesto {serializer.validated_data.get('nombre')} creado",
+                "modulo": "RH"
+            }
         )
 
     def perform_update(self, serializer):

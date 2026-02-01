@@ -98,7 +98,7 @@ function ModalNuevoDocumento({
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b dark:border-gray-700">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {t('documents.newDocument')}
+            {t('rrhh.institutional_documents.newDocument')}
           </h3>
         </div>
 
@@ -106,7 +106,7 @@ function ModalNuevoDocumento({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {t('documents.code')} *
+                {t('rrhh.institutional_documents.code')} *
               </label>
               <input
                 type="text"
@@ -120,7 +120,7 @@ function ModalNuevoDocumento({
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {t('documents.version')}
+                {t('rrhh.institutional_documents.version')}
               </label>
               <input
                 type="text"
@@ -134,7 +134,7 @@ function ModalNuevoDocumento({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {t('documents.title')} *
+              {t('rrhh.institutional_documents.title')} *
             </label>
             <input
               type="text"
@@ -148,7 +148,7 @@ function ModalNuevoDocumento({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {t('documents.type')} *
+              {t('rrhh.institutional_documents.type')} *
             </label>
             <select
               value={formData.tipo}
@@ -166,7 +166,7 @@ function ModalNuevoDocumento({
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {t('documents.description')}
+              {t('rrhh.institutional_documents.description')}
             </label>
             <textarea
               rows={3}
@@ -186,7 +186,7 @@ function ModalNuevoDocumento({
               className="h-4 w-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
             />
             <label htmlFor="requiereAceptacion" className="ml-2 text-sm text-gray-700 dark:text-gray-300">
-              {t('documents.requiresAcceptance')}
+              {t('rrhh.institutional_documents.requiresAcceptance')}
             </label>
           </div>
 
@@ -239,20 +239,20 @@ function ModalDetalleDocumento({
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'borrador': return t('documents.draft');
-      case 'revision': return t('documents.review');
-      case 'aprobado': return t('documents.approved');
-      case 'vigente': return t('documents.active');
-      case 'obsoleto': return t('documents.obsolete');
+      case 'borrador': return t('rrhh.institutional_documents.draft');
+      case 'revision': return t('rrhh.institutional_documents.review');
+      case 'aprobado': return t('rrhh.institutional_documents.approved');
+      case 'vigente': return t('rrhh.institutional_documents.active');
+      case 'obsoleto': return t('rrhh.institutional_documents.obsolete');
       default: return status;
     }
   };
 
   const getTypeLabel = (type: string) => {
     switch (type) {
-      case 'politica': return t('documents.policies');
-      case 'procedimiento': return t('documents.procedures');
-      case 'manual': return t('documents.manuals');
+      case 'politica': return t('rrhh.institutional_documents.policies');
+      case 'procedimiento': return t('rrhh.institutional_documents.procedures');
+      case 'manual': return t('rrhh.institutional_documents.manuals');
       default: return type;
     }
   };
@@ -280,11 +280,11 @@ function ModalDetalleDocumento({
           {/* Info principal */}
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <span className="text-gray-500 dark:text-gray-400">{t('documents.type')}:</span>
+              <span className="text-gray-500 dark:text-gray-400">{t('rrhh.institutional_documents.type')}:</span>
               <span className="ml-2 text-gray-900 dark:text-white">{getTypeLabel(documento.tipo)}</span>
             </div>
             <div>
-              <span className="text-gray-500 dark:text-gray-400">{t('documents.status')}:</span>
+              <span className="text-gray-500 dark:text-gray-400">{t('rrhh.institutional_documents.status')}:</span>
               <span className={`ml-2 px-2 py-0.5 rounded text-xs font-medium ${documento.estado === 'vigente' ? 'bg-green-100 text-green-800' :
                   documento.estado === 'borrador' ? 'bg-yellow-100 text-yellow-800' :
                     'bg-gray-100 text-gray-800'
@@ -293,11 +293,11 @@ function ModalDetalleDocumento({
               </span>
             </div>
             <div>
-              <span className="text-gray-500 dark:text-gray-400">{t('documents.version')}:</span>
+              <span className="text-gray-500 dark:text-gray-400">{t('rrhh.institutional_documents.version')}:</span>
               <span className="ml-2 text-gray-900 dark:text-white">{documento.version_actual}</span>
             </div>
             <div>
-              <span className="text-gray-500 dark:text-gray-400">{t('documents.scope')}:</span>
+              <span className="text-gray-500 dark:text-gray-400">{t('rrhh.institutional_documents.scope')}:</span>
               <span className="ml-2 text-gray-900 dark:text-white">{documento.alcance_display}</span>
             </div>
           </div>
@@ -305,7 +305,7 @@ function ModalDetalleDocumento({
           {documento.descripcion && (
             <div>
               <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t('documents.description')}
+                {t('rrhh.institutional_documents.description')}
               </h4>
               <p className="text-gray-600 dark:text-gray-400 text-sm">{documento.descripcion}</p>
             </div>
@@ -315,7 +315,7 @@ function ModalDetalleDocumento({
           {documento.departamentos_asignados.length > 0 && (
             <div>
               <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t('documents.assignedUnits')}
+                {t('rrhh.institutional_documents.assignedUnits')}
               </h4>
               <div className="flex flex-wrap gap-2">
                 {documento.departamentos_asignados.map((unidad, idx) => (
@@ -330,7 +330,7 @@ function ModalDetalleDocumento({
           {/* Historial de versiones */}
           <div>
             <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-              {t('documents.versionHistory')}
+              {t('rrhh.institutional_documents.versionHistory')}
             </h4>
             {cargandoVersiones ? (
               <div className="text-center py-4">
@@ -338,7 +338,7 @@ function ModalDetalleDocumento({
               </div>
             ) : versiones.length === 0 ? (
               <p className="text-gray-500 dark:text-gray-400 text-sm">
-                {t('documents.noVersions')}
+                {t('rrhh.institutional_documents.noVersions')}
               </p>
             ) : (
               <div className="space-y-3">
@@ -352,7 +352,7 @@ function ModalDetalleDocumento({
                         <span className="font-medium text-gray-900 dark:text-white">v{version.version}</span>
                         {version.aprobado && (
                           <span className="px-1.5 py-0.5 bg-green-100 text-green-700 text-xs rounded">
-                            {t('documents.approved')}
+                            {t('rrhh.institutional_documents.approved')}
                           </span>
                         )}
                       </div>
@@ -421,20 +421,20 @@ export default function DocumentosInstitucionalesPage() {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'borrador': return t('documents.draft');
-      case 'revision': return t('documents.review');
-      case 'aprobado': return t('documents.approved');
-      case 'vigente': return t('documents.active');
-      case 'obsoleto': return t('documents.obsolete');
+      case 'borrador': return t('rrhh.institutional_documents.draft');
+      case 'revision': return t('rrhh.institutional_documents.review');
+      case 'aprobado': return t('rrhh.institutional_documents.approved');
+      case 'vigente': return t('rrhh.institutional_documents.active');
+      case 'obsoleto': return t('rrhh.institutional_documents.obsolete');
       default: return status;
     }
   };
 
   const getTypeLabel = (type: string) => {
     switch (type) {
-      case 'politica': return t('documents.policies');
-      case 'procedimiento': return t('documents.procedures');
-      case 'manual': return t('documents.manuals');
+      case 'politica': return t('rrhh.institutional_documents.policies');
+      case 'procedimiento': return t('rrhh.institutional_documents.procedures');
+      case 'manual': return t('rrhh.institutional_documents.manuals');
       default: return type;
     }
   };
@@ -481,10 +481,10 @@ export default function DocumentosInstitucionalesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-            {t('documents.title')}
+            {t('rrhh.institutional_documents.title')}
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            {t('documents.subtitle')}
+            {t('rrhh.institutional_documents.subtitle')}
           </p>
         </div>
         <button
@@ -495,7 +495,7 @@ export default function DocumentosInstitucionalesPage() {
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          {t('documents.newDocument')}
+          {t('rrhh.institutional_documents.newDocument')}
         </button>
       </div>
 
@@ -506,7 +506,7 @@ export default function DocumentosInstitucionalesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {t('documents.total')}
+                  {t('rrhh.institutional_documents.total')}
                 </p>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{resumen.total}</p>
               </div>
@@ -523,7 +523,7 @@ export default function DocumentosInstitucionalesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {t('documents.active')}
+                  {t('rrhh.institutional_documents.active')}
                 </p>
                 <p className="text-2xl font-bold text-green-600">{resumen.vigentes}</p>
               </div>
@@ -539,7 +539,7 @@ export default function DocumentosInstitucionalesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {t('documents.drafts')}
+                  {t('rrhh.institutional_documents.drafts')}
                 </p>
                 <p className="text-2xl font-bold text-yellow-600">{resumen.borradores}</p>
               </div>
@@ -556,7 +556,7 @@ export default function DocumentosInstitucionalesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {t('documents.policies')}
+                  {t('rrhh.institutional_documents.policies')}
                 </p>
                 <p className="text-2xl font-bold text-purple-600">{resumen.por_tipo?.politica || 0}</p>
               </div>
@@ -577,7 +577,7 @@ export default function DocumentosInstitucionalesPage() {
           <div className="flex-1">
             <input
               type="text"
-              placeholder={t('documents.searchPlaceholder')}
+              placeholder={t('rrhh.institutional_documents.searchPlaceholder')}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg 
@@ -590,7 +590,7 @@ export default function DocumentosInstitucionalesPage() {
             className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg 
                      bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
           >
-            <option value="">{t('documents.allTypes')}</option>
+            <option value="">{t('rrhh.institutional_documents.allTypes')}</option>
             {tipos.map((tipo) => (
               <option key={tipo.value} value={tipo.value}>{tipo.label}</option>
             ))}
@@ -601,12 +601,12 @@ export default function DocumentosInstitucionalesPage() {
             className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg 
                      bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
           >
-            <option value="">{t('documents.allStatuses')}</option>
-            <option value="borrador">{t('documents.draft')}</option>
-            <option value="revision">{t('documents.review')}</option>
-            <option value="aprobado">{t('documents.approved')}</option>
-            <option value="vigente">{t('documents.active')}</option>
-            <option value="obsoleto">{t('documents.obsolete')}</option>
+            <option value="">{t('rrhh.institutional_documents.allStatuses')}</option>
+            <option value="borrador">{t('rrhh.institutional_documents.draft')}</option>
+            <option value="revision">{t('rrhh.institutional_documents.review')}</option>
+            <option value="aprobado">{t('rrhh.institutional_documents.approved')}</option>
+            <option value="vigente">{t('rrhh.institutional_documents.active')}</option>
+            <option value="obsoleto">{t('rrhh.institutional_documents.obsolete')}</option>
           </select>
         </div>
       </div>
@@ -626,7 +626,7 @@ export default function DocumentosInstitucionalesPage() {
                 d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <p className="mt-4 text-gray-500 dark:text-gray-400">
-              {t('documents.noDocuments')}
+              {t('rrhh.institutional_documents.noDocuments')}
             </p>
           </div>
         ) : (
@@ -635,19 +635,19 @@ export default function DocumentosInstitucionalesPage() {
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    {t('documents.code')}
+                    {t('rrhh.institutional_documents.code')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    {t('documents.title')}
+                    {t('rrhh.institutional_documents.title')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    {t('documents.type')}
+                    {t('rrhh.institutional_documents.type')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    {t('documents.version')}
+                    {t('rrhh.institutional_documents.version')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    {t('documents.status')}
+                    {t('rrhh.institutional_documents.status')}
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     {t('common.actions')}
@@ -704,7 +704,7 @@ export default function DocumentosInstitucionalesPage() {
                           <button
                             onClick={() => handleAprobar(doc.id)}
                             className="p-1 text-gray-400 hover:text-green-600 transition-colors"
-                            title={t('documents.approve')}
+                            title={t('rrhh.institutional_documents.approve')}
                           >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />

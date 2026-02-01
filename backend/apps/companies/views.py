@@ -8,7 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.users.models import Role, UserRole
-from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrEmpresaAdmin
+from apps.users.permissions import IsSuperAdmin, IsSuperAdminOrAdminRRHH
 from apps.rrhh.models_extended import IndicadorDesempeno, PlantillaContrato
 from .models import Empresa, UnidadOrganizacional, EstadoEmpresa, EmpresaUsuario
 from .serializers import (
@@ -445,7 +445,7 @@ EL EMPLEADOR                                EL TRABAJADOR
 class UnidadOrganizacionalViewSet(viewsets.ModelViewSet):
 	queryset = UnidadOrganizacional.objects.all().order_by("nombre")
 	serializer_class = UnidadOrganizacionalSerializer
-	permission_classes = [IsSuperAdminOrEmpresaAdmin]
+	permission_classes = [IsSuperAdminOrAdminRRHH]
 
 	def get_queryset(self):
 		"""Aislamiento Multitenancy para Unidades Organizacionales."""
