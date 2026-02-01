@@ -27,12 +27,16 @@ class JornadaAsistenciaSerializer(serializers.ModelSerializer):
     - fecha
     - hora_entrada
     - hora_salida
+    - empleado_nombre
+    - email
     """
 
     user = serializers.SerializerMethodField()
     fecha = serializers.DateField()
     hora_entrada = serializers.SerializerMethodField()
     hora_salida = serializers.SerializerMethodField()
+    empleado_nombre = serializers.ReadOnlyField(source='empleado.get_nombre_completo')
+    email = serializers.ReadOnlyField(source='empleado.email')
 
     class Meta:
         model = JornadaCalculada
@@ -42,6 +46,8 @@ class JornadaAsistenciaSerializer(serializers.ModelSerializer):
             "fecha",
             "hora_entrada",
             "hora_salida",
+            "empleado_nombre",
+            "email"
         ]
 
     def get_user(self, obj):

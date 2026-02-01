@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { UserPlus, Clock, Hash, Mail, Phone, Briefcase, MapPin, Calendar, UserCheck, Shield } from 'lucide-react';
+import { UserPlus, Clock, Hash, Mail, Phone, Briefcase, MapPin, Calendar, UserCheck, Shield, Lock, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Modal from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
@@ -24,6 +24,8 @@ interface FormValues {
   apellidos: string;
   email: string;
   telefono: string;
+  documento: string;
+  password?: string;
   fecha_ingreso: string;
   sucursal_id: string;
   puesto_id: string;
@@ -62,6 +64,7 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
   const [posiblesManagers, setPosiblesManagers] = useState<Employee[]>([]);
   const [cargandoTurnos, setCargandoTurnos] = useState(false);
   const [cargandoData, setCargandoData] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Determinar rol máximo del usuario actual
   const userMaxRole = currentUser?.roles?.reduce((max, role) => {
@@ -70,8 +73,16 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
     return weight > max ? weight : max;
   }, 0) || 0;
 
-  // Filtrar roles que el usuario puede asignar (solo iguales o inferiores)
-  const availableRoles = ALL_ROLES.filter(r => HIERARCHY_WEIGHTS[r.value] <= userMaxRole);
+  // Filtrar roles que el usuario puede asignar
+  const availableRoles = ALL_ROLES.filter(r => {
+    const isHrAdmin = userMaxRole === HIERARCHY_WEIGHTS[UserRole.HR_ADMIN];
+    // Un Administrador RRHH no puede crear Auditores ni otros Administradores RRHH
+    if (isHrAdmin) {
+      return HIERARCHY_WEIGHTS[r.value] < HIERARCHY_WEIGHTS[UserRole.AUDITOR];
+    }
+    // Otros roles (SuperAdmin) pueden asignar según jerarquía ≤
+    return HIERARCHY_WEIGHTS[r.value] <= userMaxRole;
+  });
 
   const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({
     defaultValues: {
@@ -79,6 +90,8 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
       apellidos: '',
       email: '',
       telefono: '',
+      documento: '',
+      password: '',
       fecha_ingreso: new Date().toISOString().split('T')[0],
       estado: 'ACTIVO',
       sucursal_id: '',
@@ -91,6 +104,20 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
 
   const selectedManagerId = watch('manager_id');
   const selectedPuestoId = watch('puesto_id');
+  const selectedRol = watch('rol');
+
+  // Filtrar los puestos según el rol seleccionado para evitar inconsistencias
+  const puestosFiltradosPorRol = useMemo(() => {
+    if (!selectedRol) return puestos;
+    return puestos.filter(p => !p.rol_asociado || p.rol_asociado === selectedRol);
+  }, [puestos, selectedRol]);
+
+  // Limpiar manager si el rol seleccionado es Manager
+  useEffect(() => {
+    if (selectedRol === UserRole.MANAGER) {
+      setValue('manager_id', '');
+    }
+  }, [selectedRol, setValue]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -145,6 +172,8 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
         apellidos: employee.apellidos,
         email: employee.email,
         telefono: employee.telefono || '',
+        documento: employee.documento || '',
+        password: '',
         fecha_ingreso: employee.fecha_contratacion ? employee.fecha_contratacion.split('T')[0] : '',
         sucursal_id: (employee.departamento_id || (employee as any).sucursal || '')?.toString(),
         puesto_id: (employee.puesto_id || employee.puesto)?.toString() || '',
@@ -159,6 +188,8 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
         apellidos: '',
         email: '',
         telefono: '',
+        documento: '',
+        password: '',
         fecha_ingreso: new Date().toISOString().split('T')[0],
         estado: 'ACTIVO',
         sucursal_id: '',
@@ -176,6 +207,8 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
       apellidos: data.apellidos,
       email: data.email,
       telefono: data.telefono,
+      documento: data.documento,
+      password: data.password || undefined,
       fecha_ingreso: data.fecha_ingreso,
       fecha_contratacion: data.fecha_ingreso,
       estado: data.estado as any,
@@ -226,6 +259,17 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">DNI / Documento *</label>
+                <div className="relative">
+                  <Hash className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Input {...register('documento', { required: true })} className="pl-10" placeholder="12345678" />
+                </div>
+              </div>
+              <div />
+            </div>
+
             <div>
               <label className="block text-sm font-medium mb-1">Email Corporativo *</label>
               <div className="relative">
@@ -233,6 +277,28 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
                 <Input {...register('email', { required: true })} className="pl-10" placeholder="juan.perez@empresa.com" />
               </div>
             </div>
+
+            {!employee && (
+              <div>
+                <label className="block text-sm font-medium mb-1">Contraseña de acceso *</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Input 
+                    {...register('password', { required: !employee })} 
+                    type={showPassword ? "text" : "password"}
+                    className="pl-10 pr-10" 
+                    placeholder="••••••••" 
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-sm font-medium mb-1">Teléfono</label>
@@ -270,37 +336,39 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
               Asignación Laboral
             </h3>
 
-            {/* Selector de Manager - Glassmorphism Style */}
-            <div className="p-4 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border border-brand-100 dark:border-brand-900/30 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-brand-700 dark:text-brand-400 uppercase tracking-tighter flex items-center gap-1">
-                  <UserCheck className="h-3 w-3" />
-                  Jefe Directo (Manager)
-                </label>
-                {selectedManagerId && (
-                  <span className="text-[10px] px-2 py-0.5 bg-brand-50 text-brand-600 rounded-full border border-brand-100 animate-pulse">
-                    Unidad Sincronizada
-                  </span>
-                )}
+            {/* Selector de Manager - Oculto para el rol Gerente / Manager */}
+            {selectedRol !== UserRole.MANAGER && (
+              <div className="p-4 rounded-xl bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border border-brand-100 dark:border-brand-900/30 space-y-3 transition-all animate-in fade-in slide-in-from-top-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-brand-700 dark:text-brand-400 uppercase tracking-tighter flex items-center gap-1">
+                    <UserCheck className="h-3 w-3" />
+                    Jefe Directo (Manager)
+                  </label>
+                  {selectedManagerId && (
+                    <span className="text-[10px] px-2 py-0.5 bg-brand-50 text-brand-600 rounded-full border border-brand-100 animate-pulse">
+                      Unidad Sincronizada
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <Shield className="absolute left-3 top-3 h-4 w-4 text-brand-400" />
+                  <select
+                    {...register('manager_id')}
+                    className="w-full pl-10 pr-3 py-2.5 border border-brand-200 dark:border-slate-700 rounded-lg bg-white/80 dark:bg-slate-900/80 focus:ring-2 focus:ring-brand-500 transition-all text-sm"
+                  >
+                    <option value="">Sin Jefe Directo (Reporta a RRHH)</option>
+                    {posiblesManagers.map(m => (
+                      <option key={m.id} value={m.id}>
+                        {m.nombres} {m.apellidos} ({m.puesto_nombre || 'Manager'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="text-[10px] text-slate-500">
+                  Al seleccionar un jefe, se heredará automáticamente su sucursal y unidad de costo.
+                </p>
               </div>
-              <div className="relative">
-                <Shield className="absolute left-3 top-3 h-4 w-4 text-brand-400" />
-                <select
-                  {...register('manager_id')}
-                  className="w-full pl-10 pr-3 py-2.5 border border-brand-200 dark:border-slate-700 rounded-lg bg-white/80 dark:bg-slate-900/80 focus:ring-2 focus:ring-brand-500 transition-all text-sm"
-                >
-                  <option value="">Sin Jefe Directo (Reporta a RRHH)</option>
-                  {posiblesManagers.map(m => (
-                    <option key={m.id} value={m.id}>
-                      {m.nombres} {m.apellidos} ({m.puesto_nombre || 'Manager'})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <p className="text-[10px] text-slate-500">
-                Al seleccionar un jefe, se heredará automáticamente su sucursal y unidad de costo.
-              </p>
-            </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -312,7 +380,7 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
                     className="w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800"
                   >
                     <option value="">Seleccione puesto</option>
-                    {puestos.map(p => (
+                    {puestosFiltradosPorRol.map(p => (
                       <option key={p.id} value={p.id}>{p.nombre}</option>
                     ))}
                   </select>

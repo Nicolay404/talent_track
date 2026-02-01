@@ -7,7 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
-from apps.hr.models import EventoAsistencia, Empleado, TipoEventoAsistencia, FuenteMarcacion, Turno
+from apps.hr.models import EventoAsistencia, Empleado, TipoEventoAsistencia, FuenteMarcacion, Turno, JornadaCalculada
 from apps.hr.serializers.asistencia_movil import AsistenciaEntradaSerializer, AsistenciaSalidaSerializer
 from apps.hr.serializers.asistencia import TurnoSerializer
 
@@ -98,28 +98,11 @@ class AsistenciasViewSet(viewsets.ViewSet):
             if not empleado:
                 return Response({"error": "Empleado no encontrado o no tiene permisos para esta empresa."}, status=status.HTTP_404_NOT_FOUND)
 
-            # --- [NUEVA VALIDACIÓN GEOFENCING] ---
-            lat = data.get('gps_lat')
-            lng = data.get('gps_lng')
-            if lat and lng:
-                try:
-                    if not empleado.sucursal.esta_dentro_del_rango(lat, lng):
-                        return Response({
-                            "error": "Fuera de ubicación permitida",
-                            "mensaje": f"Debes estar dentro del rango permitido para marcar asistencia.",
-                            "codigo": "LOCATION_ERROR"
-                        }, status=status.HTTP_403_FORBIDDEN)
-                except Exception as e:
-                    print(f"Error en validación geofencing: {e}")
-            # --------------------------------------
-
             # 2. Manejo de Fecha/Hora Robustamente
             from django.utils.dateparse import parse_datetime
             from django.utils.timezone import is_aware, make_aware, get_current_timezone
             
             fecha_registro = data.get('fecha_hora')
-            print(f"DEBUG: fecha_registro recibida={fecha_registro}")
-            
             if fecha_registro:
                 try:
                     fecha_final = parse_datetime(fecha_registro)
@@ -128,18 +111,11 @@ class AsistenciasViewSet(viewsets.ViewSet):
                     elif not is_aware(fecha_final):
                         fecha_final = make_aware(fecha_final, get_current_timezone())
                 except Exception as e:
-                    print(f"Error parseando fecha: {e}")
                     fecha_final = timezone.now()
             else:
                 fecha_final = timezone.now()
 
-            # 3. Determinación de Tipo (Entrada/Salida)
-            ultimo_evento = EventoAsistencia.objects.filter(empleado=empleado).order_by('-registrado_el').first()
-            tipo = TipoEventoAsistencia.CHECK_IN
-            if ultimo_evento and ultimo_evento.tipo == TipoEventoAsistencia.CHECK_IN:
-                tipo = TipoEventoAsistencia.CHECK_OUT
-
-            # 4. Coordenadas GPS con validación Decimal
+            # 3. Coordenadas GPS con validación Decimal
             def to_decimal(val):
                 if val in [None, '', 'null', 'undefined', 0, '0', '0.0']:
                     return None
@@ -148,6 +124,32 @@ class AsistenciasViewSet(viewsets.ViewSet):
                     return Decimal(str(val))
                 except:
                     return None
+
+            lat = to_decimal(data.get('gps_lat'))
+            lng = to_decimal(data.get('gps_lng'))
+
+            # --- [NUEVA VALIDACIÓN GEOFENCING] ---
+            # Si el empleado tiene una sucursal con GPS o geocerca, validamos
+            if lat is not None and lng is not None:
+                try:
+                    sucursal = empleado.sucursal
+                    # Forzamos validación de geocerca si está disponible
+                    # Nota: esta_dentro_del_rango retorna True si no hay GPS configurado en la sede
+                    if not sucursal.esta_dentro_del_rango(float(lat), float(lng)):
+                        return Response({
+                            "error": "Fuera de ubicación permitida",
+                            "mensaje": f"Ubicación actual ({lat}, {lng}) fuera del rango de la sede {sucursal.nombre}.",
+                            "codigo": "LOCATION_ERROR"
+                        }, status=status.HTTP_403_FORBIDDEN)
+                except Exception as e:
+                    print(f"Error en validación geofencing: {e}")
+            # --------------------------------------
+
+            # 4. Determinación de Tipo (Entrada/Salida)
+            ultimo_evento = EventoAsistencia.objects.filter(empleado=empleado).order_by('-registrado_el').first()
+            tipo = TipoEventoAsistencia.CHECK_IN
+            if ultimo_evento and ultimo_evento.tipo == TipoEventoAsistencia.CHECK_IN:
+                tipo = TipoEventoAsistencia.CHECK_OUT
 
             lat = to_decimal(data.get('gps_lat'))
             lng = to_decimal(data.get('gps_lng'))
@@ -168,6 +170,16 @@ class AsistenciasViewSet(viewsets.ViewSet):
                 foto_url=f"{settings.MEDIA_URL}{foto_path}",
                 dentro_geocerca=True
             )
+
+            # 7. Disparar actualización de JornadaCalculada (Sincronización para el Dashboard de Administración)
+            try:
+                # IMPORTANTE: Usar la fecha local del empleado/empresa para la jornada
+                # Si no usamos localtime, a las 8 PM en Ecuador ya es Mañana en UTC.
+                from django.utils.timezone import localtime
+                fecha_local = localtime(evento.registrado_el).date()
+                JornadaCalculada.actualizar_jornada(empleado, fecha_local)
+            except Exception as ex_jor:
+                print(f"Error actualizando jornada: {ex_jor}")
 
             return Response({
                 "message": f"Registro de {tipo} exitoso",
@@ -233,11 +245,14 @@ class AsistenciasViewSet(viewsets.ViewSet):
         current_entry = None
         
         for ev in eventos:
+            from django.utils.timezone import localtime
+            ev_local = localtime(ev.registrado_el)
+            
             if ev.tipo == TipoEventoAsistencia.CHECK_IN:
                 if current_entry:
                     rows.append({
-                        "fecha": current_entry.registrado_el.date().isoformat(),
-                        "hora_entrada": current_entry.registrado_el.isoformat(),
+                        "fecha": localtime(current_entry.registrado_el).date().isoformat(),
+                        "hora_entrada": localtime(current_entry.registrado_el).isoformat(),
                         "hora_salida": None,
                         "horas_trabajadas": None,
                         "ubicacion": f"{current_entry.gps_lat},{current_entry.gps_lng}" if current_entry.gps_lat else "N/A",
@@ -249,9 +264,9 @@ class AsistenciasViewSet(viewsets.ViewSet):
                     delta = ev.registrado_el - current_entry.registrado_el
                     hours = delta.total_seconds() / 3600.0
                     rows.append({
-                        "fecha": current_entry.registrado_el.date().isoformat(),
-                        "hora_entrada": current_entry.registrado_el.isoformat(),
-                        "hora_salida": ev.registrado_el.isoformat(),
+                        "fecha": localtime(current_entry.registrado_el).date().isoformat(),
+                        "hora_entrada": localtime(current_entry.registrado_el).isoformat(),
+                        "hora_salida": localtime(ev.registrado_el).isoformat(),
                         "horas_trabajadas": round(hours, 2),
                         "ubicacion": f"{current_entry.gps_lat},{current_entry.gps_lng}" if current_entry.gps_lat else "N/A",
                         "tipo": "Completado"
@@ -260,8 +275,8 @@ class AsistenciasViewSet(viewsets.ViewSet):
         
         if current_entry:
             rows.append({
-                "fecha": current_entry.registrado_el.date().isoformat(),
-                "hora_entrada": current_entry.registrado_el.isoformat(),
+                "fecha": localtime(current_entry.registrado_el).date().isoformat(),
+                "hora_entrada": localtime(current_entry.registrado_el).isoformat(),
                 "hora_salida": "Activo",
                 "horas_trabajadas": None,
                 "ubicacion": f"{current_entry.gps_lat},{current_entry.gps_lng}" if current_entry.gps_lat else "N/A",

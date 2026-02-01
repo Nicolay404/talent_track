@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart3, Users, CheckCircle, Clock, TrendingUp, Calendar } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { BarChart3, Users, CheckCircle, Clock, TrendingUp, Calendar, ChevronRight } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/ui/Card';
 import { serviciosAPI } from '../../services/serviciosAPI';
+import apiClient from '../../services/apiClient';
 import ActiveBanners from '../../components/layout/ActiveBanners';
 
 const DashboardManager: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [estadisticas, setEstadisticas] = useState({
     miembros_equipo: 0,
@@ -14,6 +17,7 @@ const DashboardManager: React.FC = () => {
     tareas_completadas: 0,
     solicitudes_pendientes: 0,
   });
+  const [personalStats, setPersonalStats] = useState<any>(null);
   const [equipo, setEquipo] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
   const [productivityData] = useState([]); // Datos de productividad (se pueden cargar de la API de KPIs en el futuro)
@@ -29,11 +33,14 @@ const DashboardManager: React.FC = () => {
       const managerId = miPerfil.id;
 
       // 2. Cargar datos reales en paralelo
-      const [miEquipo, tareas, solicitudes] = await Promise.all([
+      const [miEquipo, tareas, solicitudes, misEstadisticas] = await Promise.all([
         serviciosAPI.empleados.listarEmpleados({ manager_id: managerId }),
         serviciosAPI.tareas.listarTareas(),
         serviciosAPI.solicitudes.listarSolicitudes({ estado: 'PENDIENTE' }),
+        apiClient.get('/api/hr/dashboard/employee-stats/').then(res => res.data)
       ]);
+
+      setPersonalStats(misEstadisticas);
 
       // Filtrar tareas por estado real del backend
       const tareasPendientes = tareas.filter((t: any) => 
@@ -129,6 +136,54 @@ const DashboardManager: React.FC = () => {
       </div>
 
       <ActiveBanners />
+
+      {/* Horario Personal (Manager también es empleado) */}
+      {personalStats?.horario && (
+        <Card className="p-4 border-l-4 border-l-brand-600 bg-white dark:bg-slate-800 shadow-sm mb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className={`p-3 rounded-full ${
+                personalStats.horario.estado_hoy === 'trabajando' ? 'bg-emerald-100 text-emerald-600' : 
+                personalStats.horario.estado_hoy === 'descanso' ? 'bg-blue-100 text-blue-600' :
+                'bg-slate-100 text-slate-600'
+              }`}>
+                <Clock size={24} />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                  {personalStats.horario.nombre}
+                  {personalStats.horario.estado_hoy === 'trabajando' && (
+                    <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  )}
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {personalStats.horario.entrada && personalStats.horario.salida 
+                    ? `${personalStats.horario.entrada} - ${personalStats.horario.salida}`
+                    : personalStats.horario.mensaje}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="text-right hidden md:block">
+                <p className={`text-xs font-bold uppercase tracking-wider ${
+                  personalStats.horario.estado_hoy === 'trabajando' ? 'text-emerald-600' : 'text-slate-500'
+                }`}>
+                  {personalStats.horario.estado_hoy === 'trabajando' ? t('employeeDashboard.charts.schedule.working') : 
+                   personalStats.horario.estado_hoy === 'descanso' ? t('employeeDashboard.charts.schedule.break') : 
+                   personalStats.horario.estado_hoy === 'finalizado' ? t('employeeDashboard.charts.schedule.finished') : t('employeeDashboard.charts.schedule.off')}
+                </p>
+                <p className="text-xs text-slate-400">{personalStats.horario.mensaje}</p>
+              </div>
+              <button 
+                onClick={() => navigate('/manager/asistencia')}
+                className="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-md transition-colors font-medium flex items-center gap-1"
+              >
+                {t('employeeDashboard.charts.schedule.viewFull')} <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Tarjetas de Estadísticas */}

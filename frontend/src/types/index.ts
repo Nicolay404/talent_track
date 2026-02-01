@@ -119,6 +119,8 @@ export interface AttendanceRecord {
   status?: AttendanceStatus;
   location?: string;
   notes?: string;
+  empleado_nombre?: string;
+  email?: string;
 }
 
 // Solicitud de permiso/vacaciones

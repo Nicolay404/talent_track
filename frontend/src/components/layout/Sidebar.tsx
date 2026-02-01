@@ -70,6 +70,7 @@ const Sidebar: React.FC<PropiedadesSidebar> = ({
       ],
       [UserRole.HR_ADMIN]: [
         { id: 'employees', etiqueta: 'Empleados', icono: Users },
+        { id: 'puestos', etiqueta: 'Estructura / Cargos', icono: Briefcase },
         { id: 'sucursales', etiqueta: 'Sucursales', icono: Building2 },
         { id: 'turnos', etiqueta: 'Turnos y Horarios', icono: Clock },
         { id: 'onboarding', etiqueta: 'Onboarding', icono: UserPlus },

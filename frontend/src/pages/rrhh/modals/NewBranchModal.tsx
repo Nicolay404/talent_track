@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Circle, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapPin, Navigation, Crosshair, Target, Search } from 'lucide-react';
+import { MapPin, Navigation, Crosshair, Target, Search, AlertCircle, RefreshCcw } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Modal from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
@@ -66,11 +66,13 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
   const [cargandoUbicacion, setCargandoUbicacion] = useState(false);
   const [buscandoDireccion, setBuscandoDireccion] = useState(false);
   const [busquedaManual, setBusquedaManual] = useState(sucursal?.ubicacion || '');
+  const [errorGeo, setErrorGeo] = useState<string | null>(null);
 
   // Resetear búsqueda manual cuando cambia la sucursal o se abre el modal
   useEffect(() => {
     if (isOpen) {
       setBusquedaManual(sucursal?.ubicacion || '');
+      setErrorGeo(null);
     }
   }, [sucursal, isOpen]);
 
@@ -174,6 +176,8 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
         const { lat, lon } = data[0];
         setValue('latitud', parseFloat(lat), { shouldDirty: true });
         setValue('longitud', parseFloat(lon), { shouldDirty: true });
+        setValue('ubicacion', data[0].display_name, { shouldDirty: true });
+        setBusquedaManual(data[0].display_name);
         toast.success(`Ubicado en: ${data[0].display_name}`);
       } else {
         toast.error('No se encontró la ubicación.');
@@ -185,17 +189,34 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
     }
   };
 
+  const reverseGeocoding = async (lat: number, lng: number) => {
+    try {
+      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+      const data = await resp.json();
+      if (data && data.display_name) {
+        setValue('ubicacion', data.display_name, { shouldDirty: true });
+        setBusquedaManual(data.display_name);
+      }
+    } catch (e) {
+      console.warn('No se pudo obtener la dirección automática');
+    }
+  };
+
   const obtenerUbicacionActual = () => {
+    setErrorGeo(null);
+    
     if (!navigator.geolocation) {
-      toast.error('Tu navegador no soporta geolocalización.');
+      const msg = 'Tu navegador no soporta geolocalización.';
+      setErrorGeo(msg);
+      toast.error(msg);
       return;
     }
 
     // Verificar si el origen es seguro (HTTPS o localhost)
     if (!window.isSecureContext) {
-      toast.warning('La geolocalización requiere HTTPS o usar "localhost" para funcionar.', {
-        autoClose: 10000
-      });
+      const msg = 'La geolocalización requiere HTTPS o usar "localhost" para funcionar.';
+      setErrorGeo(msg);
+      toast.warning(msg, { autoClose: 10000 });
       return;
     }
 
@@ -208,14 +229,16 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
         
         toast.success(`Ubicación obtenida: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
         setCargandoUbicacion(false);
+        setErrorGeo(null);
       },
       (error) => {
         console.error('Error de geolocalización:', error);
         let mensaje = 'Error al obtener la ubicación.';
-        if (error.code === 1) mensaje = 'Permiso de ubicación denegado por el usuario (Block).';
+        if (error.code === 1) mensaje = 'Permiso de ubicación denegado por el usuario (Block). Usa el buscador manual abajo.';
         else if (error.code === 2) mensaje = 'La ubicación no está disponible (GPS apagado o sin señal).';
         else if (error.code === 3) mensaje = 'Tiempo de espera agotado al intentar ubicarte.';
         
+        setErrorGeo(mensaje);
         toast.error(mensaje);
         setCargandoUbicacion(false);
       },
@@ -280,7 +303,12 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1">Dirección / Referencia</label>
+              <div className="flex justify-between items-end mb-1">
+                <label className="block text-sm font-medium">Dirección / Referencia</label>
+                <span className="text-[9px] text-brand-600 font-bold uppercase tracking-tighter animate-pulse">
+                  Se actualiza con el mapa
+                </span>
+              </div>
               <Input
                 {...register('ubicacion')}
                 placeholder="Dirección física descriptiva"
@@ -340,50 +368,68 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
 
           {/* Columna Derecha: Mapa Interactivo */}
           <div className="space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-brand-600" />
                   Ubicación GPS
                 </label>
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={obtenerUbicacionActual}
-                  className="text-xs flex items-center gap-1 h-7"
-                  disabled={cargandoUbicacion}
-                >
-                  <Navigation className={`h-3 w-3 ${cargandoUbicacion ? 'animate-spin' : ''}`} />
-                  Mi posición
-                </Button>
-
-                {padreSeleccionado && padreSeleccionado.latitud && (
+                <div className="flex gap-2">
                   <Button 
                     type="button" 
                     variant="ghost" 
                     size="sm" 
-                    onClick={() => {
-                      setValue('latitud', Number(padreSeleccionado.latitud), { shouldDirty: true });
-                      setValue('longitud', Number(padreSeleccionado.longitud), { shouldDirty: true });
-                      if (padreSeleccionado.ubicacion) {
-                        setValue('ubicacion', padreSeleccionado.ubicacion, { shouldDirty: true });
-                      }
-                      toast.success(`Ubicación sincronizada con: ${padreSeleccionado.nombre}`);
-                    }}
-                    className="text-xs flex items-center gap-1 h-7 text-amber-600 hover:text-amber-700"
+                    onClick={obtenerUbicacionActual}
+                    className={`text-xs flex items-center gap-1 h-7 ${!window.isSecureContext ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    disabled={cargandoUbicacion}
                   >
-                    <Target className="h-3 w-3" />
-                    Heredar padre
+                    <Navigation className={`h-3 w-3 ${cargandoUbicacion ? 'animate-spin' : ''}`} />
+                    Mi posición
                   </Button>
-                )}
+
+                  {padreSeleccionado && padreSeleccionado.latitud && (
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => {
+                        setValue('latitud', Number(padreSeleccionado.latitud), { shouldDirty: true });
+                        setValue('longitud', Number(padreSeleccionado.longitud), { shouldDirty: true });
+                        if (padreSeleccionado.ubicacion) {
+                          setValue('ubicacion', padreSeleccionado.ubicacion, { shouldDirty: true });
+                        }
+                        toast.success(`Ubicación sincronizada con: ${padreSeleccionado.nombre}`);
+                        setErrorGeo(null);
+                      }}
+                      className="text-xs flex items-center gap-1 h-7 text-amber-600 hover:text-amber-700"
+                    >
+                      <Target className="h-3 w-3" />
+                      Heredar padre
+                    </Button>
+                  )}
+                </div>
               </div>
+
+              {/* Mensajes de error informativos */}
+              {errorGeo && (
+                <div className={`p-2.5 rounded-lg border text-[11px] leading-tight flex items-start gap-2 ${
+                  errorGeo.includes('HTTPS') 
+                    ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300' 
+                    : 'bg-red-50 border-red-200 text-red-800 dark:bg-red-900/20 dark:border-red-800 dark:text-red-300'
+                }`}>
+                  <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                  <div>
+                    <span className="font-bold block mb-0.5">Aviso de Ubicación:</span>
+                    {errorGeo}
+                  </div>
+                </div>
+              )}
 
               {/* Buscador de respaldo por si el GPS falla (HTTP) */}
               <div className="relative group">
                 <Input
-                  className="pl-9 text-xs h-9 bg-slate-50 border-slate-200"
-                  placeholder="Buscar ciudad o dirección (ej: Loja, Ecuador)"
+                  className={`pl-9 text-xs h-9 bg-slate-100/50 border-slate-200 dark:bg-slate-800 focus:bg-white transition-all ${errorGeo ? 'ring-2 ring-brand-500/20' : ''}`}
+                  placeholder="Escribe una dirección para buscar..."
                   value={busquedaManual}
                   onChange={(e) => setBusquedaManual(e.target.value)}
                   onKeyDown={(e) => {
@@ -393,19 +439,25 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
                     }
                   }}
                 />
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 group-focus-within:text-brand-500" />
                 <button
                   type="button"
                   onClick={buscarDireccionManual}
                   disabled={buscandoDireccion}
-                  className="absolute right-2 top-1.5 px-2 py-1 bg-brand-600 text-white rounded text-[10px] hover:bg-brand-700 disabled:opacity-50"
+                  className="absolute right-2 top-1.5 px-3 py-1 bg-brand-600 text-white rounded-md text-[10px] font-bold hover:bg-brand-700 disabled:opacity-50 shadow-sm transition-colors"
                 >
-                  {buscandoDireccion ? '...' : 'Buscar'}
+                  {buscandoDireccion ? 'Buscando...' : 'BUSCAR'}
                 </button>
               </div>
             </div>
             
             <div className="h-[450px] w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-inner group relative z-0">
+              {/* Indicador de Auto-Sincronización */}
+              <div className="absolute top-4 right-4 z-[1000] flex items-center gap-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-lg border border-slate-200 dark:border-slate-700 pointer-events-none">
+                <RefreshCcw className="h-3 w-3 text-brand-500 animate-spin-slow" />
+                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Auto-Sync Dirección</span>
+              </div>
+              
               {isOpen && (
                 <LocationMap
                   lat={Number(lat)}
@@ -415,6 +467,7 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
                   onPositionChange={(newLat, newLng) => {
                     setValue('latitud', newLat, { shouldDirty: true });
                     setValue('longitud', newLng, { shouldDirty: true });
+                    reverseGeocoding(newLat, newLng);
                   }}
                 >
                   <Circle 
@@ -425,6 +478,7 @@ const NewBranchModal: React.FC<NewBranchModalProps> = ({
                   <MapEvents onMapClick={(latlng) => {
                     setValue('latitud', latlng.lat, { shouldDirty: true });
                     setValue('longitud', latlng.lng, { shouldDirty: true });
+                    reverseGeocoding(latlng.lat, latlng.lng);
                   }} />
                 </LocationMap>
               )}

@@ -45,8 +45,16 @@ const PuestosPage: React.FC = () => {
         return weight > max ? weight : max;
     }, 0) || 0;
 
-    // Solo roles STRICTLY inferiores
-    const availableRoles = ALL_ROLES.filter(r => HIERARCHY_WEIGHTS[r.value] < userMaxRole);
+    // Determinar qué roles puede gestionar el usuario actual
+    const availableRoles = ALL_ROLES.filter(r => {
+        const isHrAdmin = userMaxRole === HIERARCHY_WEIGHTS[UserRole.HR_ADMIN];
+        // Un Administrador RRHH no puede crear cargos para Auditores ni otros Admins RRHH
+        if (isHrAdmin) {
+            return HIERARCHY_WEIGHTS[r.value] < HIERARCHY_WEIGHTS[UserRole.AUDITOR];
+        }
+        // Super Admin puede crear cargos de nivel inferior
+        return HIERARCHY_WEIGHTS[r.value] < userMaxRole;
+    });
 
     useEffect(() => {
         cargarPuestos();

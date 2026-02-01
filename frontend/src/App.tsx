@@ -144,6 +144,7 @@ const DashboardPrincipal: React.FC = () => {
       case UserRole.HR_ADMIN:
         if (pestana === 'dashboard') navegar('/rrhh/dashboard');
         else if (pestana === 'employees') navegar('/rrhh/empleados');
+        else if (pestana === 'puestos') navegar('/rrhh/puestos');
         else if (pestana === 'sucursales') navegar('/rrhh/sucursales');
         else if (pestana === 'turnos') navegar('/rrhh/turnos');
         else if (pestana === 'onboarding') navegar('/rrhh/onboarding');
@@ -230,6 +231,7 @@ const DashboardPrincipal: React.FC = () => {
             <Route path="/rrhh/dashboard" element={<DashboardRRHH />} />
             <Route path="/rrhh" element={<Navigate to="/rrhh/dashboard" replace />} />
             <Route path="/rrhh/empleados" element={<EmpleadosPage />} />
+            <Route path="/rrhh/puestos" element={<PuestosPage />} />
             <Route path="/rrhh/sucursales" element={<SucursalesPage />} />
             <Route path="/rrhh/turnos" element={<TurnosPage />} />
             <Route path="/rrhh/onboarding" element={<OnboardingPage />} />

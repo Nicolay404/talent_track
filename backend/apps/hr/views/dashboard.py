@@ -2,11 +2,11 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.utils import timezone
-from django.db.models import Count, Avg, Sum
+from django.db.models import Count, Avg, Sum, Q
 from ..models.empleado import Empleado, EstadoEmpleado
 from ..models.ausencia import SolicitudAusencia, EstadoSolicitud
 from ..models.onboarding import OnboardingProceso, EstadoOnboarding
-from ..models.asistencia import JornadaCalculada
+from ..models.asistencia import JornadaCalculada, AsignacionTurno, Turno
 from ..models.tarea import Tarea
 from ..models.contrato import Contrato
 
@@ -142,6 +142,7 @@ def rrhh_dashboard_stats(request):
 def employee_dashboard_stats(request):
     """
     Estadísticas para el dashboard personal del empleado.
+    Incluye información de su turno actual.
     """
     user = request.user
     empresa_id = user.empresa_id
@@ -149,7 +150,8 @@ def employee_dashboard_stats(request):
     # Intentar obtener el empleado asociado por email (vínculo lógico)
     empleado = Empleado.objects.filter(email=user.email, empresa_id=empresa_id).first()
     
-    hoy = timezone.now().date()
+    ahora_global = timezone.now()
+    hoy = ahora_global.date()
     inicio_mes = hoy.replace(day=1)
     
     # Estructura de respuesta inicial (vacía/safe)
@@ -167,11 +169,65 @@ def employee_dashboard_stats(request):
             "vacationDaysAvailable": 0,
             "overdueTasksToday": 0
         },
-        "recentAttendance": []
+        "recentAttendance": [],
+        "horario": {
+            "asignado": False,
+            "nombre": "Sin turno asignado",
+            "entrada": None,
+            "salida": None,
+            "estado_hoy": "fuera_horario", # trabajando, fuera_horario, descanso, finalizado
+            "mensaje": "No tienes un horario asignado para hoy."
+        }
     }
 
     if not empleado:
         return Response(result)
+
+    # 0. Información de Horario (Turno)
+    asignacion = AsignacionTurno.objects.filter(
+        empleado=empleado,
+        fecha_inicio__lte=hoy
+    ).filter(
+        Q(fecha_fin__isnull=True) | Q(fecha_fin__gte=hoy)
+    ).select_related('turno').first()
+
+    if asignacion:
+        turno = asignacion.turno
+        result["horario"] = {
+            "asignado": True,
+            "nombre": turno.nombre,
+            "entrada": turno.hora_entrada.strftime("%H:%M"),
+            "salida": turno.hora_salida.strftime("%H:%M"),
+            "tolerancia": turno.tolerancia_minutos
+        }
+        
+        # Determinar si hoy es día laboral (0=Lunes, ..., 6=Domingo)
+        weekday = hoy.weekday() 
+        # Suponemos que dias_semana es una lista de ints [0,1,2,3,4] (Lun-Vie)
+        dias_laborales = turno.dias_semana if isinstance(turno.dias_semana, list) else []
+        
+        if weekday not in dias_laborales:
+            result["horario"]["estado_hoy"] = "descanso"
+            result["horario"]["mensaje"] = "Hoy es tu día de descanso."
+        else:
+            ahora_hora = ahora_global.time()
+            
+            # Determinar si está en jornada laboral (con soporte para cruce de medianoche)
+            en_jornada = False
+            if turno.hora_entrada <= turno.hora_salida:
+                en_jornada = turno.hora_entrada <= ahora_hora <= turno.hora_salida
+            else: # Turno nocturno que cruza la medianoche
+                en_jornada = ahora_hora >= turno.hora_entrada or ahora_hora <= turno.hora_salida
+
+            if en_jornada:
+                result["horario"]["estado_hoy"] = "trabajando"
+                result["horario"]["mensaje"] = "Actualmente deberías estar trabajando."
+            elif ahora_hora < turno.hora_entrada and (turno.hora_entrada <= turno.hora_salida or ahora_hora > turno.hora_salida):
+                result["horario"]["estado_hoy"] = "fuera_horario"
+                result["horario"]["mensaje"] = f"Tu jornada comienza a las {turno.hora_entrada.strftime('%H:%M')}."
+            else:
+                result["horario"]["estado_hoy"] = "finalizado"
+                result["horario"]["mensaje"] = "Tu jornada laboral de hoy ha terminado."
 
     # 1. Asistencia y Puntualidad (Mes actual)
     jornadas = JornadaCalculada.objects.filter(

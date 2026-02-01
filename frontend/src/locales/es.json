@@ -901,6 +901,14 @@
         "approved": "Aprobadas",
         "pending": "En revisión",
         "rejected": "Rechazadas"
+      },
+      "schedule": {
+        "title": "Mi Horario Actual",
+        "working": "En jornada laboral",
+        "off": "Fuera de horario",
+        "break": "Día de descanso",
+        "finished": "Jornada terminada",
+        "viewFull": "Ver horario"
       }
     },
     "insights": {

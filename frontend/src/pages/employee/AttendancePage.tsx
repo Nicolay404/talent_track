@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import AttendanceService, { HistorialItem, AsistenciaRegistro } from "../../services/employee/attendance-real.service";
 import { useAuth } from "../../context/AuthContext";
 import DigitalClock from "../../components/common/DigitalClock";
+import apiClient from "../../services/apiClient";
 
 
 // Utilidad para formatear hora local desde UTC ISO String
@@ -74,6 +75,7 @@ export default function AttendancePage() {
     loading: false,
     data: []
   });
+  const [horario, setHorario] = useState<any>(null);
   const [banner, setBanner] = useState<BannerState | null>(null);
 
   const [isCheckingOut, setIsCheckingOut] = useState(false);
@@ -129,11 +131,21 @@ export default function AttendancePage() {
     setHistoryConfig(prev => ({ ...prev, loading: true }));
     try {
       const empId = usuario?.empleado_id || "0";
-      const data = await AttendanceService.getHistorialReciente(empId as any);
+      
+      // Cargar historial y stats (turno)
+      const [data, statsRes] = await Promise.all([
+        AttendanceService.getHistorialReciente(empId as any),
+        apiClient.get('/api/hr/dashboard/employee-stats/')
+      ]);
+
       setHistoryConfig({ loading: false, data });
+      if (statsRes.data?.horario) {
+        setHorario(statsRes.data.horario);
+      }
 
       if (data && data.length > 0) {
-        const hoy = new Date().toISOString().split('T')[0];
+        // CORRECCIÃ“N: Usar fecha local en lugar de UTC para comparar con la jornada
+        const hoy = new Date().toLocaleDateString('en-CA'); 
         const masReciente = data[0];
         const hasActiveSession = masReciente.fecha === hoy &&
           (!masReciente.hora_salida || masReciente.hora_salida === "Activo");
@@ -220,6 +232,13 @@ export default function AttendancePage() {
       return;
     }
 
+    // Advertencia de turno
+    if (!isCheckingOut && horario?.asignado && horario.estado_hoy !== 'trabajando') {
+      if (!window.confirm(`AtenciÃ³n: EstÃ¡s fuera de tu horario (${horario.entrada} - ${horario.salida}). Â¿Deseas registrar entrada de todas formas?`)) {
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const now = new Date();
@@ -246,7 +265,14 @@ export default function AttendancePage() {
       setCapturedPreview(null);
       await loadHistory();
     } catch (err: any) {
-      setBanner({ kind: "error", title: "Error de conexión", description: "No se pudo sincronizar con el servidor. Reintenta en unos segundos." });
+      const errorMsg = err.response?.data?.mensaje || err.response?.data?.error || "No se pudo sincronizar con el servidor. Reintenta en unos segundos.";
+      const errorTitle = err.response?.status === 403 ? "Acceso Denegado" : "Error de conexión";
+      
+      setBanner({ 
+        kind: "error", 
+        title: errorTitle, 
+        description: errorMsg 
+      });
     } finally {
       setLoading(false);
     }
@@ -292,7 +318,19 @@ export default function AttendancePage() {
             </div>
             <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">Mi Asistencia</h1>
           </div>
-          <p className="text-slate-500 dark:text-slate-400 font-medium">Reloj de control biométrico con ubicación en tiempo real.</p>
+          <p className="text-slate-500 dark:text-slate-400 font-medium">
+            {horario?.asignado 
+              ? `Turno: ${horario.nombre} (${horario.entrada} - ${horario.salida}). `
+              : "Registra tu jornada de trabajo diaria desde aquí."}
+          </p>
+          {horario?.asignado && (
+            <p className={`text-sm font-bold mt-1 ${
+              horario.estado_hoy === 'trabajando' ? 'text-emerald-600' :
+              horario.estado_hoy === 'descanso' ? 'text-blue-600' : 'text-amber-600 animate-pulse'
+            }`}>
+              {horario.mensaje}
+            </p>
+          )}
         </div>
         <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${location ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500'
           }`}>

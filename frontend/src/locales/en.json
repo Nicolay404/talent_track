@@ -710,5 +710,23 @@
       "insufficientVacation": "Insufficient balance: you have {{count}} day(s) available.",
       "insufficientPermission": "Insufficient balance: you have {{count}} hour(s) available."
     }
+  },
+  "employeeDashboard": {
+    "welcome": "Hello {{name}}",
+    "welcomeSubtitle": "This is a summary of your activity and performance.",
+    "quickActions": "Quick Actions",
+    "markAttendance": "Register Attendance",
+    "requestLeave": "Request Leave",
+    "viewTasks": "View My Tasks",
+    "charts": {
+      "schedule": {
+        "title": "My Current Schedule",
+        "working": "In working hours",
+        "off": "Out of hours",
+        "break": "Day off",
+        "finished": "Shift finished",
+        "viewFull": "View schedule"
+      }
+    }
   }
 }

@@ -57,6 +57,14 @@ interface StatsResponse {
     horas: string;
     estado: string;
   }[];
+  horario: {
+    asignado: boolean;
+    nombre: string;
+    entrada: string | null;
+    salida: string | null;
+    estado_hoy: 'trabajando' | 'fuera_horario' | 'descanso' | 'finalizado';
+    mensaje: string;
+  };
 }
 
 // Colores Corporativos
@@ -141,6 +149,54 @@ const DashboardEmployee: React.FC = () => {
 
       {/* Banners Activos */}
       <ActiveBanners />
+
+      {/* Horario Actual Status */}
+      {stats?.horario && (
+        <Card className="p-4 border-l-4 border-l-brand-600 bg-white dark:bg-slate-800 shadow-sm">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className={`p-3 rounded-full ${
+                stats.horario.estado_hoy === 'trabajando' ? 'bg-emerald-100 text-emerald-600' : 
+                stats.horario.estado_hoy === 'descanso' ? 'bg-blue-100 text-blue-600' :
+                'bg-slate-100 text-slate-600'
+              }`}>
+                <Clock size={24} />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                  {stats.horario.nombre}
+                  {stats.horario.estado_hoy === 'trabajando' && (
+                    <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  )}
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {stats.horario.entrada && stats.horario.salida 
+                    ? `${stats.horario.entrada} - ${stats.horario.salida}`
+                    : stats.horario.mensaje}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="text-right hidden md:block">
+                <p className={`text-xs font-bold uppercase tracking-wider ${
+                  stats.horario.estado_hoy === 'trabajando' ? 'text-emerald-600' : 'text-slate-500'
+                }`}>
+                  {stats.horario.estado_hoy === 'trabajando' ? t('employeeDashboard.charts.schedule.working') : 
+                   stats.horario.estado_hoy === 'descanso' ? t('employeeDashboard.charts.schedule.break') : 
+                   stats.horario.estado_hoy === 'finalizado' ? t('employeeDashboard.charts.schedule.finished') : t('employeeDashboard.charts.schedule.off')}
+                </p>
+                <p className="text-xs text-slate-400">{stats.horario.mensaje}</p>
+              </div>
+              <button 
+                onClick={() => navigate('/empleado/asistencia')}
+                className="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-md transition-colors font-medium flex items-center gap-1"
+              >
+                {t('employeeDashboard.charts.schedule.viewFull')} <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

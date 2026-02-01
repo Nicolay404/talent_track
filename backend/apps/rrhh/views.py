@@ -142,6 +142,7 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                 # 2. BÚSQUEDA FLEXIBLE DE SUCURSAL/UNIDAD (Red de Seguridad)
                 # Intentamos obtener el ID desde múltiples claves posibles
                 sucursal_id = (
+                    data.get('sucursal_id') or
                     data.get('departamento') or 
                     data.get('unidad') or 
                     data.get('sucursal') or 
@@ -152,8 +153,14 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                 if not email:
                     return Response({"error": "El email es obligatorio"}, status=status.HTTP_400_BAD_REQUEST)
                 
+                if not documento:
+                    return Response({"error": "El DNI / Documento es obligatorio"}, status=status.HTTP_400_BAD_REQUEST)
+
                 if User.objects.filter(email=email).exists():
                     return Response({"error": f"El email {email} ya está registrado."}, status=status.HTTP_400_BAD_REQUEST)
+
+                if Empleado.objects.filter(documento=documento).exists():
+                    return Response({"error": f"El DNI/Documento {documento} ya está registrado."}, status=status.HTTP_400_BAD_REQUEST)
 
                 # 4. FALLBACK AUTOMÁTICO PARA SUCURSAL (CRÍTICO)
                 sucursal_obj = None
@@ -218,11 +225,18 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
 
                 # 6. Crear Usuario del sistema
                 print(f"   - Creando Usuario Django: {email}")
-                password_temp = documento if documento else "TalentTrack.2024"
+                password_final = data.get('password')
+                
+                if not password_final:
+                    return Response(
+                        {"error": "La contraseña es obligatoria para crear un nuevo acceso."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                
                 nuevo_usuario = User.objects.create_user(
                     username=email,
                     email=email,
-                    password=password_temp,
+                    password=password_final,
                     empresa_id=empresa_id,
                     first_name=nombres,
                     last_name=apellidos
@@ -333,8 +347,8 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
                                 </div>
                             """
                         )
-                    except Exception as email_err:
-                        print(f" [WARNING] No se pudo enviar email al manager: {email_err}")
+                    except Exception as e_email:
+                        print(f" [WARNING] No se pudo enviar email de notificación: {str(e_email)}")
 
                 print(f" [ÉXITO] EMPLEADO {empleado.id} CREADO.")
                 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Edit, Trash2, Mail, Phone, Building2, Filter, Download, UserPlus, Users } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Mail, Phone, Building2, Filter, Download, UserPlus, Users, Briefcase, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
 import Card from '../../components/ui/Card';
@@ -9,7 +9,8 @@ import { Input } from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
 import { employeeService } from '../../services/employee.service';
 import { branchService } from '../../services/branch.service';
-import { Employee, Sucursal } from '../../types';
+import puestosService from '../../services/puestos.service';
+import { Employee, Sucursal, Puesto, UserRole } from '../../types';
 import NewEmployeeModal from './modals/NewEmployeeModal';
 import UserAvatar from '../../components/ui/UserAvatar';
 
@@ -18,14 +19,26 @@ const EmpleadosPage: React.FC = () => {
   const { usuario } = useAuth();
   const [empleados, establecerEmpleados] = useState<Employee[]>([]);
   const [sucursales, establecerSucursales] = useState<Sucursal[]>([]);
+  const [puestos, establecerPuestos] = useState<Puesto[]>([]);
   const [empleadosFiltrados, establecerEmpleadosFiltrados] = useState<Employee[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
   const [filtroActivo, establecerFiltroActivo] = useState<'todos' | 'activos' | 'inactivos'>('activos');
+  const [filtroPuesto, establecerFiltroPuesto] = useState<string>('todos');
+  const [filtroRol, establecerFiltroRol] = useState<string>('todos');
   const [cargando, establecerCargando] = useState(true);
   const [modalAbierto, establecerModalAbierto] = useState(false);
   const [modalEliminar, establecerModalEliminar] = useState(false);
   const [empleadoSeleccionado, establecerEmpleadoSeleccionado] = useState<Employee | null>(null);
   const [modoEdicion, establecerModoEdicion] = useState(false);
+
+  // Mapeo de roles para el filtro
+  const rolesOpciones = [
+    { value: UserRole.SUPER_ADMIN, label: 'Superadmin' },
+    { value: UserRole.HR_ADMIN, label: 'Admin RRHH' },
+    { value: UserRole.MANAGER, label: 'Manager' },
+    { value: UserRole.EMPLOYEE, label: 'Empleado' },
+    { value: UserRole.AUDITOR, label: 'Auditor' },
+  ];
 
   // Estados del formulario
   const [formulario, establecerFormulario] = useState({
@@ -44,12 +57,12 @@ const EmpleadosPage: React.FC = () => {
   });
 
   useEffect(() => {
-    Promise.all([cargarEmpleados(), cargarSucursales()]);
+    Promise.all([cargarEmpleados(), cargarSucursales(), cargarPuestos()]);
   }, []);
 
   useEffect(() => {
     filtrarEmpleados();
-  }, [empleados, busqueda, filtroActivo]);
+  }, [empleados, busqueda, filtroActivo, filtroPuesto, filtroRol]);
 
   const cargarSucursales = async () => {
     try {
@@ -57,7 +70,15 @@ const EmpleadosPage: React.FC = () => {
       establecerSucursales(datos);
     } catch (error) {
       console.error('Error al cargar sucursales:', error);
-      toast.error('No se pudieron cargar las sucursales. Intente de nuevo.');
+    }
+  };
+
+  const cargarPuestos = async () => {
+    try {
+      const datos = await puestosService.listarPuestos();
+      establecerPuestos(datos);
+    } catch (error) {
+      console.error('Error al cargar puestos:', error);
     }
   };
 
@@ -94,6 +115,19 @@ const EmpleadosPage: React.FC = () => {
       resultado = resultado.filter((emp) => emp.estado === 'ACTIVO' || emp.estado === 'activo');
     } else if (filtroActivo === 'inactivos') {
       resultado = resultado.filter((emp) => emp.estado !== 'ACTIVO' && emp.estado !== 'activo');
+    }
+
+    // Filtrar por puesto
+    if (filtroPuesto !== 'todos') {
+      resultado = resultado.filter(emp => 
+        emp.puesto?.toString() === filtroPuesto || 
+        emp.puesto_id?.toString() === filtroPuesto
+      );
+    }
+
+    // Filtrar por rol
+    if (filtroRol !== 'todos') {
+      resultado = resultado.filter(emp => emp.roles?.includes(filtroRol));
     }
 
     establecerEmpleadosFiltrados(resultado);
@@ -290,7 +324,7 @@ const EmpleadosPage: React.FC = () => {
 
       {/* Barra de búsqueda y filtros */}
       <Card>
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col lg:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
             <input
@@ -301,28 +335,70 @@ const EmpleadosPage: React.FC = () => {
               onChange={(e) => establecerBusqueda(e.target.value)}
             />
           </div>
-          <div className="flex gap-2">
-            <Button
-              variant={filtroActivo === 'todos' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerFiltroActivo('todos')}
-            >
-              Todos
-            </Button>
-            <Button
-              variant={filtroActivo === 'activos' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerFiltroActivo('activos')}
-            >
-              Activos
-            </Button>
-            <Button
-              variant={filtroActivo === 'inactivos' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerFiltroActivo('inactivos')}
-            >
-              Inactivos
-            </Button>
+          
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative">
+              <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+              <select
+                className="pl-9 pr-8 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500 appearance-none min-w-[140px] cursor-pointer"
+                value={filtroRol}
+                onChange={(e) => establecerFiltroRol(e.target.value)}
+              >
+                <option value="todos">Todos los Roles</option>
+                {rolesOpciones.map(rol => (
+                  <option key={rol.value} value={rol.value}>{rol.label}</option>
+                ))}
+              </select>
+              <Filter className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-300 pointer-events-none" size={12} />
+            </div>
+
+            <div className="relative">
+              <Briefcase className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+              <select
+                className="pl-9 pr-8 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500 appearance-none min-w-[140px] cursor-pointer"
+                value={filtroPuesto}
+                onChange={(e) => establecerFiltroPuesto(e.target.value)}
+              >
+                <option value="todos">Todos los Cargos</option>
+                {puestos.map(p => (
+                  <option key={p.id} value={p.id.toString()}>{p.nombre}</option>
+                ))}
+              </select>
+              <Filter className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-300 pointer-events-none" size={12} />
+            </div>
+
+            <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+              <button
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                  filtroActivo === 'todos' 
+                    ? 'bg-white dark:bg-slate-700 shadow-sm text-brand-600' 
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+                onClick={() => establecerFiltroActivo('todos')}
+              >
+                Todos
+              </button>
+              <button
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                  filtroActivo === 'activos' 
+                    ? 'bg-white dark:bg-slate-700 shadow-sm text-green-600' 
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+                onClick={() => establecerFiltroActivo('activos')}
+              >
+                Activos
+              </button>
+              <button
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
+                  filtroActivo === 'inactivos' 
+                    ? 'bg-white dark:bg-slate-700 shadow-sm text-orange-600' 
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+                onClick={() => establecerFiltroActivo('inactivos')}
+              >
+                Inactivos
+              </button>
+            </div>
           </div>
         </div>
       </Card>
@@ -340,7 +416,7 @@ const EmpleadosPage: React.FC = () => {
                   Contacto
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Rol
+                  Cargo / Rol
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Estado
@@ -385,8 +461,24 @@ const EmpleadosPage: React.FC = () => {
                       )}
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                    {empleado.puesto_data?.nombre || <span className="text-slate-400">Sin puesto</span>}
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex flex-col">
+                      <span className="text-sm text-slate-900 dark:text-white font-medium">
+                        {empleado.puesto_data?.nombre || <span className="text-slate-400">Sin puesto</span>}
+                      </span>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {empleado.roles?.map((rol, idx) => (
+                          <span 
+                            key={idx} 
+                            className="text-[10px] px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 uppercase font-bold"
+                          >
+                            {rol}
+                          </span>
+                        )) || (
+                          <span className="text-[10px] text-slate-400 italic">Sin roles</span>
+                        )}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span

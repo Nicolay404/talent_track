@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, Users, TrendingUp, Download, Filter, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { Calendar, Clock, Users, TrendingUp, Download, Filter, ChevronLeft, ChevronRight, Loader2, List, Calendar as CalendarIcon } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import attendanceService, { AttendanceStats } from '../../services/attendance.service';
@@ -10,17 +10,37 @@ const AsistenciaPage: React.FC = () => {
   const [stats, setStats] = useState<AttendanceStats | null>(null);
   const [cargando, establecerCargando] = useState(true);
   const [fechaSeleccionada, establecerFechaSeleccionada] = useState(new Date());
-  const [vistaCalendario, establecerVistaCalendario] = useState<'dia' | 'semana' | 'mes'>('mes');
+  const [vistaCalendario, establecerVistaCalendario] = useState<'lista' | 'calendario'>('lista');
+  
+  // Rango de fechas
+  const [fechaInicio, setFechaInicio] = useState<string>('');
+  const [fechaFin, setFechaFin] = useState<string>('');
+  const [diaSeleccionado, setDiaSeleccionado] = useState<string | null>(null);
 
   useEffect(() => {
     cargarRegistrosAsistencia();
-  }, [fechaSeleccionada]);
+  }, [fechaSeleccionada, fechaInicio, fechaFin]);
 
   const cargarRegistrosAsistencia = async () => {
     try {
       establecerCargando(true);
+      
+      const params: any = {};
+      if (fechaInicio) params.fechaInicio = fechaInicio;
+      if (fechaFin) params.fechaFin = fechaFin;
+      
+      // Si no hay rango pero estamos en vista mensual, filtramos por el mes actual
+      if (!fechaInicio && !fechaFin) {
+        const anyo = fechaSeleccionada.getFullYear();
+        const mes = (fechaSeleccionada.getMonth() + 1).toString().padStart(2, '0');
+        params.fechaInicio = `${anyo}-${mes}-01`;
+        // Último día del mes
+        const ultimo = new Date(anyo, fechaSeleccionada.getMonth() + 1, 0).getDate();
+        params.fechaFin = `${anyo}-${mes}-${ultimo}`;
+      }
+
       const [datos, statsData] = await Promise.all([
-        attendanceService.getAll(),
+        attendanceService.getAll(params),
         attendanceService.getAttendanceStats()
       ]);
       establecerRegistrosAsistencia(datos);
@@ -36,14 +56,14 @@ const AsistenciaPage: React.FC = () => {
     const encabezados = ['Fecha', 'Empleado', 'Hora Entrada', 'Hora Salida', 'Horas Trabajadas'];
     const filas = registrosAsistencia.map((reg) => {
       const entrada = new Date(`2000-01-01T${reg.hora_entrada}`);
-      const salida = reg.hora_salida ? new Date(`2000-01-01T${reg.hora_salida}`) : null;
+      const salida = reg.hora_salida && reg.hora_salida !== 'N/A' ? new Date(`2000-01-01T${reg.hora_salida}`) : null;
       const horasTrabajadas = salida
         ? ((salida.getTime() - entrada.getTime()) / (1000 * 60 * 60)).toFixed(2)
         : 'En curso';
 
       return [
         reg.fecha,
-        `Usuario ${reg.user}`, // Aquí deberías tener el nombre del usuario
+        reg.empleado_nombre || `Usuario ${reg.user}`,
         reg.hora_entrada,
         reg.hora_salida || 'N/A',
         horasTrabajadas,
@@ -71,20 +91,49 @@ const AsistenciaPage: React.FC = () => {
 
   const obtenerNombreMes = () => {
     const meses = [
-      'Enero',
-      'Febrero',
-      'Marzo',
-      'Abril',
-      'Mayo',
-      'Junio',
-      'Julio',
-      'Agosto',
-      'Septiembre',
-      'Octubre',
-      'Noviembre',
-      'Diciembre',
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
     ];
     return `${meses[fechaSeleccionada.getMonth()]} ${fechaSeleccionada.getFullYear()}`;
+  };
+
+  const obtenerDiasDelMes = () => {
+    const anio = fechaSeleccionada.getFullYear();
+    const mes = fechaSeleccionada.getMonth();
+    const primerDia = new Date(anio, mes, 1);
+    const ultimoDia = new Date(anio, mes + 1, 0);
+    const dias = [];
+    
+    // Ajuste para que lunes sea el primer día (0: lunes, 6: domingo)
+    let primerDiaSemana = primerDia.getDay() - 1;
+    if (primerDiaSemana === -1) primerDiaSemana = 6;
+    
+    for (let i = 0; i < primerDiaSemana; i++) dias.push(null);
+    for (let i = 1; i <= ultimoDia.getDate(); i++) {
+      dias.push(new Date(anio, mes, i));
+    }
+    return dias;
+  };
+
+  const handleDayClick = (date: Date) => {
+    const d = date.toISOString().split('T')[0];
+    if (!fechaInicio || (fechaInicio && fechaFin)) {
+      setFechaInicio(d);
+      setFechaFin('');
+    } else {
+      if (d < fechaInicio) {
+        setFechaFin(fechaInicio);
+        setFechaInicio(d);
+      } else {
+        setFechaFin(d);
+      }
+    }
+  };
+
+  const resetFiltros = () => {
+    setFechaInicio('');
+    setFechaFin('');
+    establecerFechaSeleccionada(new Date());
   };
 
   if (cargando) {
@@ -170,130 +219,214 @@ const AsistenciaPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Navegación de Calendario */}
+      {/* Navegación y Vistas */}
       <Card>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" onClick={() => cambiarMes('anterior')}>
               <ChevronLeft size={20} />
             </Button>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{obtenerNombreMes()}</h3>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white w-40 text-center">
+              {obtenerNombreMes()}
+            </h3>
             <Button variant="ghost" size="sm" onClick={() => cambiarMes('siguiente')}>
               <ChevronRight size={20} />
             </Button>
           </div>
-          <div className="flex gap-2">
-            <Button
-              variant={vistaCalendario === 'dia' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerVistaCalendario('dia')}
-            >
-              Día
-            </Button>
-            <Button
-              variant={vistaCalendario === 'semana' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerVistaCalendario('semana')}
-            >
-              Semana
-            </Button>
-            <Button
-              variant={vistaCalendario === 'mes' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerVistaCalendario('mes')}
-            >
-              Mes
-            </Button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+              <button
+                onClick={() => establecerVistaCalendario('lista')}
+                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-all ${
+                  vistaCalendario === 'lista'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                }`}
+              >
+                <List size={16} /> Lista
+              </button>
+              <button
+                onClick={() => establecerVistaCalendario('calendario')}
+                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-all ${
+                  vistaCalendario === 'calendario'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                }`}
+              >
+                <CalendarIcon size={16} /> Calendario
+              </button>
+            </div>
+
+            {(fechaInicio || fechaFin) && (
+              <Button variant="outline" size="sm" onClick={resetFiltros} className="text-xs">
+                Limpiar Filtros
+              </Button>
+            )}
           </div>
         </div>
-      </Card>
 
-      {/* Tabla de Registros */}
-      <Card title="Registros de Asistencia Recientes">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-slate-50 dark:bg-slate-800/50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Fecha
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Empleado
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Hora Entrada
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Hora Salida
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Horas Trabajadas
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Estado
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-              {registrosAsistencia.slice(0, 20).map((registro) => {
-                const entrada = new Date(`2000-01-01T${registro.hora_entrada}`);
-                const salida = registro.hora_salida ? new Date(`2000-01-01T${registro.hora_salida}`) : null;
-                const horasTrabajadas = salida
-                  ? ((salida.getTime() - entrada.getTime()) / (1000 * 60 * 60)).toFixed(2)
-                  : null;
-
-                const horaLimite = new Date(`2000-01-01T09:00:00`);
-                const esTardanza = entrada > horaLimite;
-
-                return (
-                  <tr
-                    key={registro.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                      {new Date(registro.fecha).toLocaleDateString('es-EC', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                      Usuario {registro.user}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                      {registro.hora_entrada}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                      {registro.hora_salida || <span className="text-slate-400">En curso</span>}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                      {horasTrabajadas ? `${horasTrabajadas}h` : <span className="text-slate-400">-</span>}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                          esTardanza
-                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'
-                            : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                        }`}
-                      >
-                        {esTardanza ? 'Tardanza' : 'Puntual'}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          {registrosAsistencia.length === 0 && (
-            <div className="text-center py-12">
-              <Clock size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-              <p className="text-slate-400">No hay registros de asistencia disponibles</p>
+        {fechaInicio && (
+          <div className="mt-4 p-3 bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-lg flex items-center justify-between">
+            <div className="text-sm text-brand-700 dark:text-brand-300">
+              <span className="font-semibold">Rango seleccionado:</span>{' '}
+              {new Date(fechaInicio + 'T12:00:00').toLocaleDateString()} 
+              {fechaFin ? ` - ${new Date(fechaFin + 'T12:00:00').toLocaleDateString()}` : ' (Seleccione fin)'}
             </div>
-          )}
-        </div>
+            {!fechaFin && <span className="text-xs animate-pulse text-brand-500">Seleccione otra fecha para completar el rango</span>}
+          </div>
+        )}
       </Card>
+
+      {vistaCalendario === 'calendario' ? (
+        <Card>
+          <div className="grid grid-cols-7 gap-px bg-slate-200 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+            {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((dia) => (
+              <div key={dia} className="bg-slate-50 dark:bg-slate-800 py-2 text-center text-xs font-semibold text-slate-500 uppercase">
+                {dia}
+              </div>
+            ))}
+            {obtenerDiasDelMes().map((day, idx) => {
+              if (!day) return <div key={`empty-${idx}`} className="bg-slate-50/50 dark:bg-slate-900/50 h-32" />;
+              
+              const dateStr = day.toISOString().split('T')[0];
+              const isInRange = fechaInicio && fechaFin && dateStr >= fechaInicio && dateStr <= fechaFin;
+              const isStart = dateStr === fechaInicio;
+              const isEnd = dateStr === fechaFin;
+              const isToday = dateStr === new Date().toISOString().split('T')[0];
+              
+              const registrosDia = registrosAsistencia.filter(r => r.fecha === dateStr);
+              const tieneAsistencia = registrosDia.length > 0;
+
+              return (
+                <div
+                  key={dateStr}
+                  onClick={() => handleDayClick(day)}
+                  className={`bg-white dark:bg-slate-900 h-32 p-2 cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800 relative group ${
+                    isInRange ? 'bg-brand-50/30 dark:bg-brand-900/10' : ''
+                  } ${isStart || isEnd ? 'ring-2 ring-inset ring-brand-500 z-10' : ''}`}
+                >
+                  <div className="flex justify-between items-start">
+                    <span className={`text-sm font-medium ${
+                      isToday ? 'bg-brand-600 text-white w-6 h-6 flex items-center justify-center rounded-full text-[12px]' : 'text-slate-700 dark:text-slate-300'
+                    }`}>
+                      {day.getDate()}
+                    </span>
+                    {tieneAsistencia && (
+                      <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-[10px] px-1.5 py-0.5 rounded-md font-bold">
+                        {registrosDia.length} reg.
+                      </span>
+                    )}
+                  </div>
+                  
+                  <div className="mt-2 space-y-1 overflow-y-auto max-h-20 scrollbar-hide">
+                    {registrosDia.slice(0, 3).map((reg, rIdx) => (
+                      <div key={rIdx} className="text-[10px] truncate bg-slate-100 dark:bg-slate-800 p-1 rounded border-l-2 border-brand-500">
+                        {reg.empleado_nombre?.split(' ')[0]}: {reg.hora_entrada}
+                      </div>
+                    ))}
+                    {registrosDia.length > 3 && (
+                      <div className="text-[9px] text-center text-slate-400">
+                        + {registrosDia.length - 3} más
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      ) : (
+        /* Tabla de Registros (Vista Lista) */
+        <Card title={fechaInicio ? `Asistencia del Rango Seleccionado` : "Registros de Asistencia Recientes"}>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-slate-50 dark:bg-slate-800/50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
+                    Fecha
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
+                    Empleado
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
+                    Hora Entrada
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
+                    Hora Salida
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
+                    Horas Trabajadas
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
+                    Estado
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                {registrosAsistencia.map((registro) => {
+                  const entrada = new Date(`2000-01-01T${registro.hora_entrada}`);
+                  const salida = registro.hora_salida && registro.hora_salida !== 'N/A' ? new Date(`2000-01-01T${registro.hora_salida}`) : null;
+                  const horasTrabajadas = salida
+                    ? ((salida.getTime() - entrada.getTime()) / (1000 * 60 * 60)).toFixed(2)
+                    : null;
+
+                  const horaLimite = new Date(`2000-01-01T09:00:00`);
+                  const esTardanza = entrada > horaLimite;
+
+                  return (
+                    <tr
+                      key={registro.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
+                        {new Date(registro.fecha + 'T12:00:00').toLocaleDateString('es-EC', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
+                        <div className="font-medium">
+                          {registro.empleado_nombre || `Usuario ${registro.user}`}
+                        </div>
+                        <div className="text-xs text-slate-500">{registro.email}</div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
+                        {registro.hora_entrada}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
+                        {registro.hora_salida && registro.hora_salida !== 'N/A' ? registro.hora_salida : <span className="text-slate-400">En curso</span>}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
+                        {horasTrabajadas ? `${horasTrabajadas}h` : <span className="text-slate-400">-</span>}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span
+                          className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            esTardanza
+                              ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'
+                              : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                          }`}
+                        >
+                          {esTardanza ? 'Tardanza' : 'Puntual'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            {registrosAsistencia.length === 0 && (
+              <div className="text-center py-12">
+                <Clock size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
+                <p className="text-slate-400">No hay registros de asistencia disponibles</p>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
     </div>
   );
 };

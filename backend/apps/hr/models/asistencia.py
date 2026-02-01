@@ -168,6 +168,68 @@ class JornadaCalculada(models.Model):
             models.Index(fields=["empresa_id", "empleado_id"], name="idx_jornada_emp_empleado"),
         ]
 
+    @classmethod
+    def actualizar_jornada(cls, empleado, fecha):
+        """
+        Calcula o actualiza la jornada para un empleado y fecha específicos 
+        basándose en los EventoAsistencia existentes.
+        """
+        eventos = EventoAsistencia.objects.filter(
+            empleado=empleado,
+            registrado_el__date=fecha
+        ).order_by('registrado_el')
+
+        if not eventos.exists():
+            cls.objects.filter(empleado=empleado, fecha=fecha).delete()
+            return None
+
+        primera_entrada = eventos.filter(tipo=TipoEventoAsistencia.CHECK_IN).first()
+        ultima_salida = eventos.filter(tipo=TipoEventoAsistencia.CHECK_OUT).last()
+
+        # Si no hay entrada siquiera, no podemos calcular jornada
+        if not primera_entrada:
+            return None
+
+        # Datos básicos
+        minutos_trabajados = 0
+        if ultima_salida:
+            delta = ultima_salida.registrado_el - primera_entrada.registrado_el
+            minutos_trabajados = int(delta.total_seconds() / 60)
+
+        # Cálculo de tardanza (simplificado: primer turno asignado)
+        minutos_tardanza = 0
+        turno = empleado.turnos.first()
+        if turno and primera_entrada.tipo == TipoEventoAsistencia.CHECK_IN:
+            from datetime import datetime, time
+            from django.utils.timezone import make_aware, get_current_timezone
+            hora_esperada = turno.hora_entrada
+            
+            # Solo si la marcación es posterior a la hora esperada + tolerancia
+            dt_esperado = make_aware(datetime.combine(fecha, hora_esperada), get_current_timezone())
+            dt_marcado = primera_entrada.registrado_el
+            
+            # Añadir tolerancia
+            from datetime import timedelta
+            dt_limite = dt_esperado + timedelta(minutes=turno.tolerancia_minutos)
+            
+            if dt_marcado > dt_limite:
+                delta_tardanza = dt_marcado - dt_esperado
+                minutos_tardanza = int(delta_tardanza.total_seconds() / 60)
+
+        jornada, created = cls.objects.update_or_create(
+            empleado=empleado,
+            fecha=fecha,
+            defaults={
+                'empresa_id': empleado.empresa_id,
+                'hora_primera_entrada': primera_entrada.registrado_el,
+                'hora_ultimo_salida': ultima_salida.registrado_el if ultima_salida else None,
+                'minutos_trabajados': minutos_trabajados,
+                'minutos_tardanza': minutos_tardanza,
+                'estado': 'completo' if ultima_salida else 'en_progreso'
+            }
+        )
+        return jornada
+
 
 class AsignacionTurno(models.Model):
     """Asignación de un turno a un empleado en un rango de fechas."""
