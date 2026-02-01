@@ -19,10 +19,13 @@ psycopg2-binary==2.9.11
 # Variables de entorno (Semana 7 - Seguridad)
 python-dotenv==1.0.1
 
+# Utilidades API (HTTP)
+requests==2.32.3
+
 # Documentación de API - Swagger/OpenAPI (Semana 5)
 drf-spectacular==0.27.2
 
 # Manejo de imágenes (avatares)
 Pillow==12.1.0
-# Comunicaci�n con APIs externas (Tasas de cambio y Feriados)
+# Comunicaci�n con APIs externas (Tasas de cambio y Feriados)
 requests==2.32.3

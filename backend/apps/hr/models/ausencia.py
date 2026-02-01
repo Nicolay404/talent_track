@@ -14,7 +14,7 @@ class TipoAusencia(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
-    empresa_id = models.UUIDField()
+    empresa_id = models.UUIDField(null=True, blank=True)
     nombre = models.CharField(max_length=150)
     afcta_sueldo = models.BooleanField(default=True, db_column="afecta_sueldo")
     requiere_soporte = models.BooleanField(default=False)

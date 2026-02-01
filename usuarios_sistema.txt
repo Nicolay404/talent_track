@@ -1,0 +1,58 @@
+REPORTE DE USUARIOS - TALENTTRACK ECUADOR
+==================================================
+
+NOMBRE DE EMPRESA: Green Foods Corp.
+ROL: admin_rrhh
+CORREO: admin@verdevida.com
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: Green Foods Corp.
+ROL: manager
+CORREO: luis.mendoza@verdevida.com
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: Green Foods Corp.
+ROL: empleado
+CORREO: maria.liao@verdevida.com
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: empleado
+CORREO: empleado@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: manager
+CORREO: manager@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: admin_rrhh
+CORREO: rrhh@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: Tech Solutions S.A.
+ROL: admin_rrhh
+CORREO: admin@technova.com
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: Tech Solutions S.A.
+ROL: empleado
+CORREO: ana.torres@technova.com
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: Tech Solutions S.A.
+ROL: manager
+CORREO: carlos.vargas@technova.com
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: GLOBAL / SISTEMA
+ROL: superadmin
+CORREO: admin@talenttrack.com
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: GLOBAL / SISTEMA
+ROL: auditor
+CORREO: auditor@talenttrack.com
+CONTRASEÑA: 12345
+------------------------------

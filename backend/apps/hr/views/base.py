@@ -446,21 +446,46 @@ class TipoAusenciaViewSet(viewsets.ModelViewSet):
     """
     
     serializer_class = TipoAusenciaSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHH]
+    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHH | IsAuditor]
     
     def get_queryset(self):
         user = self.request.user
-        # Los tipos de ausencia se filtran por empresa del usuario
-        qs = TipoAusencia.objects.filter(empresa_id=user.empresa_id).order_by('nombre')
-        return qs
+        # Auditor y SuperAdmin tienen visión global
+        es_global = user.is_superuser or user.usuario_roles.filter(
+            rol__nombre__in=[Role.ROLE_SUPERADMIN, Role.ROLE_AUDITOR]
+        ).exists()
+
+        if es_global:
+            return TipoAusencia.objects.all().order_by('nombre')
+
+        # Los tipos de ausencia se filtran por empresa del usuario + los globales
+        empresa_id = getattr(user, 'empresa_id', None)
+        return TipoAusencia.objects.filter(
+            Q(empresa_id=empresa_id) | Q(empresa_id__isnull=True)
+        ).order_by('nombre')
     
     def perform_create(self, serializer):
         user = self.request.user
-        serializer.save(empresa_id=user.empresa_id)
+        # Si es superadmin/global, puede crear sin empresa_id (será global)
+        es_global = user.is_superuser or user.usuario_roles.filter(
+            rol__nombre=Role.ROLE_SUPERADMIN
+        ).exists()
+        
+        if es_global:
+            serializer.save(empresa_id=None)
+        else:
+            serializer.save(empresa_id=user.empresa_id)
     
     def perform_update(self, serializer):
         user = self.request.user
-        serializer.save(empresa_id=user.empresa_id)
+        es_global = user.is_superuser or user.usuario_roles.filter(
+            rol__nombre=Role.ROLE_SUPERADMIN
+        ).exists()
+        
+        if es_global and 'empresa_id' not in serializer.validated_data:
+             serializer.save() # Mantiene lo que tiene
+        else:
+             serializer.save(empresa_id=user.empresa_id)
 
 
 class CatalogoTipoContratoViewSet(viewsets.ModelViewSet):
