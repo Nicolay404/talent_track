@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Plus, Edit, Trash2, Building2, Filter, Download, Folder, Users, ChevronRight, ChevronDown } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -10,6 +11,7 @@ import { Sucursal } from '../../types';
 import NewBranchModal from './modals/NewBranchModal';
 
 const SucursalesPage: React.FC = () => {
+  const { t } = useTranslation();
   const [sucursales, establecerSucursales] = useState<Sucursal[]>([]);
   const [sucursalesFiltradas, establecerSucursalesFiltradas] = useState<Sucursal[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
@@ -81,7 +83,7 @@ const SucursalesPage: React.FC = () => {
       establecerSucursales(datos);
     } catch (error) {
       console.error('Error al cargar sucursales:', error);
-      toast.error('Error al obtener datos de sucursales del servidor.');
+      toast.error(t('branches.messages.errorFetch'));
     } finally {
       establecerCargando(false);
     }
@@ -148,7 +150,7 @@ const SucursalesPage: React.FC = () => {
   const guardarSucursal = async () => {
     try {
       if (formulario.sucursal_padre && modoEdicion && sucursalSeleccionada && formulario.sucursal_padre === sucursalSeleccionada.id) {
-        toast.warning('Una sucursal no puede ser padre de sí misma.');
+        toast.warning(t('branches.modal.selfParentWarning'));
         return;
       }
 
@@ -159,17 +161,17 @@ const SucursalesPage: React.FC = () => {
 
       if (modoEdicion && sucursalSeleccionada) {
         await branchService.update(sucursalSeleccionada.id, datosSucursal);
-        toast.success('Sucursal actualizada con éxito');
+        toast.success(t('branches.messages.updateSuccess'));
       } else {
         await branchService.create(datosSucursal);
-        toast.success('Sucursal creada con éxito');
+        toast.success(t('branches.messages.createSuccess'));
       }
 
       establecerModalAbierto(false);
       cargarSucursales();
     } catch (error) {
       console.error('Error al guardar sucursal:', error);
-      toast.error('Error al procesar la sucursal. Revise los campos.');
+      toast.error(t('branches.messages.errorSave'));
     }
   };
 
@@ -178,18 +180,23 @@ const SucursalesPage: React.FC = () => {
 
     try {
       await branchService.delete(sucursalSeleccionada.id);
-      toast.success('Sucursal eliminada');
+      toast.success(t('branches.messages.deleteSuccess'));
       establecerModalEliminar(false);
       cargarSucursales();
     } catch (error) {
       console.error('Error al eliminar sucursal:', error);
-      toast.error('No se pudo eliminar la sucursal. Puede tener dependencias.');
+      toast.error(t('branches.messages.errorDelete'));
     }
   };
 
   const exportarSucursales = () => {
     // Crear CSV con los datos de sucursales
-    const encabezados = ['Nombre', 'Tipo', 'Ubicación', 'Estado'];
+    const encabezados = [
+      t('branches.table.name'),
+      t('branches.table.type'),
+      t('branches.table.location'),
+      t('branches.table.status')
+    ];
     const filas = sucursalesFiltradas.map((suc) => [
       suc.nombre,
       suc.tipo,
@@ -211,7 +218,7 @@ const SucursalesPage: React.FC = () => {
       <div className="animate-fade-in flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
-          <p className="text-slate-500 dark:text-slate-400">Cargando sucursales...</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('common.loading') || 'Cargando...'}</p>
         </div>
       </div>
     );
@@ -222,9 +229,9 @@ const SucursalesPage: React.FC = () => {
       {/* Encabezado */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Gestión de Sucursales</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('branches.title')}</h2>
           <p className="text-slate-500 dark:text-slate-400">
-            {sucursalesFiltradas.length} de {sucursales.length} sucursales
+            {t('branches.subtitle', { count: sucursalesFiltradas.length, total: sucursales.length })}
           </p>
         </div>
         <div className="flex gap-3">
@@ -234,14 +241,14 @@ const SucursalesPage: React.FC = () => {
             className="flex items-center gap-2"
           >
             <Download size={16} />
-            Exportar
+            {t('branches.export')}
           </Button>
           <Button
             onClick={abrirModalNuevo}
             className="flex items-center gap-2"
           >
             <Plus size={16} />
-            Nueva Sucursal
+            {t('branches.newBranch')}
           </Button>
         </div>
       </div>
@@ -254,7 +261,7 @@ const SucursalesPage: React.FC = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
               <Input
                 type="text"
-                placeholder="Buscar sucursales..."
+                placeholder={t('branches.searchPlaceholder')}
                 value={busqueda}
                 onChange={(e) => establecerBusqueda(e.target.value)}
                 className="pl-10"
@@ -267,21 +274,21 @@ const SucursalesPage: React.FC = () => {
               size="sm"
               onClick={() => establecerFiltroActivo('todos')}
             >
-              Todos
+              {t('branches.filters.all')}
             </Button>
             <Button
               variant={filtroActivo === 'activos' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => establecerFiltroActivo('activos')}
             >
-              Activos
+              {t('branches.filters.active')}
             </Button>
             <Button
               variant={filtroActivo === 'inactivos' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => establecerFiltroActivo('inactivos')}
             >
-              Inactivos
+              {t('branches.filters.inactive')}
             </Button>
           </div>
         </div>
@@ -294,19 +301,19 @@ const SucursalesPage: React.FC = () => {
             <thead className="bg-slate-50 dark:bg-slate-800">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Nombre
+                  {t('branches.table.name')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Tipo
+                  {t('branches.table.type')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Ubicación
+                  {t('branches.table.location')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Estado
+                  {t('branches.table.status')}
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Acciones
+                  {t('branches.table.actions')}
                 </th>
               </tr>
             </thead>
@@ -324,8 +331,8 @@ const SucursalesPage: React.FC = () => {
                             <div className="flex items-center" style={{ paddingLeft: `${nivel * 2}rem` }}>
                               <div className="w-6 flex items-center justify-center mr-1">
                                 {tieneHijos && (
-                                  <button 
-                                    onClick={() => alternarNodo(sucursal.id)} 
+                                  <button
+                                    onClick={() => alternarNodo(sucursal.id)}
                                     className="text-slate-400 hover:text-brand-600 transition-colors"
                                   >
                                     {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -341,26 +348,24 @@ const SucursalesPage: React.FC = () => {
                             </div>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                              sucursal.tipo === 'SEDE'
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${sucursal.tipo === 'SEDE'
                                 ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
                                 : sucursal.tipo === 'AREA'
-                                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                                : 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
-                            }`}>
-                              {sucursal.tipo}
+                                  ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                                  : 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
+                              }`}>
+                              {t(`branches.types.${sucursal.types}`) || sucursal.tipo}
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                             {sucursal.ubicacion || '-'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
-                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                              sucursal.estado === 'ACTIVO'
+                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${sucursal.estado === 'ACTIVO'
                                 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                                 : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-                            }`}>
-                              {sucursal.estado}
+                              }`}>
+                              {sucursal.estado === 'ACTIVO' ? t('common.active') : t('common.inactive')}
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -372,7 +377,7 @@ const SucursalesPage: React.FC = () => {
                                 className="flex items-center gap-1"
                               >
                                 <Edit size={14} />
-                                Editar
+                                {t('common.edit')}
                               </Button>
                               <Button
                                 variant="outline"
@@ -381,7 +386,7 @@ const SucursalesPage: React.FC = () => {
                                 className="flex items-center gap-1 text-red-600 hover:text-red-700"
                               >
                                 <Trash2 size={14} />
-                                Eliminar
+                                {t('common.delete')}
                               </Button>
                             </div>
                           </td>
@@ -399,14 +404,14 @@ const SucursalesPage: React.FC = () => {
         {sucursalesFiltradas.length === 0 && (
           <div className="text-center py-12">
             <Building2 className="mx-auto h-12 w-12 text-slate-400" />
-            <h3 className="mt-2 text-sm font-medium text-slate-900 dark:text-white">No hay sucursales</h3>
+            <h3 className="mt-2 text-sm font-medium text-slate-900 dark:text-white">{t('branches.empty.title')}</h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Comienza creando tu primera sucursal.
+              {t('branches.empty.description')}
             </p>
             <div className="mt-6">
               <Button onClick={abrirModalNuevo}>
                 <Plus size={16} className="mr-2" />
-                Nueva Sucursal
+                {t('branches.newBranch')}
               </Button>
             </div>
           </div>
@@ -421,15 +426,15 @@ const SucursalesPage: React.FC = () => {
           try {
             if (modoEdicion && sucursalSeleccionada) {
               await branchService.update(sucursalSeleccionada.id, datos);
-              toast.success('Sucursal actualizada con éxito');
+              toast.success(t('branches.messages.updateSuccess'));
             } else {
               await branchService.create(datos);
-              toast.success('Sucursal creada con éxito');
+              toast.success(t('branches.messages.createSuccess'));
             }
             establecerModalAbierto(false);
             cargarSucursales();
           } catch (error) {
-            toast.error('Error al guardar sucursal');
+            toast.error(t('branches.messages.errorSave'));
           }
         }}
         sucursal={sucursalSeleccionada}
@@ -440,25 +445,25 @@ const SucursalesPage: React.FC = () => {
       <Modal
         isOpen={modalEliminar}
         onClose={() => establecerModalEliminar(false)}
-        title="Eliminar Sucursal"
+        title={t('branches.modal.deleteTitle')}
       >
         <div className="text-center">
           <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900 mb-4">
             <Trash2 className="h-6 w-6 text-red-600 dark:text-red-400" />
           </div>
           <h3 className="text-lg font-medium text-slate-900 dark:text-white mb-2">
-            ¿Eliminar sucursal?
+            {t('branches.modal.deleteTitle')}?
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
-            Esta acción no se puede deshacer. Se eliminará permanentemente la sucursal{' '}
+            {t('branches.modal.deleteMessage')} {' '}
             <span className="font-medium">{sucursalSeleccionada?.nombre}</span>.
           </p>
           <div className="flex justify-center gap-3">
             <Button variant="outline" onClick={() => establecerModalEliminar(false)}>
-              Cancelar
+              {t('branches.modal.cancel')}
             </Button>
             <Button variant="danger" onClick={eliminarSucursal}>
-              Eliminar
+              {t('branches.modal.delete')}
             </Button>
           </div>
         </div>

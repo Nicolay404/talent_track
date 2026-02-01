@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Building2, ChevronRight, User, Mail, Phone, Briefcase, Network, LayoutGrid, List } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import Card from '../../components/ui/Card';
 import { employeeService } from '../../services/employee.service';
 import { branchService } from '../../services/branch.service';
@@ -8,6 +9,7 @@ import { Employee, Sucursal } from '../../types';
 import StructuralOrgChart from '../../components/organization/StructuralOrgChart';
 
 const OrganigramaPage: React.FC = () => {
+  const { t } = useTranslation();
   const [empleados, setEmpleados] = useState<Employee[]>([]);
   const [sucursales, setSucursales] = useState<Sucursal[]>([]);
   const [estructura, setEstructura] = useState<StructuralNode[]>([]);
@@ -45,7 +47,7 @@ const OrganigramaPage: React.FC = () => {
       const nodo = {
         id: emp.id,
         nombre: `${emp.nombres} ${emp.apellidos}`,
-        puesto: emp.puesto_data?.nombre || 'Empleado',
+        puesto: emp.puesto_data?.nombre || t('common.employee'), // Use common or fallback
         email: emp.email,
         roles: emp.roles || [],
         subordinados: [],
@@ -84,8 +86,8 @@ const OrganigramaPage: React.FC = () => {
 
       if (superAdmin) {
         // Personas que deberían colgar del SuperAdmin (RRHH y Managers sin jefe)
-        const aMoverASuper = raices.filter(r => 
-          r.id !== superAdmin.id && 
+        const aMoverASuper = raices.filter(r =>
+          r.id !== superAdmin.id &&
           (r.roles.includes('admin_rrhh') || r.roles.includes('manager'))
         );
 
@@ -99,7 +101,7 @@ const OrganigramaPage: React.FC = () => {
         if (rrhh || (superAdmin.subordinados.length > 0)) {
           const targetNode = rrhh || superAdmin.subordinados[0];
           const aMoverARrhh = raices.filter(r => r.id !== superAdmin.id && r.id !== targetNode.id);
-          
+
           aMoverARrhh.forEach(nodo => {
             targetNode.subordinados.push(nodo);
             const idx = raices.indexOf(nodo);
@@ -128,27 +130,25 @@ const OrganigramaPage: React.FC = () => {
 
     return (
       <div key={empleado.email} className="mt-4">
-        <Card className={`hover:shadow-lg transition-all duration-200 border-l-4 ${
-          isSuperAdmin ? 'border-l-purple-600 bg-purple-50/30' : 
-          isRRHH ? 'border-l-brand-600 bg-brand-50/30' : 
-          'border-l-slate-300'
-        }`}>
+        <Card className={`hover:shadow-lg transition-all duration-200 border-l-4 ${isSuperAdmin ? 'border-l-purple-600 bg-purple-50/30' :
+            isRRHH ? 'border-l-brand-600 bg-brand-50/30' :
+              'border-l-slate-300'
+          }`}>
           <div className="flex items-center gap-4">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm ${
-              isSuperAdmin ? 'bg-gradient-to-br from-purple-500 to-purple-700' :
-              isRRHH ? 'bg-gradient-to-br from-brand-500 to-brand-600' :
-              'bg-gradient-to-br from-slate-400 to-slate-500'
-            }`}>
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm ${isSuperAdmin ? 'bg-gradient-to-br from-purple-500 to-purple-700' :
+                isRRHH ? 'bg-gradient-to-br from-brand-500 to-brand-600' :
+                  'bg-gradient-to-br from-slate-400 to-slate-500'
+              }`}>
               {empleado.nombre.charAt(0)}
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <h4 className="font-bold text-slate-900 dark:text-white">{empleado.nombre}</h4>
                 {isSuperAdmin && (
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-purple-100 text-purple-700 font-bold uppercase">Superadmin</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] bg-purple-100 text-purple-700 font-bold uppercase">{t('organigram.node.superadmin')}</span>
                 )}
                 {isRRHH && (
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-brand-100 text-brand-700 font-bold uppercase">RRHH</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] bg-brand-100 text-brand-700 font-bold uppercase">{t('organigram.node.rrhh')}</span>
                 )}
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">{empleado.puesto}</p>
@@ -165,7 +165,7 @@ const OrganigramaPage: React.FC = () => {
                   <Users size={16} />
                   <span className="text-sm font-bold">{empleado.subordinados.length}</span>
                 </div>
-                <p className="text-[10px] text-slate-400 uppercase font-semibold">Reportes</p>
+                <p className="text-[10px] text-slate-400 uppercase font-semibold">{t('organigram.node.reports')}</p>
               </div>
             )}
           </div>
@@ -184,42 +184,39 @@ const OrganigramaPage: React.FC = () => {
     <div className="animate-fade-in space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Organigrama de la Empresa</h2>
-          <p className="text-slate-500 dark:text-slate-400">Estructura organizacional basada en reportes reales</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('organigram.title')}</h2>
+          <p className="text-slate-500 dark:text-slate-400">{t('organigram.subtitle')}</p>
         </div>
         <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
           <button
             onClick={() => setVistaActual('estructural')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              vistaActual === 'estructural'
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${vistaActual === 'estructural'
                 ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-            }`}
+              }`}
           >
             <LayoutGrid size={14} />
-            Estructural
+            {t('organigram.views.structural')}
           </button>
           <button
             onClick={() => setVistaActual('arbol')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              vistaActual === 'arbol'
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${vistaActual === 'arbol'
                 ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-            }`}
+              }`}
           >
             <Network size={14} />
-            Jerarquía
+            {t('organigram.views.hierarchy')}
           </button>
           <button
             onClick={() => setVistaActual('lista')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              vistaActual === 'lista'
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${vistaActual === 'lista'
                 ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-            }`}
+              }`}
           >
             <List size={14} />
-            Lista
+            {t('organigram.views.list')}
           </button>
         </div>
       </div>
@@ -228,17 +225,17 @@ const OrganigramaPage: React.FC = () => {
         <Card className="flex flex-col items-center justify-center p-6">
           <Users size={32} className="text-brand-600 mb-2" />
           <h3 className="text-2xl font-bold">{empleados.length}</h3>
-          <p className="text-sm text-slate-500">Empleados Totales</p>
+          <p className="text-sm text-slate-500">{t('organigram.stats.totalEmployees')}</p>
         </Card>
         <Card className="flex flex-col items-center justify-center p-6">
           <Building2 size={32} className="text-green-600 mb-2" />
           <h3 className="text-2xl font-bold">{sucursales.length}</h3>
-          <p className="text-sm text-slate-500">Unidades/Deptos</p>
+          <p className="text-sm text-slate-500">{t('organigram.stats.units')}</p>
         </Card>
         <Card className="flex flex-col items-center justify-center p-6">
           <Briefcase size={32} className="text-orange-600 mb-2" />
           <h3 className="text-2xl font-bold">{new Set(empleados.map(e => e.puesto_data?.nombre)).size}</h3>
-          <p className="text-sm text-slate-500">Cargos Diferentes</p>
+          <p className="text-sm text-slate-500">{t('organigram.stats.positions')}</p>
         </Card>
       </div>
 
@@ -250,7 +247,7 @@ const OrganigramaPage: React.FC = () => {
             ))
           ) : (
             <Card className="text-center py-12">
-              <p className="text-slate-500">Cargando estructura organizacional...</p>
+              <p className="text-slate-500">{t('organigram.loading')}</p>
             </Card>
           )}
         </div>
@@ -260,7 +257,7 @@ const OrganigramaPage: React.FC = () => {
             organizacion.map(root => renderEmpleadoNodo(root))
           ) : (
             <Card className="text-center py-12">
-              <p className="text-slate-500">No se pudo construir la jerarquía. Verifique que los empleados tengan managers asignados.</p>
+              <p className="text-slate-500">{t('organigram.hierarchyFallback')}</p>
             </Card>
           )}
         </div>
@@ -269,9 +266,9 @@ const OrganigramaPage: React.FC = () => {
           <table className="w-full">
             <thead className="bg-slate-50 dark:bg-slate-800">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Empleado</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Puesto</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Email</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">{t('organigram.list.employee')}</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">{t('organigram.list.position')}</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">{t('organigram.list.email')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700">

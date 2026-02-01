@@ -316,6 +316,16 @@ export interface Employee {
   creada_el?: string;
   manager?: number;
   roles?: string[];
+  foto_url?: string;
+}
+
+// Puesto
+export interface Puesto {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+  empresa_id?: string;
+  estado?: 'ACTIVO' | 'INACTIVO';
 }
 
 // Sucursal

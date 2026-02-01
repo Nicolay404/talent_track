@@ -3,8 +3,10 @@ import { FileText, Download, Eye, Search, Filter, Shield } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { serviciosAPI } from '../../services/serviciosAPI';
+import { useTranslation } from 'react-i18next';
 
 const DocumentosPage: React.FC = () => {
+  const { t } = useTranslation();
   const [documentos, setDocumentos] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState('');
@@ -38,13 +40,13 @@ const DocumentosPage: React.FC = () => {
       document.body.removeChild(a);
     } catch (error) {
       console.error('Error al descargar documento:', error);
-      alert('Error al descargar el documento');
+      alert(t('auditorDocuments.errorDownload'));
     }
   };
 
   const documentosFiltrados = documentos.filter(doc => {
     const coincideBusqueda = doc.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-                             doc.descripcion?.toLowerCase().includes(busqueda.toLowerCase());
+      doc.descripcion?.toLowerCase().includes(busqueda.toLowerCase());
     const coincideTipo = tipoFiltro === 'todos' || doc.tipo_documento === tipoFiltro;
     return coincideBusqueda && coincideTipo;
   });
@@ -62,18 +64,18 @@ const DocumentosPage: React.FC = () => {
       <div className="flex items-center gap-3">
         <Shield size={32} className="text-purple-600" />
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Auditoría de Documentos</h2>
-          <p className="text-slate-500 dark:text-slate-400">Vista completa para auditoría y cumplimiento</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('auditorDocuments.title')}</h2>
+          <p className="text-slate-500 dark:text-slate-400">{t('auditorDocuments.subtitle')}</p>
         </div>
       </div>
 
       {/* Estadísticas */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Documentos', valor: documentos.length, color: 'from-blue-500 to-blue-600' },
-          { label: 'Contratos', valor: documentos.filter(d => d.tipo_documento === 'contrato').length, color: 'from-green-500 to-green-600' },
-          { label: 'Nóminas', valor: documentos.filter(d => d.tipo_documento === 'nomina').length, color: 'from-purple-500 to-purple-600' },
-          { label: 'Evaluaciones', valor: documentos.filter(d => d.tipo_documento === 'evaluacion').length, color: 'from-orange-500 to-orange-600' },
+          { label: t('auditorDocuments.totalDocs'), valor: documentos.length, color: 'from-blue-500 to-blue-600' },
+          { label: t('auditorDocuments.contracts'), valor: documentos.filter(d => d.tipo_documento === 'contrato').length, color: 'from-green-500 to-green-600' },
+          { label: t('auditorDocuments.payrolls'), valor: documentos.filter(d => d.tipo_documento === 'nomina').length, color: 'from-purple-500 to-purple-600' },
+          { label: t('auditorDocuments.evaluations'), valor: documentos.filter(d => d.tipo_documento === 'evaluacion').length, color: 'from-orange-500 to-orange-600' },
         ].map((stat, index) => (
           <Card key={index}>
             <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center mb-2`}>
@@ -92,7 +94,7 @@ const DocumentosPage: React.FC = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
             <input
               type="text"
-              placeholder="Buscar documentos..."
+              placeholder={t('auditorDocuments.search')}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -105,29 +107,29 @@ const DocumentosPage: React.FC = () => {
               onChange={(e) => setTipoFiltro(e.target.value)}
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
             >
-              <option value="todos">Todos los tipos</option>
-              <option value="contrato">Contratos</option>
-              <option value="nomina">Nóminas</option>
-              <option value="evaluacion">Evaluaciones</option>
-              <option value="certificado">Certificados</option>
-              <option value="otro">Otros</option>
+              <option value="todos">{t('auditorDocuments.filters.allTypes')}</option>
+              <option value="contrato">{t('auditorDocuments.filters.contracts')}</option>
+              <option value="nomina">{t('auditorDocuments.filters.payrolls')}</option>
+              <option value="evaluacion">{t('auditorDocuments.filters.evaluations')}</option>
+              <option value="certificado">{t('auditorDocuments.filters.certificates')}</option>
+              <option value="otro">{t('auditorDocuments.filters.others')}</option>
             </select>
           </div>
         </div>
       </Card>
 
       {/* Tabla de documentos */}
-      <Card title="Registro completo de documentos">
+      <Card title={t('auditorDocuments.table.title')}>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-slate-50 dark:bg-slate-800">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Nombre</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Tipo</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Empleado</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Fecha</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Tamaño</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">Acciones</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">{t('auditorDocuments.table.name')}</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">{t('auditorDocuments.table.type')}</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">{t('auditorDocuments.table.employee')}</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">{t('auditorDocuments.table.date')}</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">{t('auditorDocuments.table.size')}</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-400">{t('auditorDocuments.table.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
@@ -173,7 +175,7 @@ const DocumentosPage: React.FC = () => {
       {documentosFiltrados.length === 0 && (
         <div className="text-center py-12">
           <FileText size={48} className="mx-auto text-slate-300 dark:text-slate-700 mb-4" />
-          <p className="text-slate-500 dark:text-slate-400">No se encontraron documentos</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('auditorDocuments.empty')}</p>
         </div>
       )}
     </div>

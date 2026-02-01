@@ -4,8 +4,10 @@ import Card from '../../components/ui/Card';
 import { useAuth } from '../../hooks/useAuth';
 import { serviciosAPI } from '../../services/serviciosAPI';
 import ActiveBanners from '../../components/layout/ActiveBanners';
+import { useTranslation } from 'react-i18next';
 
 const DashboardAuditor: React.FC = () => {
+  const { t } = useTranslation();
   const { usuario } = useAuth();
   const [estadisticas, setEstadisticas] = useState<{
     total_logs: number | string;
@@ -34,7 +36,7 @@ const DashboardAuditor: React.FC = () => {
         if (err.response?.status === 403) return { error: '403' };
         throw err;
       });
-      
+
       const resumenHoy = await serviciosAPI.auditoria.obtenerResumen({ dias: 1 }).catch(err => {
         if (err.response?.status === 403) return { error: '403' };
         return { total_registros: 0 };
@@ -92,32 +94,32 @@ const DashboardAuditor: React.FC = () => {
 
   const tarjetasEstadisticas = [
     {
-      titulo: 'Total de Logs',
+      titulo: t('auditorDashboard.stats.totalLogs'),
       valor: estadisticas.total_logs,
       icono: FileText,
       color: 'from-blue-500 to-blue-600',
-      descripcion: 'Registros totales',
+      descripcion: t('auditorDashboard.stats.totalRecords'),
     },
     {
-      titulo: 'Actividad Reciente',
+      titulo: t('auditorDashboard.stats.recentActivity'),
       valor: estadisticas.logs_recientes,
       icono: Activity,
       color: 'from-green-500 to-green-600',
-      descripcion: 'Últimas 24 horas',
+      descripcion: t('auditorDashboard.stats.last24h'),
     },
     {
-      titulo: 'Usuarios Activos',
+      titulo: t('auditorDashboard.stats.activeUsers'),
       valor: estadisticas.usuarios_activos,
       icono: Shield,
       color: 'from-purple-500 to-purple-600',
-      descripcion: 'En el sistema',
+      descripcion: t('auditorDashboard.stats.inSystem'),
     },
     {
-      titulo: 'Total Usuarios',
+      titulo: t('auditorDashboard.stats.totalUsers'),
       valor: estadisticas.total_usuarios,
       icono: Shield,
       color: 'from-slate-500 to-slate-600',
-      descripcion: 'Registrados en sistema',
+      descripcion: t('auditorDashboard.stats.registered'),
     },
   ];
 
@@ -125,9 +127,9 @@ const DashboardAuditor: React.FC = () => {
     <div className="animate-fade-in space-y-6">
       {/* Encabezado */}
       <div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Dashboard de Auditoría</h2>
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('auditorDashboard.title')}</h2>
         <p className="text-slate-500 dark:text-slate-400">
-          Monitoreo y análisis del sistema - {usuario?.username}
+          {t('auditorDashboard.subtitle', { user: usuario?.username })}
         </p>
       </div>
 
@@ -159,7 +161,7 @@ const DashboardAuditor: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6">
         {/* Actividad por Módulo */}
-        <Card title="Actividad por Módulo">
+        <Card title={t('auditorDashboard.moduleActivity.title')}>
           <div className="space-y-4">
             {estadisticas.actividad_por_modulo.length > 0 ? (
               estadisticas.actividad_por_modulo.map((item, index) => {
@@ -175,10 +177,10 @@ const DashboardAuditor: React.FC = () => {
                   <div key={index}>
                     <div className="flex justify-between text-sm mb-2">
                       <span className="text-slate-600 dark:text-slate-400">{item.modulo}</span>
-                      <span className="font-semibold text-slate-900 dark:text-white">{item.actividad} acciones</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{item.actividad} {t('auditorDashboard.moduleActivity.actions')}</span>
                     </div>
                     <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
-                      <div 
+                      <div
                         className={`bg-gradient-to-r ${color} h-2 rounded-full transition-all duration-300`}
                         style={{ width: `${Math.min((item.actividad / Number(estadisticas.total_logs || 1)) * 100, 100)}%` }}
                       ></div>
@@ -187,14 +189,14 @@ const DashboardAuditor: React.FC = () => {
                 );
               })
             ) : (
-              <p className="text-center text-slate-500 py-4">No hay actividad registrada</p>
+              <p className="text-center text-slate-500 py-4">{t('auditorDashboard.moduleActivity.empty')}</p>
             )}
           </div>
         </Card>
       </div>
 
       {/* Eventos Recientes */}
-      <Card title="Eventos Recientes del Sistema">
+      <Card title={t('auditorDashboard.recentEvents.title')}>
         <div className="space-y-3">
           {estadisticas.eventos_recientes.length > 0 ? (
             estadisticas.eventos_recientes.map((evento, index) => {
@@ -202,7 +204,7 @@ const DashboardAuditor: React.FC = () => {
               const colors = ['text-green-500', 'text-blue-500', 'text-purple-500', 'text-red-500'];
               const Icono = icons[index % icons.length];
               const color = colors[index % colors.length];
-              
+
               return (
                 <div key={index} className="flex items-start p-4 rounded-lg bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
                   <div className={`p-2 rounded-lg ${color} bg-opacity-10 mr-4`}>
@@ -220,7 +222,7 @@ const DashboardAuditor: React.FC = () => {
               );
             })
           ) : (
-            <p className="text-center text-slate-500 py-4">No hay eventos recientes</p>
+            <p className="text-center text-slate-500 py-4">{t('auditorDashboard.recentEvents.empty')}</p>
           )}
         </div>
       </Card>
@@ -228,33 +230,33 @@ const DashboardAuditor: React.FC = () => {
 
       {/* Estado del Sistema */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card title="Seguridad">
+        <Card title={t('auditorDashboard.status.security')}>
           <div className="text-center">
             <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center">
               <Shield size={32} className="text-white" />
             </div>
-            <p className="text-2xl font-bold text-green-600 dark:text-green-400 mb-1">Óptima</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Sin incidentes críticos</p>
+            <p className="text-2xl font-bold text-green-600 dark:text-green-400 mb-1">{t('auditorDashboard.status.optimal')}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t('auditorDashboard.status.noIncidents')}</p>
           </div>
         </Card>
 
-        <Card title="Rendimiento">
+        <Card title={t('auditorDashboard.status.performance')}>
           <div className="text-center">
             <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
               <Activity size={32} className="text-white" />
             </div>
-            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mb-1">Normal</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Tiempos de respuesta óptimos</p>
+            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mb-1">{t('auditorDashboard.status.normal')}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t('auditorDashboard.status.optimalResponse')}</p>
           </div>
         </Card>
 
-        <Card title="Disponibilidad">
+        <Card title={t('auditorDashboard.status.uptime')}>
           <div className="text-center">
             <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center">
               <CheckCircle size={32} className="text-white" />
             </div>
             <p className="text-2xl font-bold text-purple-600 dark:text-purple-400 mb-1">99.9%</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Últimos 30 días</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t('auditorDashboard.status.last30d')}</p>
           </div>
         </Card>
       </div>

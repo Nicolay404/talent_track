@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { 
-  FileText, Calendar, PlusCircle, History, 
-  CheckCircle, XCircle, Clock, Loader2, UploadCloud, AlertCircle 
+import {
+  FileText, Calendar, PlusCircle, History,
+  CheckCircle, XCircle, Clock, Loader2, UploadCloud, AlertCircle
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import requestsService, { Solicitud } from "../../services/employee/requests.service";
@@ -10,12 +10,12 @@ import requestsService, { Solicitud } from "../../services/employee/requests.ser
 export default function RequestsPage() {
   const { t } = useTranslation();
   const { usuario } = useAuth();
-  
+
   const [activeTab, setActiveTab] = useState<"new" | "history">("new");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [history, setHistory] = useState<Solicitud[]>([]);
-  const [message, setMessage] = useState<{type: 'success'|'error', text: string} | null>(null);
+  const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
   // Estado del Formulario
   const [formData, setFormData] = useState({
@@ -38,7 +38,7 @@ export default function RequestsPage() {
       setHistory(data);
     } catch (error) {
       console.error("Error fetching requests:", error);
-      setMessage({ type: 'error', text: "No se pudieron cargar tus solicitudes." });
+      setMessage({ type: 'error', text: t('employeeRequests.messages.errorLoading') });
     } finally {
       setLoading(false);
     }
@@ -60,28 +60,28 @@ export default function RequestsPage() {
     today.setHours(0, 0, 0, 0);
 
     if (end < start) {
-      setMessage({ type: 'error', text: "La fecha de fin no puede ser menor a la de inicio." });
+      setMessage({ type: 'error', text: t('employeeRequests.messages.dateError') });
       return;
     }
 
     if (start < today) {
-      setMessage({ type: 'error', text: "No puedes solicitar vacaciones antes de la fecha actual." });
+      setMessage({ type: 'error', text: t('employeeRequests.messages.pastDateError') });
       return;
     }
 
     setSending(true);
     try {
       await requestsService.createRequest(formData);
-      setMessage({ type: 'success', text: "Solicitud enviada exitosamente. Tu supervisor ha sido notificado." });
+      setMessage({ type: 'success', text: t('employeeRequests.messages.success') });
       setFormData({ tipo_solicitud: "vacation", fecha_inicio: "", fecha_fin: "", motivo: "", archivo: null });
-      
+
       // Recargar historial real
       await fetchRequests();
-      
+
       setTimeout(() => setActiveTab("history"), 2000); // Ir al historial automáticamente
     } catch (error) {
       console.error("Error creating request:", error);
-      setMessage({ type: 'error', text: "Hubo un problema al enviar tu solicitud. Inténtalo de nuevo." });
+      setMessage({ type: 'error', text: t('employeeRequests.messages.error') });
     } finally {
       setSending(false);
     }
@@ -94,116 +94,115 @@ export default function RequestsPage() {
       REJECTED: "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800",
     };
     const labels: Record<string, string> = {
-      PENDING: "Pendiente",
-      APPROVED: "Aprobado",
-      REJECTED: "Rechazado",
+      PENDING: t('employeeRequests.status.PENDING'),
+      APPROVED: t('employeeRequests.status.APPROVED'),
+      REJECTED: t('employeeRequests.status.REJECTED'),
     };
-    
+
     return <span className={`px-2 py-1 rounded-full text-xs font-bold border ${styles[status] || styles.PENDING}`}>{labels[status] || status}</span>;
   };
 
   // Helper para traducir tipos de solicitud
   const getRequestTypeName = (type: string) => {
     const types: Record<string, string> = {
-        vacation: "Vacaciones",
-        sickLeave: "Permiso Médico",
-        personal: "Permiso Personal",
-        other: "Otros"
+      vacation: t('employeeRequests.form.types.vacation'),
+      sickLeave: t('employeeRequests.form.types.sickLeave'),
+      personal: t('employeeRequests.form.types.personal'),
+      other: t('employeeRequests.form.types.other')
     };
     return types[type] || type;
   };
 
   return (
     <div className="mx-auto max-w-5xl p-6 space-y-8 animate-fade-in text-slate-900 dark:text-slate-100 min-h-screen">
-      
+
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
             <FileText className="text-red-600" />
-            Gestión de Solicitudes
+            {t('employeeRequests.title')}
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">Solicita vacaciones o permisos y revisa el estado de tus trámites.</p>
+          <p className="text-slate-500 dark:text-slate-400 mt-1">{t('employeeRequests.subtitle')}</p>
         </div>
 
-        {/* Tabs de Navegación */ }
+        {/* Tabs de Navegación */}
         <div className="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
           <button
             onClick={() => setActiveTab("new")}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'new' ? 'bg-white dark:bg-slate-800 text-red-600 dark:text-red-400 shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
           >
-            Nueva Solicitud
+            {t('employeeRequests.tabs.new')}
           </button>
           <button
             onClick={() => setActiveTab("history")}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'history' ? 'bg-white dark:bg-slate-800 text-red-600 dark:text-red-400 shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
           >
-            Historial
+            {t('employeeRequests.tabs.history')}
           </button>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">
-        
+
         {/* Columna Izquierda: Saldos (Resumen) */}
         <div className="lg:col-span-1 space-y-6">
-           <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
-              <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-4">Mis Saldos Disponibles</h3>
-              <div className="space-y-4">
-                <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">Días de Vacaciones</span>
-                  <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">15</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">Días Gozados</span>
-                  <span className="text-xl font-bold text-slate-400 dark:text-slate-500">2</span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">Permisos en Proceso</span>
-                  <span className="text-xl font-bold text-amber-500 dark:text-amber-400">1</span>
-                </div>
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
+            <h3 className="font-bold text-slate-800 dark:text-slate-100 mb-4">{t('employeeRequests.balances.title')}</h3>
+            <div className="space-y-4">
+              <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                <span className="text-sm text-slate-600 dark:text-slate-400">{t('employeeRequests.balances.vacationDays')}</span>
+                <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">15</span>
               </div>
-           </div>
-           
-           {/* Hint */}
-           <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800 flex gap-3">
-              <AlertCircle className="text-blue-600 dark:text-blue-400 shrink-0 h-5 w-5" />
-              <p className="text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
-                Recuerda que las solicitudes de vacaciones deben realizarse con al menos 15 días de anticipación según la política interna.
-              </p>
-           </div>
+              <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                <span className="text-sm text-slate-600 dark:text-slate-400">{t('employeeRequests.balances.daysTaken')}</span>
+                <span className="text-xl font-bold text-slate-400 dark:text-slate-500">2</span>
+              </div>
+              <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                <span className="text-sm text-slate-600 dark:text-slate-400">{t('employeeRequests.balances.inProcess')}</span>
+                <span className="text-xl font-bold text-amber-500 dark:text-amber-400">1</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Hint */}
+          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800 flex gap-3">
+            <AlertCircle className="text-blue-600 dark:text-blue-400 shrink-0 h-5 w-5" />
+            <p className="text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
+              {t('employeeRequests.hint')}
+            </p>
+          </div>
         </div>
 
         {/* Columna Derecha: Formulario o Historial */}
         <div className="lg:col-span-2">
-          
+
           {activeTab === "new" && (
             <div className="bg-white dark:bg-slate-900 p-6 md:p-8 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm animate-fade-in">
-              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-6">Crear Nueva Solicitud</h2>
-              
+              <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-6">{t('employeeRequests.form.title')}</h2>
+
               {message && (
                 <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 text-sm font-medium ${message.type === 'success' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400'}`}>
-                  {message.type === 'success' ? <CheckCircle size={18}/> : <XCircle size={18}/>}
+                  {message.type === 'success' ? <CheckCircle size={18} /> : <XCircle size={18} />}
                   {message.text}
                 </div>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
-                
+
                 {/* Tipo de Solicitud */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Tipo de Solicitud</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('employeeRequests.form.type')}</label>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     {['vacation', 'sickLeave', 'personal', 'other'].map((type) => (
                       <button
                         type="button"
                         key={type}
-                        onClick={() => setFormData({...formData, tipo_solicitud: type})}
-                        className={`p-3 text-sm rounded-lg border transition-all text-center ${
-                          formData.tipo_solicitud === type 
-                          ? 'border-red-600 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 font-bold ring-1 ring-red-600' 
-                          : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-600 dark:text-slate-400'
-                        }`}
+                        onClick={() => setFormData({ ...formData, tipo_solicitud: type })}
+                        className={`p-3 text-sm rounded-lg border transition-all text-center ${formData.tipo_solicitud === type
+                            ? 'border-red-600 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 font-bold ring-1 ring-red-600'
+                            : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-600 dark:text-slate-400'
+                          }`}
                       >
                         {getRequestTypeName(type)}
                       </button>
@@ -214,11 +213,11 @@ export default function RequestsPage() {
                 {/* Fechas */}
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Fecha Inicio</label>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('employeeRequests.form.startDate')}</label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-3 text-slate-400 dark:text-slate-500 h-5 w-5" />
-                      <input 
-                        type="date" 
+                      <input
+                        type="date"
                         name="fecha_inicio"
                         required
                         value={formData.fecha_inicio}
@@ -228,11 +227,11 @@ export default function RequestsPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Fecha Fin</label>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('employeeRequests.form.endDate')}</label>
                     <div className="relative">
                       <Calendar className="absolute left-3 top-3 text-slate-400 dark:text-slate-500 h-5 w-5" />
-                      <input 
-                        type="date" 
+                      <input
+                        type="date"
                         name="fecha_fin"
                         required
                         value={formData.fecha_fin}
@@ -245,35 +244,35 @@ export default function RequestsPage() {
 
                 {/* Motivo */}
                 <div>
-                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Motivo / Justificación</label>
-                   <textarea 
-                      name="motivo"
-                      rows={3}
-                      required
-                      placeholder="Describe brevemente el motivo de tu solicitud..."
-                      value={formData.motivo}
-                      onChange={handleInputChange}
-                      className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all resize-none"
-                   />
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('employeeRequests.form.reason')}</label>
+                  <textarea
+                    name="motivo"
+                    rows={3}
+                    required
+                    placeholder={t('employeeRequests.form.reasonPlaceholder')}
+                    value={formData.motivo}
+                    onChange={handleInputChange}
+                    className="w-full p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all resize-none"
+                  />
                 </div>
 
                 {/* Adjuntos (Visual Only for now) */}
                 <div>
-                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Documentos Adjuntos (Opcional)</label>
-                   <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-6 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer">
-                      <UploadCloud className="h-8 w-8 mb-2" />
-                      <span className="text-xs">Click para subir o arrastra archivos aquí</span>
-                   </div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('employeeRequests.form.attachments')}</label>
+                  <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-6 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer">
+                    <UploadCloud className="h-8 w-8 mb-2" />
+                    <span className="text-xs">{t('employeeRequests.form.uploadText')}</span>
+                  </div>
                 </div>
 
                 {/* Submit */}
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={sending}
                   className="w-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 py-3 rounded-xl font-bold hover:bg-black dark:hover:bg-white transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  {sending ? <Loader2 className="animate-spin"/> : <PlusCircle size={20} />}
-                  {sending ? "Procesando..." : "Enviar Solicitud"}
+                  {sending ? <Loader2 className="animate-spin" /> : <PlusCircle size={20} />}
+                  {sending ? t('employeeRequests.form.processing') : t('employeeRequests.form.submit')}
                 </button>
 
               </form>
@@ -282,74 +281,74 @@ export default function RequestsPage() {
 
           {activeTab === "history" && (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden animate-fade-in">
-               <div className="p-6 border-b border-slate-50 dark:border-slate-800">
-                  <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Historial de Solicitudes</h2>
-               </div>
+              <div className="p-6 border-b border-slate-50 dark:border-slate-800">
+                <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t('employeeRequests.history.title')}</h2>
+              </div>
 
-               {loading ? (
-                  <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-slate-400 dark:text-slate-500"/></div>
-               ) : history.length === 0 ? (
-                  <div className="p-10 text-center text-slate-400 dark:text-slate-500">
-                     <History className="h-10 w-10 mx-auto mb-3 opacity-20" />
-                     <p>Aún no tienes solicitudes registradas.</p>
-                  </div>
-               ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                      <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400 font-bold">
-                        <tr>
-                          <th className="px-6 py-4">Tipo</th>
-                          <th className="px-6 py-4">Periodo</th>
-                          <th className="px-6 py-4">Estado</th>
-                          <th className="px-6 py-4 text-right">Acción</th>
+              {loading ? (
+                <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-slate-400 dark:text-slate-500" /></div>
+              ) : history.length === 0 ? (
+                <div className="p-10 text-center text-slate-400 dark:text-slate-500">
+                  <History className="h-10 w-10 mx-auto mb-3 opacity-20" />
+                  <p>{t('employeeRequests.history.empty')}</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs uppercase text-slate-500 dark:text-slate-400 font-bold">
+                      <tr>
+                        <th className="px-6 py-4">{t('employeeRequests.history.table.type')}</th>
+                        <th className="px-6 py-4">{t('employeeRequests.history.table.period')}</th>
+                        <th className="px-6 py-4">{t('employeeRequests.history.table.status')}</th>
+                        <th className="px-6 py-4 text-right">{t('employeeRequests.history.table.action')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
+                      {history.map((req) => (
+                        <tr key={req.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors text-sm">
+                          <td className="px-6 py-4 font-medium text-slate-700 dark:text-slate-300">
+                            {getRequestTypeName(req.tipo_solicitud)}
+                          </td>
+                          <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
+                            <div className="flex flex-col">
+                              <span>{req.fecha_inicio} <span className="text-slate-300 dark:text-slate-600 mx-1">→</span> {req.fecha_fin}</span>
+                              <span className="text-xs text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1">
+                                <Clock size={10} /> {req.created_at}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            {getStatusBadge(req.estado)}
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <div className="flex items-center justify-end gap-3">
+                              {req.estado === 'REJECTED' && (
+                                <button
+                                  onClick={async () => {
+                                    if (window.confirm(t('employeeRequests.messages.escalateConfirm'))) {
+                                      try {
+                                        await requestsService.escalateRequest(req.id);
+                                        fetchRequests();
+                                        setMessage({ type: 'success', text: t('employeeRequests.messages.escalateSuccess') });
+                                      } catch (e) {
+                                        setMessage({ type: 'error', text: t('employeeRequests.messages.escalateError') });
+                                      }
+                                    }
+                                  }}
+                                  className="bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 px-3 py-1 rounded-lg text-xs font-bold hover:bg-orange-200 dark:hover:bg-orange-500/30 transition-all"
+                                >
+                                  {t('employeeRequests.history.actions.escalate')}
+                                </button>
+                              )}
+                              <button className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold underline">{t('employeeRequests.history.actions.viewDetail')}</button>
+                            </div>
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
-                        {history.map((req) => (
-                          <tr key={req.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors text-sm">
-                            <td className="px-6 py-4 font-medium text-slate-700 dark:text-slate-300">
-                               {getRequestTypeName(req.tipo_solicitud)}
-                            </td>
-                            <td className="px-6 py-4 text-slate-600 dark:text-slate-400">
-                               <div className="flex flex-col">
-                                 <span>{req.fecha_inicio} <span className="text-slate-300 dark:text-slate-600 mx-1">→</span> {req.fecha_fin}</span>
-                                 <span className="text-xs text-slate-400 dark:text-slate-500 mt-1 flex items-center gap-1">
-                                    <Clock size={10} /> {req.created_at}
-                                 </span>
-                               </div>
-                            </td>
-                            <td className="px-6 py-4">
-                               {getStatusBadge(req.estado)}
-                            </td>
-                            <td className="px-6 py-4 text-right">
-                               <div className="flex items-center justify-end gap-3">
-                                  {req.estado === 'REJECTED' && (
-                                    <button 
-                                      onClick={async () => {
-                                        if (window.confirm("¿Deseas escalar esta solicitud a RRHH para una segunda revisión?")) {
-                                          try {
-                                            await requestsService.escalateRequest(req.id);
-                                            fetchRequests();
-                                            setMessage({ type: 'success', text: "Solicitud escalada a RRHH." });
-                                          } catch (e) {
-                                            setMessage({ type: 'error', text: "No se pudo escalar la solicitud." });
-                                          }
-                                        }
-                                      }}
-                                      className="bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 px-3 py-1 rounded-lg text-xs font-bold hover:bg-orange-200 dark:hover:bg-orange-500/30 transition-all"
-                                    >
-                                      Escalar a RRHH
-                                    </button>
-                                  )}
-                                  <button className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold underline">Ver detalle</button>
-                               </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-               )}
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { UserPlus, CheckCircle, Clock, FileText, Calendar, Users, Loader2, ChevronRight, Trash2 } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +10,7 @@ import { toast } from 'react-toastify';
 import UserAvatar from '../../components/ui/UserAvatar';
 
 const OnboardingPage: React.FC = () => {
+  const { t } = useTranslation();
   const [procesos, setProcesos] = useState<OnboardingProceso[]>([]);
   const [stats, setStats] = useState<OnboardingStats | null>(null);
   const [empleados, setEmpleados] = useState<Employee[]>([]);
@@ -49,7 +51,7 @@ const OnboardingPage: React.FC = () => {
       setStats(statsData);
     } catch (error) {
       console.error('Error al cargar datos de onboarding:', error);
-      toast.error('Error al conectar con el servidor de onboarding');
+      toast.error(t('rrhh.onboarding.messages.loadError'));
     } finally {
       setCargando(false);
     }
@@ -63,27 +65,27 @@ const OnboardingPage: React.FC = () => {
       setProcesoSeleccionado(detalle);
     } catch (error) {
       console.error('Error al cargar detalle:', error);
-      toast.error('No se pudo cargar la información detallada');
+      toast.error(t('common.error'));
     }
   };
 
   const handleEliminarProceso = async () => {
     if (!procesoSeleccionado) return;
-    
-    if (!window.confirm('¿Estás seguro de cancelar este onboarding? Esta acción eliminará el proceso y todas sus tareas.')) {
+
+    if (!window.confirm(t('rrhh.onboarding.messages.confirmDelete'))) {
       return;
     }
 
     try {
       setCargando(true);
       await onboardingService.delete(procesoSeleccionado.id);
-      toast.success('Proceso de onboarding eliminado correctamente');
+      toast.success(t('rrhh.onboarding.messages.deleteSuccess'));
       setMostrarModalDetalle(false);
       setProcesoSeleccionado(null);
       await cargarDatos();
     } catch (error) {
       console.error('Error al eliminar proceso:', error);
-      toast.error('Error al intentar eliminar el proceso');
+      toast.error(t('rrhh.onboarding.messages.deleteError'));
     } finally {
       setCargando(false);
     }
@@ -98,10 +100,10 @@ const OnboardingPage: React.FC = () => {
     const prevProcesosList = [...procesos];
 
     // 2. Aplicamos cambio inmediato en la interfaz
-    const nuevasTareas = procesoSeleccionado.tareas?.map(t => 
+    const nuevasTareas = procesoSeleccionado.tareas?.map(t =>
       t.id === taskId ? { ...t, completada: !currentStatus } : t
     );
-    
+
     // Calculamos progreso local aproximado (opcional, el backend lo devolverá exacto)
     const total = nuevasTareas?.length || 1;
     const completadas = nuevasTareas?.filter(t => t.completada).length || 0;
@@ -121,7 +123,7 @@ const OnboardingPage: React.FC = () => {
       setCargandoTarea(taskId);
       // 3. Llamada al API (Toggle)
       const result = await onboardingService.toggleTask(taskId);
-      
+
       // 4. Sincronizamos con el progreso real del backend
       const procesoFinal = {
         ...procesoActualizado,
@@ -131,14 +133,14 @@ const OnboardingPage: React.FC = () => {
 
       setProcesoSeleccionado(procesoFinal);
       setProcesos(prev => prev.map(p => p.id === procesoSeleccionado.id ? procesoFinal : p));
-      
+
       if (result.completada) {
-        toast.success('Tarea marcada como completada');
+        toast.success(t('rrhh.onboarding.messages.taskCompleted'));
       }
 
     } catch (error) {
       console.error('Error al cambiar estado de tarea:', error);
-      toast.error('No se pudo guardar el cambio. Reintentando...');
+      toast.error(t('common.error'));
       // 5. ROLLBACK en caso de error
       setProcesoSeleccionado(prevProceso);
       setProcesos(prevProcesosList);
@@ -159,10 +161,10 @@ const OnboardingPage: React.FC = () => {
         empleado: formNuevo.empleado_id,
         fecha_inicio: formNuevo.fecha_inicio,
       };
-      
+
       await onboardingService.create(payload as any);
       setMostrarModalNuevo(false);
-      toast.success('Proceso de onboarding iniciado');
+      toast.success(t('rrhh.onboarding.messages.createSuccess'));
       cargarDatos();
       setFormNuevo({
         empleado_id: '',
@@ -170,9 +172,9 @@ const OnboardingPage: React.FC = () => {
       });
     } catch (error: any) {
       console.error('Error al crear proceso:', error);
-      
+
       // Intentamos extraer un mensaje de error específico del backend
-      let mensajeError = 'Error al crear el proceso';
+      let mensajeError = t('rrhh.onboarding.messages.createError');
       if (error.response?.data) {
         const data = error.response.data;
         if (data.detail) {
@@ -183,7 +185,7 @@ const OnboardingPage: React.FC = () => {
           mensajeError = data.non_field_errors[0];
         }
       }
-      
+
       toast.error(mensajeError);
     }
   };
@@ -192,7 +194,7 @@ const OnboardingPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center h-64">
         <Loader2 className="animate-spin text-brand-600 mb-4" size={48} />
-        <p className="text-slate-500">Cargando dashboard de incorporación...</p>
+        <p className="text-slate-500">{t('rrhh.onboarding.loading')}</p>
       </div>
     );
   }
@@ -201,22 +203,22 @@ const OnboardingPage: React.FC = () => {
     <div className="animate-fade-in space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Panel de Onboarding</h2>
-          <p className="text-slate-500 dark:text-slate-400">Seguimiento en tiempo real de nuevas incorporaciones</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('rrhh.onboarding.title')}</h2>
+          <p className="text-slate-500 dark:text-slate-400">{t('rrhh.onboarding.subtitle')}</p>
         </div>
         <Button onClick={() => setMostrarModalNuevo(true)}>
           <UserPlus size={20} className="mr-2" />
-          Iniciar Incorporación
+          {t('rrhh.onboarding.startOnboarding')}
         </Button>
       </div>
 
       {/* Estadísticas Reales */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { titulo: 'En Progreso', valor: stats?.en_progreso || 0, icono: Clock, color: 'from-orange-500 to-orange-600' },
-          { titulo: 'Completados', valor: stats?.completados || 0, icono: CheckCircle, color: 'from-green-500 to-green-600' },
-          { titulo: 'Pendientes', valor: stats?.pendiente || 0, icono: Calendar, color: 'from-blue-500 to-blue-600' },
-          { titulo: 'Total Histórico', valor: stats?.total || 0, icono: Users, color: 'from-purple-500 to-purple-600' },
+          { titulo: t('rrhh.onboarding.stats.inProgress'), valor: stats?.en_progreso || 0, icono: Clock, color: 'from-orange-500 to-orange-600' },
+          { titulo: t('rrhh.onboarding.stats.completed'), valor: stats?.completados || 0, icono: CheckCircle, color: 'from-green-500 to-green-600' },
+          { titulo: t('rrhh.onboarding.stats.pending'), valor: stats?.pendiente || 0, icono: Calendar, color: 'from-blue-500 to-blue-600' },
+          { titulo: t('rrhh.onboarding.stats.totalHistory'), valor: stats?.total || 0, icono: Users, color: 'from-purple-500 to-purple-600' },
         ].map((stat, index) => {
           const Icono = stat.icono;
           return (
@@ -233,22 +235,22 @@ const OnboardingPage: React.FC = () => {
 
       {/* Lista de procesos activos (API CONSUMPTION) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card title="Procesos de Onboarding Activos" className="lg:col-span-2">
+        <Card title={t('rrhh.onboarding.activeProcesses')} className="lg:col-span-2">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {procesos.length > 0 ? (
               procesos.map((proceso) => (
-                <div 
-                  key={proceso.id} 
+                <div
+                  key={proceso.id}
                   className="group relative p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-500 transition-all cursor-pointer shadow-sm hover:shadow-md"
                   onClick={() => handleVerDetalle(proceso)}
                 >
                   <div className="flex items-center gap-4 mb-4">
                     <div className="relative">
-                      <UserAvatar 
-                        src={proceso.avatar_url} 
-                        name={proceso.nombre_empleado} 
-                        size={56} 
-                        className="border-2 border-brand-100" 
+                      <UserAvatar
+                        src={proceso.avatar_url}
+                        name={proceso.nombre_empleado}
+                        size={56}
+                        className="border-2 border-brand-100"
                       />
                       <div className="absolute -bottom-1 -right-1 bg-white dark:bg-slate-900 rounded-full p-1 shadow-sm">
                         <div className={`w-3 h-3 rounded-full ${proceso.progreso === 100 ? 'bg-green-500' : 'bg-orange-500 animate-pulse'}`}></div>
@@ -263,14 +265,13 @@ const OnboardingPage: React.FC = () => {
 
                   <div className="space-y-2">
                     <div className="flex justify-between items-end">
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Progreso</span>
+                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">{t('rrhh.onboarding.progress')}</span>
                       <span className="text-sm font-black text-brand-600">{proceso.progreso}%</span>
                     </div>
                     <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
-                      <div 
-                        className={`h-full rounded-full transition-all duration-1000 ${
-                          proceso.progreso === 100 ? 'bg-green-500' : 'bg-brand-500'
-                        }`}
+                      <div
+                        className={`h-full rounded-full transition-all duration-1000 ${proceso.progreso === 100 ? 'bg-green-500' : 'bg-brand-500'
+                          }`}
                         style={{ width: `${proceso.progreso}%` }}
                       ></div>
                     </div>
@@ -278,7 +279,7 @@ const OnboardingPage: React.FC = () => {
                       <span className="flex items-center gap-1">
                         <Calendar size={10} /> {new Date(proceso.fecha_inicio).toLocaleDateString()}
                       </span>
-                      <span>{proceso.tareas_completadas}/{proceso.total_tareas} TAREAS</span>
+                      <span>{proceso.tareas_completadas}/{proceso.total_tareas} {t('rrhh.onboarding.tasks')}</span>
                     </div>
                   </div>
                 </div>
@@ -286,9 +287,9 @@ const OnboardingPage: React.FC = () => {
             ) : (
               <div className="col-span-full text-center py-12 bg-slate-50 dark:bg-slate-800/50 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700">
                 <Users className="mx-auto text-slate-300 mb-3" size={48} />
-                <p className="text-slate-500 font-medium">No hay procesos activos actualmente.</p>
+                <p className="text-slate-500 font-medium">{t('rrhh.onboarding.noActiveProcesses')}</p>
                 <Button variant="outline" size="sm" className="mt-4" onClick={() => setMostrarModalNuevo(true)}>
-                  Iniciar primer proceso
+                  {t('rrhh.onboarding.startFirstProcess')}
                 </Button>
               </div>
             )}
@@ -303,22 +304,22 @@ const OnboardingPage: React.FC = () => {
             <div className="p-6 bg-gradient-to-r from-brand-600 to-brand-700 text-white">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <UserAvatar 
-                    src={procesoSeleccionado.avatar_url} 
-                    name={procesoSeleccionado.nombre_empleado} 
-                    size={64} 
-                    className="rounded-2xl border border-white/30" 
+                  <UserAvatar
+                    src={procesoSeleccionado.avatar_url}
+                    name={procesoSeleccionado.nombre_empleado}
+                    size={64}
+                    className="rounded-2xl border border-white/30"
                   />
                   <div>
                     <h3 className="text-2xl font-black">{procesoSeleccionado.nombre_empleado}</h3>
                     <p className="text-brand-100 font-medium flex items-center gap-2">
-                       <FileText size={14} /> {procesoSeleccionado.puesto_empleado}
+                      <FileText size={14} /> {procesoSeleccionado.puesto_empleado}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-4xl font-black">{procesoSeleccionado.progreso}%</div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-200">Completado</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-200">{t('rrhh.onboarding.modal.completed')}</p>
                 </div>
               </div>
             </div>
@@ -326,16 +327,15 @@ const OnboardingPage: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Fecha de Inicio</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">{t('rrhh.onboarding.modal.startDate')}</p>
                   <p className="font-bold text-slate-700 dark:text-slate-200">
                     {new Date(procesoSeleccionado.fecha_inicio).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Estado</p>
-                  <span className={`text-xs font-black px-2 py-0.5 rounded-full ${
-                    procesoSeleccionado.progreso === 100 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
-                  }`}>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">{t('rrhh.onboarding.modal.status')}</p>
+                  <span className={`text-xs font-black px-2 py-0.5 rounded-full ${procesoSeleccionado.progreso === 100 ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+                    }`}>
                     {procesoSeleccionado.estado}
                   </span>
                 </div>
@@ -344,25 +344,23 @@ const OnboardingPage: React.FC = () => {
               <div>
                 <h4 className="text-sm font-black text-slate-900 dark:text-white mb-4 uppercase tracking-wider flex items-center gap-2">
                   <CheckCircle size={18} className="text-brand-600" />
-                  Listado de Tareas Asignadas
+                  {t('rrhh.onboarding.modal.tasksList')}
                 </h4>
                 <div className="space-y-3">
                   {procesoSeleccionado.tareas && procesoSeleccionado.tareas.length > 0 ? (
                     procesoSeleccionado.tareas.map((tarea) => (
-                      <div 
-                        key={tarea.id} 
-                        className={`group flex items-center gap-4 p-4 rounded-xl border transition-all ${
-                          tarea.completada 
-                            ? 'bg-green-50/50 border-green-100 opacity-75' 
+                      <div
+                        key={tarea.id}
+                        className={`group flex items-center gap-4 p-4 rounded-xl border transition-all ${tarea.completada
+                            ? 'bg-green-50/50 border-green-100 opacity-75'
                             : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-brand-300'
-                        }`}
-                      >
-                        <div 
-                          className={`flex-shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors cursor-pointer ${
-                            tarea.completada 
-                              ? 'bg-green-500 border-green-500 text-white' 
-                              : 'border-slate-300 group-hover:border-brand-500'
                           }`}
+                      >
+                        <div
+                          className={`flex-shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors cursor-pointer ${tarea.completada
+                              ? 'bg-green-500 border-green-500 text-white'
+                              : 'border-slate-300 group-hover:border-brand-500'
+                            }`}
                           onClick={() => handleToggleTask(tarea.id, tarea.completada)}
                         >
                           {cargandoTarea === tarea.id ? (
@@ -372,39 +370,37 @@ const OnboardingPage: React.FC = () => {
                           ) : null}
                         </div>
                         <div className="flex-1">
-                          <h5 className={`text-sm font-bold transition-all ${
-                            tarea.completada 
-                              ? 'text-slate-400 line-through' 
+                          <h5 className={`text-sm font-bold transition-all ${tarea.completada
+                              ? 'text-slate-400 line-through'
                               : 'text-slate-800 dark:text-slate-200'
-                          }`}>
+                            }`}>
                             {tarea.titulo}
                           </h5>
-                          <p className={`text-xs font-medium transition-all ${
-                            tarea.completada ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
-                          }`}>
-                            Responsable: <span className={tarea.completada ? 'text-slate-300' : 'text-brand-600'}>{tarea.rol_responsable}</span> • Día Sugerido: {tarea.dia_esperado}
+                          <p className={`text-xs font-medium transition-all ${tarea.completada ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
+                            }`}>
+                            {t('rrhh.onboarding.modal.responsible')}: <span className={tarea.completada ? 'text-slate-300' : 'text-brand-600'}>{tarea.rol_responsable}</span> • {t('rrhh.onboarding.modal.suggestedDay')}: {tarea.dia_esperado}
                           </p>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <p className="text-center py-4 text-slate-400 text-sm">Este proceso aún no tiene tareas generadas.</p>
+                    <p className="text-center py-4 text-slate-400 text-sm">{t('rrhh.onboarding.modal.noTasks')}</p>
                   )}
                 </div>
               </div>
             </div>
 
             <div className="p-6 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="w-full sm:w-auto text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
                 onClick={handleEliminarProceso}
               >
                 <Trash2 size={16} className="mr-2" />
-                Eliminar Proceso
+                {t('rrhh.onboarding.modal.deleteProcess')}
               </Button>
               <Button variant="outline" className="w-full sm:w-auto" onClick={() => setMostrarModalDetalle(false)}>
-                Cerrar Panel
+                {t('rrhh.onboarding.modal.closePanel')}
               </Button>
             </div>
           </Card>
@@ -415,11 +411,11 @@ const OnboardingPage: React.FC = () => {
       {mostrarModalNuevo && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <Card className="max-w-md w-full p-8">
-            <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">Nuevo Onboarding</h3>
-            <p className="text-sm text-slate-500 mb-6 font-medium">Inicia un nuevo flujo de trabajo para un colaborador.</p>
+            <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">{t('rrhh.onboarding.modal.newTitle')}</h3>
+            <p className="text-sm text-slate-500 mb-6 font-medium">{t('rrhh.onboarding.modal.newSubtitle')}</p>
             <form className="space-y-4" onSubmit={handleCrearProceso}>
               <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">Seleccionar Empleado</label>
+                <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">{t('rrhh.onboarding.modal.selectEmployee')}</label>
                 <select
                   name="empleado_id"
                   required
@@ -427,14 +423,14 @@ const OnboardingPage: React.FC = () => {
                   onChange={manejarCambioForm}
                   className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-bold"
                 >
-                  <option value="">Buscar empleado...</option>
+                  <option value="">{t('rrhh.onboarding.modal.searchEmployee')}</option>
                   {empleados.map(emp => (
                     <option key={emp.id} value={emp.id}>{emp.nombres} {emp.apellidos}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">Fecha de Ingreso</label>
+                <label className="block text-[10px] font-black text-slate-400 uppercase mb-1">{t('rrhh.onboarding.modal.entryDate')}</label>
                 <input
                   type="date"
                   name="fecha_inicio"
@@ -445,8 +441,8 @@ const OnboardingPage: React.FC = () => {
                 />
               </div>
               <div className="flex gap-3 pt-4">
-                <Button type="button" variant="outline" className="flex-1" onClick={() => setMostrarModalNuevo(false)}>Cancelar</Button>
-                <Button type="submit" className="flex-1">Iniciar Flujo</Button>
+                <Button type="button" variant="outline" className="flex-1" onClick={() => setMostrarModalNuevo(false)}>{t('rrhh.onboarding.modal.cancel')}</Button>
+                <Button type="submit" className="flex-1">{t('rrhh.onboarding.modal.startFlow')}</Button>
               </div>
             </form>
           </Card>

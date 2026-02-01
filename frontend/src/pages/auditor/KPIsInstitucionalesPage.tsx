@@ -272,11 +272,10 @@ export default function KPIsInstitucionalesPage() {
               </div>
               <div>
                 <p className="text-xs text-gray-500">{t('auditor.kpis.variation', 'Variación')}</p>
-                <p className={`text-xl font-bold ${
-                  kpi.ultima_medicion?.variacion > 0 ? 'text-green-600' : 
-                  kpi.ultima_medicion?.variacion < 0 ? 'text-red-600' : 'text-gray-600'
-                }`}>
-                  {kpi.ultima_medicion?.variacion 
+                <p className={`text-xl font-bold ${kpi.ultima_medicion?.variacion > 0 ? 'text-green-600' :
+                    kpi.ultima_medicion?.variacion < 0 ? 'text-red-600' : 'text-gray-600'
+                  }`}>
+                  {kpi.ultima_medicion?.variacion
                     ? `${kpi.ultima_medicion.variacion > 0 ? '+' : ''}${kpi.ultima_medicion.variacion}%`
                     : '—'}
                 </p>
@@ -358,10 +357,9 @@ export default function KPIsInstitucionalesPage() {
                         <td className="px-4 py-3 text-sm text-gray-900 text-right">
                           {med.valor}{tendencia.kpi.unidad_medida}
                         </td>
-                        <td className={`px-4 py-3 text-sm text-right ${
-                          med.variacion && med.variacion > 0 ? 'text-green-600' :
-                          med.variacion && med.variacion < 0 ? 'text-red-600' : 'text-gray-500'
-                        }`}>
+                        <td className={`px-4 py-3 text-sm text-right ${med.variacion && med.variacion > 0 ? 'text-green-600' :
+                            med.variacion && med.variacion < 0 ? 'text-red-600' : 'text-gray-500'
+                          }`}>
                           {med.variacion ? `${med.variacion > 0 ? '+' : ''}${med.variacion}%` : '—'}
                         </td>
                         <td className="px-4 py-3 text-center">
@@ -422,7 +420,7 @@ export default function KPIsInstitucionalesPage() {
                     value={formMedicion.valor}
                     onChange={(e) => setFormMedicion({ ...formMedicion, valor: e.target.value })}
                     className="mt-1 block w-full rounded-lg border-gray-300 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder={`Objetivo: ${kpiSeleccionado.valor_objetivo}`}
+                    placeholder={`${t('auditor.kpis.objective')}: ${kpiSeleccionado.valor_objetivo}`}
                   />
                 </div>
                 <div>

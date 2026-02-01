@@ -103,6 +103,38 @@
     "empleado": "Empleado",
     "auditor": "Auditor"
   },
+  "documents": {
+    "title": "Documentos Institucionales",
+    "subtitle": "Gestiona políticas, procedimientos y manuales de la organización",
+    "newDocument": "Nuevo Documento Institucional",
+    "code": "Código",
+    "documentTitle": "Título",
+    "responsible": "Responsable",
+    "version": "Versión",
+    "type": "Tipo",
+    "description": "Descripción",
+    "requiresAcceptance": "Requiere aceptación de empleados",
+    "status": "Estado",
+    "scope": "Alcance",
+    "assignedUnits": "Unidades asignadas",
+    "versionHistory": "Historial de versiones",
+    "noVersions": "No hay versiones registradas",
+    "approved": "Aprobado",
+    "total": "Total",
+    "active": "Vigentes",
+    "drafts": "Borradores",
+    "policies": "Políticas",
+    "procedures": "Procedimientos",
+    "manuals": "Manuales",
+    "searchPlaceholder": "Buscar por código o título...",
+    "allTypes": "Todos los tipos",
+    "allStatuses": "Todos los estados",
+    "draft": "Borrador",
+    "review": "En revisión",
+    "obsolete": "Obsoleto",
+    "noDocuments": "No hay documentos institucionales",
+    "approve": "Aprobar"
+  },
   "dashboard": {
     "welcome": "Bienvenido",
     "overview": "Resumen General",
@@ -172,7 +204,34 @@
     "salary": "Salario",
     "contract": "Contrato",
     "manager": "Supervisor",
-    "directReports": "Reportes Directos"
+    "directReports": "Reportes Directos",
+    "export": "Exportar",
+    "total": "Total Empleados",
+    "active": "Activos",
+    "inactive": "Inactivos",
+    "searchPlaceholder": "Buscar por nombre, email o código...",
+    "allRoles": "Todos los Roles",
+    "allPositions": "Todos los Cargos",
+    "allStatuses": "Todos",
+    "employee": "Empleado",
+    "contact": "Contacto",
+    "positionRole": "Cargo / Rol",
+    "status": "Estado",
+    "actions": "Acciones",
+    "noPosition": "Sin puesto",
+    "noRoles": "Sin roles",
+    "protected": "Protegido",
+    "noEmployees": "No se encontraron empleados",
+    "loading": "Cargando empleados...",
+    "confirmDeleteTitle": "Confirmar Eliminación",
+    "confirmDeleteMessage": "¿Está seguro que desea eliminar al empleado {{name}}? Esta acción no se puede deshacer.",
+    "delete": "Eliminar",
+    "successCreate": "Empleado creado exitosamente",
+    "successUpdate": "Empleado actualizado correctamente",
+    "successDelete": "Empleado eliminado correctamente",
+    "assignContractQuestion": "¿Deseas asignar un contrato ahora?",
+    "errorProcess": "Error al procesar el colaborador",
+    "errorDelete": "No se pudo eliminar el empleado."
   },
   "companies": {
     "title": "Gestión de Empresas",
@@ -353,6 +412,8 @@
     "sessionTimeout": "Tiempo de Sesión"
   },
   "errors": {
+    "loadingReports": "Error al cargar reportes",
+    "generatingReport": "Error al generar reporte",
     "generic": "Ha ocurrido un error",
     "networkError": "Error de conexión",
     "unauthorized": "No autorizado",
@@ -374,36 +435,6 @@
     "updatedSuccessfully": "Actualizado exitosamente",
     "operationCancelled": "Operación cancelada",
     "noChanges": "No hay cambios para guardar"
-  },
-  "documents": {
-    "title": "Documentos Institucionales",
-    "subtitle": "Gestiona políticas, procedimientos y manuales de la organización",
-    "newDocument": "Nuevo Documento",
-    "code": "Código",
-    "documentTitle": "Título",
-    "type": "Tipo",
-    "version": "Versión",
-    "status": "Estado",
-    "scope": "Alcance",
-    "description": "Descripción",
-    "responsible": "Responsable",
-    "requiresAcceptance": "Requiere aceptación de empleados",
-    "total": "Total",
-    "active": "Vigentes",
-    "drafts": "Borradores",
-    "policies": "Políticas",
-    "allTypes": "Todos los tipos",
-    "allStatuses": "Todos los estados",
-    "draft": "Borrador",
-    "review": "En revisión",
-    "approved": "Aprobado",
-    "obsolete": "Obsoleto",
-    "searchPlaceholder": "Buscar por código o título...",
-    "noDocuments": "No hay documentos institucionales",
-    "versionHistory": "Historial de versiones",
-    "noVersions": "No hay versiones registradas",
-    "assignedUnits": "Unidades asignadas",
-    "approve": "Aprobar"
   },
   "compliance": {
     "title": "Cumplimiento Documental",
@@ -541,7 +572,513 @@
       "recommendations": "Recomendaciones",
       "digitallySigned": "Firmado Digitalmente",
       "generatedAt": "Fecha de generación",
-      "confirmDelete": "¿Eliminar este informe?"
+      "confirmDelete": "¿Eliminar este informe?",
+      "defaults": {
+        "title": "Informe de Auditoría",
+        "executiveSummary": "Informe generado automáticamente por el sistema.",
+        "conclusions": "Sin conclusiones específicas registradas."
+      },
+      "processes": {
+        "permisos": "Permisos",
+        "vacaciones": "Vacaciones",
+        "fichajes": "Fichajes",
+        "horas_extra": "Horas Extra"
+      },
+      "systemReports": {
+        "title": "Reportes del Sistema",
+        "subtitle": "Análisis y métricas del sistema completo",
+        "export": "Exportar Reporte",
+        "loading": "Cargando reportes...",
+        "cards": {
+          "activeCompanies": "Empresas Activas",
+          "percentTotal": "% del total",
+          "activeEmployees": "Empleados Activos",
+          "pendingRequests": "Solicitudes Pendientes",
+          "attentionRequired": "Requieren atención",
+          "avgAttendance": "Asistencia Promedio",
+          "lastWeek": "Última semana"
+        },
+        "charts": {
+          "companiesStatus": "Estado de Empresas",
+          "employeesStatus": "Estado de Empleados",
+          "monthlyActivity": "Actividad Mensual",
+          "weeklyAttendance": "Asistencia Semanal (%)",
+          "active": "Activas",
+          "inactive": "Inactivas",
+          "activeEmpl": "Activos",
+          "inactiveEmpl": "Inactivos",
+          "requests": "Solicitudes",
+          "tasks": "Tareas",
+          "attendancePct": "% Asistencia"
+        },
+        "summary": {
+          "title": "Resumen Detallado",
+          "companies": "Empresas",
+          "total": "Total:",
+          "active": "Activas:",
+          "inactive": "Inactivas:",
+          "employees": "Empleados",
+          "activeEmpl": "Activos:",
+          "inactiveEmpl": "Inactivos:",
+          "activity": "Actividad",
+          "pendingRequests": "Solicitudes Pendientes:",
+          "pendingTasks": "Tareas Pendientes:",
+          "avgAttendance": "Asistencia Promedio:"
+        },
+        "exportContent": {
+          "header": "REPORTE DEL SISTEMA",
+          "companies": "EMPRESAS",
+          "companiesActive": "Empresas Activas",
+          "companiesInactive": "Empresas Inactivas",
+          "companiesTotal": "Total Empresas",
+          "employees": "EMPLEADOS",
+          "employeesTotal": "Total Empleados",
+          "employeesActive": "Empleados Activos",
+          "employeesInactive": "Empleados Inactivos",
+          "activity": "ACTIVIDAD",
+          "requests": "Solicitudes Pendientes",
+          "tasks": "Tareas Pendientes",
+          "attendance": "Asistencia Promedio",
+          "footer": "Generado automáticamente por TalentTrack"
+        }
+      }
+    }
+  },
+  "rrhh": {
+    "attendance": {
+      "title": "Control de Asistencia",
+      "subtitle": "Gestión y seguimiento de asistencia de empleados",
+      "export": "Exportar Reporte",
+      "clearFilters": "Limpiar Filtros",
+      "selectedRange": "Rango seleccionado:",
+      "selectEnd": "(Seleccione fin)",
+      "selectEndHint": "Seleccione otra fecha para completar el rango",
+      "loading": "Cargando registros de asistencia...",
+      "stats": {
+        "daysWorked": "Días Trabajados",
+        "thisMonth": "Este mes",
+        "avgTime": "Tiempo Promedio",
+        "perDay": "Por día",
+        "punctuality": "Puntualidad",
+        "lateness": "Tardanzas"
+      },
+      "views": {
+        "list": "Lista",
+        "calendar": "Calendario"
+      },
+      "table": {
+        "date": "Fecha",
+        "employee": "Empleado",
+        "checkIn": "Hora Entrada",
+        "checkOut": "Hora Salida",
+        "hoursWorked": "Horas Trabajadas",
+        "status": "Estado",
+        "inProgress": "En curso",
+        "late": "Tardanza",
+        "punctual": "Puntual",
+        "noRecords": "No hay registros de asistencia disponibles",
+        "titleList": "Registros de Asistencia Recientes",
+        "titleRange": "Asistencia del Rango Seleccionado"
+      },
+      "calendar": {
+        "records": "reg.",
+        "more": "más"
+      }
+    },
+    "performance": {
+      "title": "Gestión de Desempeño",
+      "subtitle": "Evaluaciones y métricas del equipo",
+      "newEvaluation": "Nueva Evaluación",
+      "stats": {
+        "avgScore": "Promedio General",
+        "evaluated": "Evaluados",
+        "pending": "Pendientes",
+        "topPerformers": "Top Performers"
+      },
+      "topPerformersTitle": "Top Performers del Mes",
+      "distributionTitle": "Distribución de Calificaciones",
+      "recentEvaluations": "Evaluaciones Recientes",
+      "distribution": {
+        "excellent": "Excelente (90-100)",
+        "veryGood": "Muy Bueno (80-89)",
+        "good": "Bueno (70-79)",
+        "regular": "Regular (<70)",
+        "employees": "empleados"
+      },
+      "table": {
+        "employee": "Empleado",
+        "period": "Periodo",
+        "score": "Puntaje",
+        "status": "Estado",
+        "actions": "Acciones",
+        "view": "Ver",
+        "evaluate": "Evaluar",
+        "empty": "No hay evaluaciones completadas aún"
+      },
+      "modal": {
+        "title": "Nueva Evaluación de Desempeño",
+        "employee": "Empleado",
+        "selectEmployee": "Seleccione un empleado...",
+        "period": "Periodo",
+        "productivity": "Productividad",
+        "quality": "Calidad",
+        "teamwork": "Trabajo en equipo",
+        "comments": "Comentarios",
+        "cancel": "Cancelar",
+        "save": "Guardar Evaluación",
+        "success": "Evaluación guardada con éxito",
+        "error": "Error al guardar evaluación"
+      }
+    },
+    "documents": {
+      "title": "Gestión de Documentos",
+      "subtitle": "Administra todos los documentos del sistema",
+      "upload": "Subir Documento",
+      "search": "Buscar documentos...",
+      "types": {
+        "all": "Todos los tipos",
+        "contract": "Contratos",
+        "payroll": "Nóminas",
+        "evaluation": "Evaluaciones",
+        "certificate": "Certificados",
+        "other": "Otros"
+      },
+      "noDescription": "Sin descripción",
+      "uploaded": "Subido",
+      "download": "Descargar",
+      "noDocuments": "No se encontraron documentos",
+      "modal": {
+        "title": "Subir Documento",
+        "name": "Nombre del documento",
+        "type": "Tipo de documento",
+        "description": "Descripción (opcional)",
+        "file": "Archivo",
+        "cancel": "Cancelar",
+        "upload": "Subir"
+      },
+      "confirmDelete": "¿Estás seguro de eliminar este documento?"
+    },
+    "kpis": {
+      "title": "KPIs del Equipo",
+      "subtitle": "Definición y seguimiento de KPIs para la empresa actual",
+      "definitionsTab": "Definiciones KPI",
+      "assignmentsTab": "KPIs por Empleado",
+      "newDefinition": "Nueva Definición",
+      "newAssignment": "Asignar KPI",
+      "noDefinitions": "No hay definiciones de KPI configuradas",
+      "noAssignments": "No hay KPIs asignados",
+      "assignedTitle": "KPIs Asignados",
+      "definitionsTitle": "Definiciones de KPI",
+      "searchAssign": "Buscar por empleado o KPI...",
+      "table": {
+        "name": "Nombre",
+        "defaultGoal": "Meta por Defecto",
+        "frequency": "Frecuencia",
+        "unit": "Unidad",
+        "status": "Estado",
+        "actions": "Acciones",
+        "employee": "Empleado",
+        "kpi": "KPI",
+        "period": "Período",
+        "progress": "Progreso"
+      },
+      "modal": {
+        "newDefTitle": "Nueva Definición KPI",
+        "editDefTitle": "Editar Definición KPI",
+        "assignTitle": "Asignar KPI a Empleado",
+        "name": "Nombre",
+        "description": "Descripción",
+        "unit": "Unidad de Medida",
+        "frequency": "Frecuencia",
+        "metaDefault": "Meta por Defecto",
+        "targetValue": "Valor objetivo",
+        "selectEmployee": "Seleccionar Empleado",
+        "selectKPI": "Seleccionar KPI",
+        "startDate": "Fecha Inicio",
+        "endDate": "Fecha Fin",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "create": "Crear",
+        "update": "Actualizar",
+        "assign": "Asignar",
+        "saving": "Guardando...",
+        "assigning": "Asignando..."
+      },
+      "frequencies": {
+        "monthly": "Mensual",
+        "quarterly": "Trimestral"
+      },
+      "units": {
+        "percentage": "Porcentaje (%)",
+        "hours": "Horas",
+        "points": "Puntos",
+        "number": "Número / Unidades"
+      }
+    },
+    "onboarding": {
+      "title": "Panel de Onboarding",
+      "subtitle": "Seguimiento en tiempo real de nuevas incorporaciones",
+      "startOnboarding": "Iniciar Incorporación",
+      "activeProcesses": "Procesos de Onboarding Activos",
+      "noActiveProcesses": "No hay procesos activos actualmente.",
+      "startFirstProcess": "Iniciar primer proceso",
+      "progress": "Progreso",
+      "tasks": "TAREAS",
+      "loading": "Cargando dashboard de incorporación...",
+      "stats": {
+        "inProgress": "En Progreso",
+        "completed": "Completados",
+        "pending": "Pendientes",
+        "totalHistory": "Total Histórico"
+      },
+      "modal": {
+        "detailTitle": "Detalle del Proceso",
+        "startDate": "Fecha de Inicio",
+        "status": "Estado",
+        "tasksList": "Listado de Tareas Asignadas",
+        "responsible": "Responsable",
+        "suggestedDay": "Día Sugerido",
+        "noTasks": "Este proceso aún no tiene tareas generadas.",
+        "deleteProcess": "Eliminar Proceso",
+        "closePanel": "Cerrar Panel",
+        "newTitle": "Nuevo Onboarding",
+        "newSubtitle": "Inicia un nuevo flujo de trabajo para un colaborador.",
+        "selectEmployee": "Seleccionar Empleado",
+        "searchEmployee": "Buscar empleado...",
+        "entryDate": "Fecha de Ingreso",
+        "cancel": "Cancelar",
+        "startFlow": "Iniciar Flujo",
+        "completed": "Completado"
+      },
+      "messages": {
+        "confirmDelete": "¿Estás seguro de cancelar este onboarding? Esta acción eliminará el proceso y todas sus tareas.",
+        "deleteSuccess": "Proceso de onboarding eliminado correctamente",
+        "deleteError": "Error al intentar eliminar el proceso",
+        "taskCompleted": "Tarea marcada como completada",
+        "createSuccess": "Proceso de onboarding iniciado",
+        "createError": "Error al crear el proceso",
+        "loadError": "Error al conectar con el servidor de onboarding"
+      }
+    },
+    "organigram": {
+      "title": "Organigrama de la Empresa",
+      "subtitle": "Estructura organizacional basada en reportes reales",
+      "views": {
+        "structural": "Estructural",
+        "hierarchy": "Jerarquía",
+        "list": "Lista"
+      },
+      "stats": {
+        "totalEmployees": "Empleados Totales",
+        "units": "Unidades/Deptos",
+        "positions": "Cargos Diferentes"
+      },
+      "loading": "Cargando estructura organizacional...",
+      "hierarchyFallback": "No se pudo construir la jerarquía. Verifique que los empleados tengan managers asignados.",
+      "list": {
+        "employee": "Empleado",
+        "position": "Puesto",
+        "email": "Email"
+      },
+      "node": {
+        "reports": "Reportes",
+        "superadmin": "Superadmin",
+        "rrhh": "RRHH"
+      }
+    },
+    "branches": {
+      "title": "Gestión de Sucursales",
+      "subtitle": "{{count}} de {{total}} sucursales",
+      "export": "Exportar",
+      "newBranch": "Nueva Sucursal",
+      "searchPlaceholder": "Buscar sucursales...",
+      "filters": {
+        "all": "Todos",
+        "active": "Activos",
+        "inactive": "Inactivos"
+      },
+      "table": {
+        "name": "Nombre",
+        "type": "Tipo",
+        "location": "Ubicación",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "empty": {
+        "title": "No hay sucursales",
+        "description": "Comienza creando tu primera sucursal."
+      },
+      "modal": {
+        "createTitle": "Nueva Sucursal",
+        "editTitle": "Editar Sucursal",
+        "deleteTitle": "Eliminar Sucursal",
+        "deleteMessage": "Esta acción no se puede deshacer. Se eliminará permanentemente la sucursal",
+        "selfParentWarning": "Una sucursal no puede ser padre de sí misma.",
+        "nameLabel": "Nombre",
+        "typeLabel": "Tipo",
+        "locationLabel": "Ubicación",
+        "parentLabel": "Sucursal Padre / Depende de",
+        "statusLabel": "Estado",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "delete": "Eliminar"
+      },
+      "types": {
+        "HEADQUARTERS": "SEDE",
+        "AREA": "AREA",
+        "DEPARTMENT": "DEPARTAMENTO"
+      },
+      "messages": {
+        "createSuccess": "Sucursal creada con éxito",
+        "updateSuccess": "Sucursal actualizada con éxito",
+        "deleteSuccess": "Sucursal eliminada",
+        "errorFetch": "Error al cargar sucursales",
+        "errorSave": "Error al guardar sucursal",
+        "errorDelete": "No se pudo eliminar la sucursal"
+      }
+    },
+    "shifts": {
+      "title": "Configuración de Turnos y Horarios",
+      "subtitle": "Define los horarios de entrada, salida y reglas de asistencia para tus empleados.",
+      "newShift": "Nuevo Turno",
+      "searchPlaceholder": "Buscar por nombre de turno...",
+      "modal": {
+        "createTitle": "Crear Nuevo Turno",
+        "editTitle": "Editar Turno",
+        "deleteTitle": "Eliminar Turno",
+        "deleteMessage": "¿Estás seguro de que deseas eliminar el turno {{name}}? Esta acción no se puede deshacer.",
+        "nameLabel": "Nombre del Turno",
+        "entryLabel": "Hora Entrada",
+        "exitLabel": "Hora Salida",
+        "daysLabel": "Días de la semana",
+        "toleranceLabel": "Tolerancia (minutos)",
+        "gpsLabel": "Requerir GPS para marcar",
+        "photoLabel": "Requerir Foto para marcar",
+        "cancel": "Cancelar",
+        "save": "Guardar Cambios",
+        "delete": "Eliminar"
+      },
+      "days": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+      },
+      "messages": {
+        "createSuccess": "Turno creado exitosamente",
+        "updateSuccess": "Turno actualizado exitosamente",
+        "deleteSuccess": "Turno eliminado",
+        "error": "Error al procesar la solicitud"
+      }
+    },
+    "reports": {
+      "title": "Centro de Reportes",
+      "subtitle": "Genera y consulta reportes del sistema",
+      "availableReports": "Reportes Disponibles",
+      "stats": {
+        "activeEmployees": "Empleados Activos",
+        "avgAttendance": "Asistencia Promedio",
+        "pendingRequests": "Solicitudes Pendientes",
+        "monthlyRotation": "Rotación Mensual"
+      },
+      "types": {
+        "attendance": {
+          "title": "Reporte de Asistencia",
+          "description": "Análisis detallado de asistencia del mes"
+        },
+        "payroll": {
+          "title": "Reporte de Nómina",
+          "description": "Resumen de pagos y deducciones"
+        },
+        "performance": {
+          "title": "Reporte de Desempeño",
+          "description": "Evaluaciones y KPIs del equipo"
+        },
+        "leave": {
+          "title": "Reporte de Permisos",
+          "description": "Análisis de solicitudes y ausencias"
+        },
+        "turnover": {
+          "title": "Reporte de Rotación",
+          "description": "Análisis de altas y bajas de personal"
+        },
+        "training": {
+          "title": "Reporte de Capacitaciones",
+          "description": "Seguimiento de formación y desarrollo"
+        }
+      },
+      "download": "Descargar",
+      "attendanceSummary": "Resumen de Asistencia - Últimos 7 Días",
+      "attendanceStatus": {
+        "present": "presentes",
+        "absent": "ausencias",
+        "late": "tardanzas"
+      },
+      "noRecentRecords": "No hay registros recientes",
+      "requestsSummary": "Resumen de Solicitudes por Tipo",
+      "noRequestData": "No hay datos de solicitudes",
+      "requestStatus": {
+        "total": "Total",
+        "approved": "Aprobadas",
+        "pending": "Pendientes"
+      },
+      "trends": "Tendencias Mensuales",
+      "trendsPlaceholder": "Gráfico de tendencias mensuales (implementar con recharts)",
+      "errorDownload": "Error al generar el reporte."
+    },
+    "requests": {
+      "title": "Gestión de Solicitudes",
+      "subtitle": "Permisos, vacaciones y ausencias de empleados",
+      "export": "Exportar",
+      "stats": {
+        "total": "Total Solicitudes",
+        "pending": "Pendientes",
+        "approved": "Aprobadas",
+        "rejected": "Rechazadas"
+      },
+      "searchPlaceholder": "Buscar por tipo o razón...",
+      "filters": {
+        "all": "Todas",
+        "pending": "Pendientes",
+        "approved": "Aprobadas",
+        "rejected": "Rechazadas"
+      },
+      "table": {
+        "employee": "Empleado",
+        "type": "Tipo",
+        "start": "Fecha Inicio",
+        "end": "Fecha Fin",
+        "period": "Período",
+        "requestDate": "Fecha Solicitud",
+        "days": "Días",
+        "status": "Estado",
+        "reason": "Razón",
+        "actions": "Acciones"
+      },
+      "modal": {
+        "title": "Detalle de Solicitud",
+        "employee": "Empleado",
+        "type": "Tipo de Solicitud",
+        "startDate": "Fecha Inicio",
+        "endDate": "Fecha Fin",
+        "daysRequested": "Días Solicitados",
+        "reason": "Razón",
+        "status": "Estado",
+        "reject": "Rechazar",
+        "approve": "Aprobar",
+        "na": "N/A",
+        "unspecified": "Sin especificar"
+      },
+      "loading": "Cargando solicitudes...",
+      "empty": "No se encontraron solicitudes",
+      "errors": {
+        "load": "Error al cargar solicitudes",
+        "approve": "Error al aprobar la solicitud",
+        "reject": "Error al rechazar la solicitud"
+      }
     }
   },
   "priority": {
@@ -555,100 +1092,47 @@
     "absent": "Faltas"
   },
   "employeeDashboard": {
-    "title": "Panel principal",
-    "welcomeSub": "Bienvenido de nuevo, {{name}}.",
-    "registerAttendance": "Registrar asistencia",
-    "myAttendance": "Mi asistencia",
-    "viewHistory": "Ver historial",
-    "viewAll": "Ver todas",
-    "monthlySummary": "Resumen del mes: Has cumplido con el {{percent}}% de tus horas laborales. Tienes {{late}} tardanzas injustificadas.",
-    "pendingTasks": "Tareas pendientes",
-    "due": "Vence: {{date}}",
-    "todaysMeetings": "Reuniones de hoy",
-    "noMeetings": "No tienes reuniones programadas para hoy.",
-    "notifications": "Notificaciones",
-    "viewAllNotifications": "Ver todas las notificaciones",
-    "loading": "Cargando panel principal...",
-    "attendanceSummary": "Resumen de Asistencia",
-    "attendanceLog": "Historial de Asistencia",
-    "quickAccess": {
-      "title": "Accesos rápidos",
-      "requestLeave": "Solicitar Permiso",
-      "myDocuments": "Mis Boletas",
-      "myGoals": "Mis Objetivos",
-      "myProfile": "Mi Perfil"
-    },
+    "welcome": "Bienvenido, {{name}}",
+    "welcomeSubtitle": "Aquí tienes un resumen de tu actividad hoy.",
+    "markAttendance": "Marcar Asistencia",
+    "requestLeave": "Solicitar Vacaciones/Permiso",
     "charts": {
-      "title": "Resumen Estadístico",
-      "monthlyAttendance": "Días Asistidos en el Mes",
-      "punctuality": "Mi Nivel de Puntualidad",
-      "taskProgress": "Cumplimiento de Tareas",
-      "requests": "Estado de Mis Solicitudes",
-      "actions": {
-        "registerAttendance": "Registrar asistencia",
-        "viewDetails": "Ver detalle",
-        "markCompleted": "Marcar como completado",
-        "requestLeave": "Solicitar permiso",
-        "downloadReport": "Descargar reporte"
+      "schedule": {
+        "working": "Trabajando",
+        "break": "En Descanso",
+        "finished": "Jornada Terminada",
+        "off": "Fuera de Horario",
+        "viewFull": "Ver Horario Completo"
       },
       "attendance": {
-        "present": "Asistidos",
-        "absent": "Ausencias",
-        "days": "Días"
+        "title": "Asistencia Mensual",
+        "description": "Tu asistencia de los últimos 30 días",
+        "empty": "No hay datos de asistencia para mostrar",
+        "viewMore": "Ver historial completo"
       },
-      "punctualityLegend": {
-        "onTime": "A tiempo",
-        "late": "Tardanzas"
+      "punctuality": {
+        "title": "Puntualidad"
       },
       "tasks": {
-        "completed": "Finalizadas",
-        "pending": "Pendientes"
-      },
-      "requestsLegend": {
-        "approved": "Aprobadas",
-        "pending": "En revisión",
-        "rejected": "Rechazadas"
+        "title": "Tareas Completadas"
       }
     },
-    "mockData": {
-      "taskUpdateInfo": "Actualizar información personal",
-      "taskPerformance": "Completar evaluación de desempeño",
-      "taskSecurity": "Revisar políticas de seguridad",
-      "meetingDaily": "Reunión Diaria",
-      "meetingReview": "Revisión trimestral",
-      "notifDocTitle": "Nuevo documento disponible",
-      "notifDocMsg": "Se ha subido tu boleta de pago de Diciembre.",
-      "notifReminderTitle": "Recordatorio",
-      "notifReminderMsg": "Mañana es el último día para solicitar vacaciones.",
-      "timeAgo2h": "Hace 2h",
-      "timeAgo5h": "Hace 5h",
-      "dateJan15": "15 Ene",
-      "dateJan07": "07 Ene"
+    "insights": {
+      "streakValue": "días de racha perfecta",
+      "avgArrivalLate": "Promedio: {{minutes}} min tarde",
+      "avgArrivalEarly": "Promedio: {{minutes}} min temprano",
+      "overdueTasksValue": "tareas vencidas hoy",
+      "vacations": "Días de vacaciones disponibles"
     },
-    "performance": {
-      "title": "Mis KPIs",
-      "subtitle": "Página de KPIs del empleado",
-      "loading": "Cargando desempeño...",
-      "error": "No se pudo cargar el desempeño. Inténtalo nuevamente.",
-      "fetchWarning": "⚠️ No se pudieron cargar los datos desde el servidor.",
-      "noAuth": "No hay sesión activa.",
-      "noData": "Sin datos registrados aún",
-      "empty": "Aún no hay información suficiente para este periodo.",
-      "noChartData": "No hay datos suficientes para mostrar el gráfico",
-      "backDashboard": "Volver al panel",
-      "actions": {
-        "viewAttendance": "Ver asistencia",
-        "viewRequests": "Ver solicitudes",
-        "details": "Ver detalle",
-        "openTasks": "Ir a mis tareas",
-        "requestLeave": "Solicitar permiso"
-      },
-      "kpis": {
-        "attendance": { "title": "Asistencias del Mes" },
-        "punctuality": { "title": "Nivel de Puntualidad" },
-        "hours": { "title": "Horas Trabajadas" },
-        "tasks": { "title": "Estado de Tareas" },
-        "requests": { "title": "Solicitudes" }
+    "attendance": {
+      "title": "Registros Recientes",
+      "empty": "No hay registros recientes",
+      "viewMore": "Ver todos los registros",
+      "status": {
+        "present": "Presente",
+        "absent": "Ausente",
+        "late": "Tarde",
+        "puntual": "Puntual"
       }
     }
   },
@@ -732,226 +1216,516 @@
     "previousPosition": "Puesto Anterior",
     "newPosition": "Nuevo Puesto"
   },
+  "attendancePage": {
+    "gpsLowAccuracy": "Ubicación con baja precisión",
+    "gpsLowAccuracyDesc": "Continuando con la mejor ubicación disponible.",
+    "gpsRequired": "GPS Requerido",
+    "gpsRequiredDesc": "Para cumplir con la política de seguridad, activa tu ubicación.",
+    "cameraUnavailable": "Cámara no disponible",
+    "cameraUnavailableDesc": "Asegúrate de conceder permisos y que no esté en uso por otra app.",
+    "photoRequired": "Foto necesaria",
+    "photoRequiredDesc": "Utilizamos reconocimiento facial básico para validar tu identidad.",
+    "outOfScheduleWarning": "Atención: Estás fuera de tu horario ({{start}} - {{end}}). ¿Deseas registrar entrada de todas formas?",
+    "checkoutSuccessTitle": "¡Jornada finalizada!",
+    "checkoutSuccessDesc": "Has registrado tu salida correctamente.",
+    "checkinSuccessTitle": "¡Bienvenido!",
+    "checkinSuccessDesc": "Entrada registrada correctamente.",
+    "syncError": "No se pudo sincronizar con el servidor. Reintenta en unos segundos.",
+    "accessDenied": "Acceso Denegado",
+    "connectionError": "Error de conexión",
+    "downloadError": "Error al descargar",
+    "csvError": "No se pudo generar el reporte CSV.",
+    "myAttendance": "Mi Asistencia",
+    "shift": "Turno",
+    "registerDaily": "Registra tu jornada de trabajo diaria desde aquí.",
+    "synchronizingGps": "Sincronizando GPS...",
+    "location": "Ubicación",
+    "gpsDisabled": "GPS Desactivado",
+    "markAttendance": "Marcar Asistencia",
+    "since": "Desde las",
+    "securingData": "Segurizando datos...",
+    "startingLens": "Iniciando Lente...",
+    "cancel": "Cancelar",
+    "identifyFace": "Identificar Rostro",
+    "biometricCapture": "Captura Biométrica",
+    "positionFace": "Posiciona tu rostro frente a la cámara para validar el acceso.",
+    "activateCamera": "Activar Cámara",
+    "repeat": "Repetir",
+    "registerExit": "REGISTRAR SALIDA",
+    "registerEntry": "MARCAR ASISTENCIA",
+    "geofenceWarning": "Toda marcación fuera del rango de geocerca de la oficina será marcada para revisión manual por RRHH. Asegúrate de estar en tu zona autorizada.",
+    "recentHistory": "Historial Reciente",
+    "searchingRecords": "Buscando registros...",
+    "noData": "NO HAY DATOS EN ESTE PERIODO",
+    "date": "Fecha",
+    "entry": "Entrada",
+    "exit": "Salida",
+    "totalHours": "Total Horas",
+    "status": "Estado",
+    "inProgress": "En curso...",
+    "completed": "CUMPLIDO",
+    "pending": "PENDIENTE",
+    "downloadReport": "Descargar Reporte Completo de Asistencia"
+  },
+  "superAdminDashboard": {
+    "title": "Panel de Control - SuperAdmin",
+    "subtitle": "Vista general del sistema TalentTrack",
+    "servicesStatus": "Estado de Servicios",
+    "servicesMonitor": "Monitoreo de integraciones externas",
+    "manageApiKeys": "Gestionar API Keys",
+    "criticalLicenses": "Licencias Críticas (>90% uso)",
+    "table": {
+      "company": "Empresa",
+      "usage": "Uso",
+      "users": "Usuarios"
+    },
+    "allLicensesOk": "Todas las empresas están dentro de sus límites de plan.",
+    "loading": "Cargando estadísticas...",
+    "operationalSummary": "Resumen Operativo",
+    "timeRange": {
+      "today": "Hoy",
+      "week": "Esta Semana",
+      "month": "Este Mes",
+      "quarter": "Este Trimestre"
+    },
+    "refresh": "Refrescar",
+    "stats": {
+      "totalCompanies": "Total Empresas",
+      "totalEmployees": "Total Empleados",
+      "activeCompanies": "Empresas Activas",
+      "activeSessions": "Sesiones Activas",
+      "vsPrevMonth": "vs mes anterior",
+      "new": "nuevos",
+      "suspended": "suspendidas",
+      "new30d": "altas (30d)"
+    },
+    "charts": {
+      "growth": "Crecimiento de Empresas",
+      "insufficientData": "No hay datos suficientes para proyectar crecimiento",
+      "insufficientDataHint": "Se requiere información de al menos 2 meses.",
+      "newCompanies": "Empresas nuevas",
+      "acquisition": "Adquisición vs Cancelación (Mensual)",
+      "insufficientHistory": "Datos históricos insuficientes",
+      "new": "Nuevas",
+      "cancelled": "Bajas",
+      "statusDist": "Distribución de Estados",
+      "total": "TOTAL",
+      "noStatusData": "Sin datos de estado",
+      "geoPresence": "Presencia por País",
+      "noGeoData": "No hay datos geográficos."
+    },
+    "audit": {
+      "title": "Últimos Eventos de Auditoría",
+      "empty": "Sin actividad reciente.",
+      "viewAll": "Ver registro completo"
+    }
+  },
+  "rrhhDashboard": {
+    "title": "Dashboard RRHH",
+    "subtitle": "Resumen general de recursos humanos",
+    "stats": {
+      "totalEmployees": "Total Empleados",
+      "activeOnboarding": "Onboarding Activos",
+      "absencesToday": "Ausencias Hoy",
+      "avgAttendance": "Promedio Asistencia"
+    },
+    "birthdays": {
+      "title": "Próximos Cumpleaños",
+      "empty": "No hay cumpleaños próximos en los próximos 30 días."
+    },
+    "alerts": {
+      "title": "Alertas y Notificaciones",
+      "empty": "No hay alertas hoy. Todo está en orden."
+    },
+    "charts": {
+      "weeklyAttendance": "Tendencia de Asistencia - Última Semana"
+    }
+  },
+  "managerDashboard": {
+    "title": "Dashboard Manager",
+    "subtitle": "Resumen de tu equipo y actividades",
+    "actions": {
+      "registerAttendance": "Registrar Asistencia",
+      "requestLeave": "Solicitar Permiso"
+    },
+    "stats": {
+      "team": "Mi Equipo",
+      "activeMembers": "Miembros activos",
+      "pendingTasks": "Tareas Pendientes",
+      "toComplete": "Por completar",
+      "completedTasks": "Tareas Completadas",
+      "thisMonth": "Este mes",
+      "requests": "Solicitudes",
+      "toReview": "Por revisar"
+    },
+    "quickActions": {
+      "title": "Acciones Rápidas",
+      "newProject": "Nuevo Proyecto",
+      "planTeam": "Planifica el equipo",
+      "assignTask": "Asignar Tarea",
+      "managePending": "Gestiona pendientes",
+      "support": "¿Problemas técnicos? Contactar Soporte"
+    },
+    "performance": {
+      "title": "Rendimiento del Equipo",
+      "productivity": "Productividad",
+      "attendance": "Asistencia",
+      "satisfaction": "Satisfacción"
+    },
+    "recentActivity": {
+      "title": "Actividad Reciente",
+      "activeUser": "Usuario Activo",
+      "online": "En línea",
+      "empty": "No hay actividad reciente registrada."
+    },
+    "productivityChart": {
+      "title": "Tendencia de Productividad",
+      "empty": "Sin datos suficientes para mostrar el gráfico"
+    }
+  },
+  "auditorDashboard": {
+    "title": "Dashboard de Auditoría",
+    "subtitle": "Monitoreo y análisis del sistema - {{user}}",
+    "stats": {
+      "totalLogs": "Total de Logs",
+      "totalRecords": "Registros totales",
+      "recentActivity": "Actividad Reciente",
+      "last24h": "Últimas 24 horas",
+      "activeUsers": "Usuarios Activos",
+      "inSystem": "En el sistema",
+      "totalUsers": "Total Usuarios",
+      "registered": "Registrados en sistema"
+    },
+    "moduleActivity": {
+      "title": "Actividad por Módulo",
+      "actions": "acciones",
+      "empty": "No hay actividad registrada"
+    },
+    "recentEvents": {
+      "title": "Eventos Recientes del Sistema",
+      "empty": "No hay eventos recientes"
+    },
+    "status": {
+      "security": "Seguridad",
+      "optimal": "Óptima",
+      "noIncidents": "Sin incidentes críticos",
+      "performance": "Rendimiento",
+      "normal": "Normal",
+      "optimalResponse": "Tiempos de respuesta óptimos",
+      "uptime": "Disponibilidad",
+      "last30d": "Últimos 30 días"
+    }
+  },
+  "auditorDocuments": {
+    "title": "Auditoría de Documentos",
+    "subtitle": "Vista completa para auditoría y cumplimiento",
+    "totalDocs": "Total Documentos",
+    "contracts": "Contratos",
+    "payrolls": "Nóminas",
+    "evaluations": "Evaluaciones",
+    "search": "Buscar documentos...",
+    "filters": {
+      "allTypes": "Todos los tipos",
+      "contracts": "Contratos",
+      "payrolls": "Nóminas",
+      "evaluations": "Evaluaciones",
+      "certificates": "Certificados",
+      "others": "Otros"
+    },
+    "table": {
+      "title": "Registro completo de documentos",
+      "name": "Nombre",
+      "type": "Tipo",
+      "employee": "Empleado",
+      "date": "Fecha",
+      "size": "Tamaño",
+      "actions": "Acciones"
+    },
+    "empty": "No se encontraron documentos",
+    "errorDownload": "Error al descargar el documento"
+  },
+  "auditorLogs": {
+    "title": "Auditoría del Sistema",
+    "subtitle": "Registro completo de todas las actividades y trazabilidad",
+    "actions": {
+      "refresh": "Actualizar",
+      "export": "Exportar",
+      "filter": "Filtrar"
+    },
+    "tabs": {
+      "logs": "Registros de Actividad",
+      "summary": "Resumen",
+      "security": "Seguridad"
+    },
+    "stats": {
+      "totalRecords": "Total Registros",
+      "activeUsers": "Usuarios Activos",
+      "entities": "Entidades",
+      "period": "Período",
+      "days": "días"
+    },
+    "filters": {
+      "search": "Buscar",
+      "placeholder": "Buscar en logs...",
+      "entity": "Entidad",
+      "all": "Todas",
+      "startDate": "Fecha Inicio",
+      "endDate": "Fecha Fin",
+      "entities": {
+        "users": "Usuarios",
+        "companies": "Empresas",
+        "configs": "Configuraciones",
+        "attendance": "Asistencia",
+        "hr": "RRHH"
+      }
+    },
+    "table": {
+      "date": "Fecha",
+      "user": "Usuario",
+      "action": "Acción",
+      "entity": "Entidad",
+      "ip": "IP",
+      "details": "Detalles",
+      "empty": "No se encontraron registros"
+    },
+    "loading": {
+      "logs": "Cargando registros de auditoría...",
+      "stats": "Cargando estadísticas...",
+      "security": "Cargando datos de seguridad..."
+    },
+    "summary": {
+      "moduleActivity": "Actividad por Módulo",
+      "criticalAlerts": "Alertas Críticas Recientes",
+      "recentEvents": "Eventos Recientes",
+      "noActivity": "Sin datos de actividad",
+      "noAlerts": "No hay alertas críticas en este periodo",
+      "noEvents": "Sin eventos recientes",
+      "event": "Evento",
+      "user": "Usuario",
+      "detail": "Detalle",
+      "time": "Hora"
+    },
+    "security": {
+      "totalAttempts": "Total Intentos",
+      "success": "Exitosos",
+      "failed": "Fallidos",
+      "failureRate": "Tasa de Fallo",
+      "topFailedIps": "IPs con Más Intentos Fallidos",
+      "lastLoginAttempts": "Últimos Intentos de Login",
+      "noSuspiciousIps": "No hay IPs sospechosas",
+      "noAttempts": "Sin intentos registrados",
+      "failures": "fallos"
+    },
+    "modal": {
+      "title": "Detalles del Registro",
+      "id": "ID",
+      "date": "Fecha",
+      "userId": "Usuario ID",
+      "ip": "IP",
+      "action": "Acción",
+      "entity": "Entidad",
+      "entityId": "ID de Entidad",
+      "details": "Detalles"
+    }
+  },
+  "employeeDocuments": {
+    "title": "Mis documentos",
+    "subtitle": "Gestiona y descarga tus documentos laborales y personales.",
+    "sections": {
+      "labor": "Descargar mis documentos laborales",
+      "personal": "Documentos Personales"
+    },
+    "status": {
+      "valid": "Vigente",
+      "expired": "Vencido",
+      "missing": "Pendiente"
+    },
+    "table": {
+      "document": "Documento",
+      "status": "Estado",
+      "uploadedAt": "Subido el",
+      "download": "Descargar documento",
+      "downloading": "Descargando…",
+      "empty": "No hay documentos en esta categoría."
+    },
+    "messages": {
+      "errorLoading": "No se pudieron cargar los documentos.",
+      "noFile": "Este documento no tiene un archivo cargado aún.",
+      "downloadStarted": "Iniciando descarga de: {{name}}",
+      "downloadError": "Ocurrió un error al intentar descargar el archivo.",
+      "noFileTitle": "Sin archivo",
+      "downloadStartedTitle": "Descarga iniciada",
+      "errorTitle": "Error",
+      "errorDownloadTitle": "Error en descarga",
+      "emptyTitle": "Sin documentos"
+    },
+    "banner": {
+      "close": "Cerrar"
+    }
+  },
   "employeeRequests": {
     "title": "Gestión de Solicitudes",
-    "subtitle": "Solicita vacaciones, permisos médicos o trámites personales y sigue su estado.",
-    "newRequest": {
-      "title": "Nueva Solicitud",
-      "subtitle": "Completa los detalles para enviar la solicitud a tu supervisor.",
-      "type": "Tipo de solicitud",
-      "vacation": "Vacaciones",
-      "sickLeave": "Permiso Médico",
-      "personal": "Permiso Personal",
-      "other": "Otros",
+    "subtitle": "Solicita vacaciones o permisos y revisa el estado de tus trámites.",
+    "tabs": {
+      "new": "Nueva Solicitud",
+      "history": "Historial"
+    },
+    "balances": {
+      "title": "Mis Saldos Disponibles",
+      "vacationDays": "Días de Vacaciones",
+      "daysTaken": "Días Gozados",
+      "inProcess": "Permisos en Proceso"
+    },
+    "hint": "Recuerda que las solicitudes de vacaciones deben realizarse con al menos 15 días de anticipación según la política interna.",
+    "form": {
+      "title": "Crear Nueva Solicitud",
+      "type": "Tipo de Solicitud",
       "startDate": "Fecha Inicio",
       "endDate": "Fecha Fin",
       "reason": "Motivo / Justificación",
-      "reasonPlaceholder": "Describe brevemente el motivo...",
-      "attachments": "Documentos Adjuntos",
+      "reasonPlaceholder": "Describe brevemente el motivo de tu solicitud...",
+      "attachments": "Documentos Adjuntos (Opcional)",
+      "uploadText": "Click para subir o arrastra archivos aquí",
       "submit": "Enviar Solicitud",
-      "sending": "Procesando...",
-      "mockBalance": "Saldo simulado",
-      "balance": {
+      "processing": "Procesando...",
+      "types": {
         "vacation": "Vacaciones",
-        "permission": "Permiso",
-        "days": "día(s)",
-        "hours": "hora(s)",
-        "demoRule": "Regla demo: 1 día = 8 horas para permisos."
+        "sickLeave": "Permiso Médico",
+        "personal": "Permiso Personal",
+        "other": "Otros"
       }
-    },
-    "history": {
-      "title": "Historial de Solicitudes",
-      "subtitle": "Tus solicitudes recientes.",
-      "empty": "Aún no tienes solicitudes registradas.",
-      "total": "Total: {{count}}",
-      "table": {
-        "type": "Tipo",
-        "period": "Periodo",
-        "dates": "Periodo",
-        "days": "Días",
-        "status": "Estado",
-        "attachments": "Adjuntos",
-        "created": "Fecha Registro"
-      }
-    },
-    "balance": {
-      "title": "Mis Saldos (Días)",
-      "vacationDays": "Vacaciones",
-      "available": "Disponibles",
-      "used": "Gozados",
-      "pending": "En Proceso"
     },
     "status": {
       "PENDING": "Pendiente",
       "APPROVED": "Aprobado",
-      "REJECTED": "Rechazado",
-      "pending": "Pendiente",
-      "approved": "Aprobado",
-      "rejected": "Rechazado"
+      "REJECTED": "Rechazado"
     },
     "messages": {
-      "success": "Solicitud enviada exitosamente.",
-      "error": "Error al procesar la solicitud. Inténtalo de nuevo.",
-      "invalidDates": "La fecha de fin no puede ser menor a la de inicio."
+      "errorLoading": "No se pudieron cargar tus solicitudes.",
+      "dateError": "La fecha de fin no puede ser menor a la de inicio.",
+      "pastDateError": "No puedes solicitar vacaciones antes de la fecha actual.",
+      "success": "Solicitud enviada exitosamente. Tu supervisor ha sido notificado.",
+      "error": "Hubo un problema al enviar tu solicitud. Inténtalo de nuevo.",
+      "escalateConfirm": "¿Deseas escalar esta solicitud a RRHH para una segunda revisión?",
+      "escalateSuccess": "Solicitud escalada a RRHH.",
+      "escalateError": "No se pudo escalar la solicitud."
     },
-    "notes": {
-      "title": "Notas",
-      "items": {
-        "mocked": "El saldo y la notificación al supervisor están simulados en memoria.",
-        "attachments": "Los adjuntos se guardan solo como metadatos; la carga real depende del backend.",
-        "constraints": "Sin cambios de backend. Sin cambios de estado global."
+    "history": {
+      "title": "Historial de Solicitudes",
+      "empty": "Aún no tienes solicitudes registradas.",
+      "table": {
+        "type": "Tipo",
+        "period": "Periodo",
+        "status": "Estado",
+        "action": "Acción"
+      },
+      "actions": {
+        "escalate": "Escalar a RRHH",
+        "viewDetail": "Ver detalle"
       }
-    },
-    "validation": {
-      "startRequired": "La fecha de inicio es obligatoria.",
-      "endRequired": "La fecha de fin es obligatoria.",
-      "endBeforeStart": "La fecha fin no puede ser anterior a la fecha de inicio.",
-      "invalidRange": "Rango de fechas inválido.",
-      "insufficientVacation": "Saldo insuficiente: tienes {{count}} día(s) disponible(s).",
-      "insufficientPermission": "Saldo insuficiente: tienes {{count}} hora(s) disponible(s)."
     }
   },
   "employeeTasks": {
-    "title": "Mis Tareas",
-    "subtitle": "Gestiona tus actividades asignadas y reporta tu progreso diario.",
+    "title": "Tablero Kanban",
+    "breadcrumb": {
+      "projects": "Proyectos",
+      "tasks": "TalentTrack Tasks"
+    },
     "filters": {
-      "status": "Filtrar por Estado",
-      "all": "Todas las tareas",
-      "pending": "Pendientes",
-      "completed": "Completadas",
-      "date": "Vencimiento",
-      "any": "Cualquier fecha",
-      "overdue": "Vencidas",
-      "today": "Para hoy",
-      "next7days": "Próximos 7 días"
+      "allProjects": "📁 Todos los Proyectos",
+      "search": "Buscar tarea..."
     },
-    "card": {
-      "dueDate": "Vence: {{date}}",
-      "progress": "Progreso",
-      "markAsCompleted": "Marcar completada",
-      "reopen": "Reabrir tarea",
-      "comments": "Comentarios ({{count}})",
-      "noDescription": "Sin descripción detallada."
+    "actions": {
+      "refresh": "Actualizar"
     },
-    "status": {
-      "Pending": "Pendiente",
-      "In Progress": "En Progreso",
-      "Completed": "Completada",
-      "Cancelled": "Cancelada"
+    "columns": {
+      "todo": "POR HACER",
+      "inProgress": "EN CURSO",
+      "done": "FINALIZADO"
+    },
+    "messages": {
+      "loading": "Sincronizando tablero...",
+      "loadError": "No se pudieron cargar las tareas.",
+      "moveSuccess": "Tarea movida a {{status}}",
+      "syncError": "Fallo al sincronizar con el servidor. Revirtiendo...",
+      "emptyTitle": "Tu bandeja está limpia",
+      "emptyDescription": "No tienes tareas asignadas por el momento. ¡Buen trabajo!"
     }
   },
-  "employeeDashboard": {
-    "welcome": "Hola {{name}}",
-    "welcomeSubtitle": "Este es el resumen de tu actividad y desempeño.",
-    "quickActions": "Acciones Rápidas",
-    "markAttendance": "Registrar Asistencia",
-    "requestLeave": "Solicitar Permiso",
-    "viewTasks": "Ver Mis Tareas",
-    "performance": {
-      "title": "Mi Desempeño",
-      "subtitle": "Análisis de indicadores clave (KPIs) y objetivos individuales.",
-      "period": "Periodo",
-      "backDashboard": "Volver al Panel",
-      "empty": "No hay indicadores registrados para el periodo seleccionado.",
-      "emptyHint": "Selecciona otro mes en el filtro superior.",
-      "error": "Error al conectar con el servicio de KPIs.",
-      "semaforo": {
-        "green": "Nivel Óptimo",
-        "yellow": "En Alerta",
-        "red": "Nivel Crítico",
-        "unknown": "Sin categorizar"
-      },
-      "kpis": {
-        "attendance": { "title": "Días Asistidos" },
-        "hours": { "title": "Cumplimiento de Horas" },
-        "punctuality": { "title": "Tasa de Puntualidad" },
-        "requests": { "title": "Estado de Solicitudes" }
-      }
-    },
-    "charts": {
+  "employeePerformance": {
+    "title": "Mi Desempeño",
+    "subtitle": "Visualiza tus estadísticas de asistencia y puntualidad.",
+    "back": "Volver al Dashboard",
+    "loading": "Cargando indicadores...",
+    "empty": "No hay datos disponibles para este periodo",
+    "kpis": {
       "attendance": {
-        "title": "Registro de Asistencia",
-        "label": "Asistencia",
-        "description": "Tu asistencia histórica este mes",
-        "empty": "No hay datos de asistencia este periodo",
-        "present": "Días Presente",
-        "absent": "Inasistencias"
+        "title": "Asistencia Semanal",
+        "emptyTitle": "Asistencia Semanal"
       },
       "punctuality": {
-        "title": "Puntualidad",
-        "label": "Puntualidad",
-        "description": "Basado en tu horario de entrada",
-        "empty": "Sin registros de puntualidad",
+        "title": "Tasa de Puntualidad",
+        "emptyTitle": "Tasa de Puntualidad",
         "onTime": "A tiempo",
-        "late": "Con retraso"
-      },
-      "tasks": {
-        "title": "Progreso de Tareas",
-        "label": "Tareas",
-        "description": "Tareas asignadas vs completadas",
-        "empty": "Sin tareas asignadas",
-        "completed": "Completadas",
-        "pending": "Pendientes"
-      },
-      "requests": {
-        "title": "Estado de Solicitudes",
-        "label": "Solicitudes",
-        "description": "Vacaciones, permisos y trámites",
-        "empty": "No has realizado solicitudes",
-        "approved": "Aprobadas",
-        "pending": "En revisión",
-        "rejected": "Rechazadas"
-      },
-      "schedule": {
-        "title": "Mi Horario Actual",
-        "working": "En jornada laboral",
-        "off": "Fuera de horario",
-        "break": "Día de descanso",
-        "finished": "Jornada terminada",
-        "viewFull": "Ver horario"
+        "late": "Tardanzas"
       }
+    }
+  },
+  "employeeProfile": {
+    "title": "Actualizar mis datos personales",
+    "subtitle": "Mantén tu información personal y de contacto al día.",
+    "section": {
+      "emergency": "Contacto de Emergencia",
+      "documents": "Documentos de sustento"
     },
-    "insights": {
-      "avgArrival": "Puntualidad Media",
-      "avgArrivalEarly": "Llegas {{minutes}} min antes en promedio",
-      "avgArrivalLate": "Llegas {{minutes}} min tarde en promedio",
-      "avgArrivalOnTime": "Llegas a tiempo en promedio",
-      "attendanceTrend": "Tendencia de Asistencia",
-      "attendanceUp": "Mejoró un {{value}}% respecto al mes anterior",
-      "attendanceDown": "Bajó un {{value}}% respecto al mes anterior",
-      "streak": "Racha Impecable",
-      "streakValue": "{{days}} días sin faltas",
-      "vacations": "Vacaciones Disponibles",
-      "vacationsValue": "{{days}} días por disfrutar",
-      "overdueTasks": "Tareas Vencidas",
-      "overdueTasksValue": "{{count}} tareas requieren atención"
+    "field": {
+      "fullName": "Nombre completo",
+      "fullNamePlaceholder": "Tu nombre completo",
+      "email": "Correo electrónico",
+      "emailPlaceholder": "nombre@empresa.com",
+      "phone": "Teléfono",
+      "address": "Dirección",
+      "addressPlaceholder": "Calle, Número, Distrito, Ciudad",
+      "birthDate": "Fecha de nacimiento",
+      "contactName": "Nombre del contacto",
+      "contactNamePlaceholder": "Nombre del familiar o amigo",
+      "contactPhone": "Teléfono del contacto"
     },
-    "tasks": {
-      "title": "Tareas Próximas",
-      "noTasks": "¡Estás al día! No tienes tareas pendientes.",
-      "viewAll": "Ver todas las tareas",
-      "dueDate": "Vence: {{date}}"
+    "help": {
+      "documents": "Si cambiaste de dirección o estado civil, adjunta los documentos necesarios."
     },
-    "requests": {
-      "title": "Mis Solicitudes Recientes",
-      "noRequests": "No hay solicitudes recientes.",
-      "viewHistory": "Ver historial"
+    "action": {
+      "save": "Guardar",
+      "close": "Cerrar"
     },
-    "attendance": {
-      "title": "Últimos Marcajes",
-      "date": "Fecha",
-      "checkIn": "Entrada",
-      "checkOut": "Salida",
-      "hours": "Horas",
-      "status": "Estado",
-      "viewMore": "Ver detalle",
-      "empty": "No hay marcajes registrados"
+    "error": {
+      "required": {
+        "fullName": "El nombre completo es obligatorio.",
+        "email": "El correo es obligatorio.",
+        "phone": "El teléfono es obligatorio.",
+        "address": "La dirección es obligatoria.",
+        "birthDate": "La fecha de nacimiento es obligatoria.",
+        "contactName": "El nombre del contacto es obligatorio.",
+        "contactPhone": "El teléfono del contacto es obligatorio."
+      },
+      "format": {
+        "email": "Formato de correo inválido.",
+        "phone": "Formato de teléfono inválido."
+      },
+      "date": {
+        "invalid": "Fecha inválida.",
+        "minAge": "El empleado debe tener al menos 16 años.",
+        "check": "Por favor verifica la fecha."
+      },
+      "save": "Error al guardar (mock)",
+      "tryAgain": "Por favor intenta nuevamente.",
+      "fix": "Por favor corrige los campos resaltados"
     },
-    "mockData": {
-      "taskUpdateInfo": "Actualizar información de contacto",
-      "taskPerformance": "Revisar evaluación de desempeño",
-      "taskSecurity": "Completar curso de seguridad",
-      "dateJan15Short": "15 Ene"
+    "success": {
+      "notified": "RRHH notificado (simulado)",
+      "sent": "Tu solicitud de actualización fue enviada a RRHH. Ticket: {{ticket}}. Adjuntos: {{count}}.",
+      "updated": "Perfil actualizado (mock)",
+      "saved": "Tus cambios se guardaron localmente (mock)."
     }
   }
 }

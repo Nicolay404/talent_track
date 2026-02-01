@@ -10,6 +10,7 @@ import {
   FileText,
   Download,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -18,6 +19,7 @@ import solicitudesService from '../../services/solicitudes.service';
 import { LeaveRequest } from '../../types';
 
 const SolicitudesPage: React.FC = () => {
+  const { t } = useTranslation();
   const [solicitudes, establecerSolicitudes] = useState<LeaveRequest[]>([]);
   const [solicitudesFiltradas, establecerSolicitudesFiltradas] = useState<LeaveRequest[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
@@ -81,18 +83,18 @@ const SolicitudesPage: React.FC = () => {
       cargarSolicitudes();
     } catch (error) {
       console.error('Error al aprobar solicitud:', error);
-      alert('Error al aprobar la solicitud');
+      alert(t('requests.errors.approve'));
     }
   };
 
-  const rechazarSolicitud = async (id: string, razon: string = 'Sin especificar') => {
+  const rechazarSolicitud = async (id: string, razon: string = t('requests.modal.unspecified')) => {
     try {
       await solicitudesService.reject(id, razon);
       establecerModalDetalle(false);
       cargarSolicitudes();
     } catch (error) {
       console.error('Error al rechazar solicitud:', error);
-      alert('Error al rechazar la solicitud');
+      alert(t('requests.errors.reject'));
     }
   };
 
@@ -138,7 +140,16 @@ const SolicitudesPage: React.FC = () => {
   };
 
   const exportarSolicitudes = () => {
-    const encabezados = ['Fecha', 'Tipo', 'Empleado', 'Desde', 'Hasta', 'Días', 'Estado', 'Razón'];
+    const encabezados = [
+      t('requests.table.requestDate'),
+      t('requests.table.type'),
+      t('requests.table.employee'),
+      t('requests.table.start'),
+      t('requests.table.end'),
+      t('requests.table.days'),
+      t('requests.table.status'),
+      t('requests.table.reason')
+    ];
     const filas = solicitudesFiltradas.map((sol) => [
       sol.fecha_solicitud,
       sol.tipo_solicitud || 'N/A',
@@ -164,7 +175,7 @@ const SolicitudesPage: React.FC = () => {
       <div className="animate-fade-in flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
-          <p className="text-slate-500 dark:text-slate-400">Cargando solicitudes...</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('requests.loading')}</p>
         </div>
       </div>
     );
@@ -175,14 +186,14 @@ const SolicitudesPage: React.FC = () => {
       {/* Encabezado */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Gestión de Solicitudes</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('requests.title')}</h2>
           <p className="text-slate-500 dark:text-slate-400">
-            Permisos, vacaciones y ausencias de empleados
+            {t('requests.subtitle')}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="gap-2" onClick={exportarSolicitudes}>
-            <Download size={16} /> Exportar
+            <Download size={16} /> {t('requests.export')}
           </Button>
         </div>
       </div>
@@ -192,7 +203,7 @@ const SolicitudesPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-blue-100 text-sm mb-1">Total Solicitudes</p>
+              <p className="text-blue-100 text-sm mb-1">{t('requests.stats.total')}</p>
               <h3 className="text-3xl font-bold">{estadisticas.total}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -204,7 +215,7 @@ const SolicitudesPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-yellow-500 to-yellow-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-yellow-100 text-sm mb-1">Pendientes</p>
+              <p className="text-yellow-100 text-sm mb-1">{t('requests.stats.pending')}</p>
               <h3 className="text-3xl font-bold">{estadisticas.pendientes}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -216,7 +227,7 @@ const SolicitudesPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100 text-sm mb-1">Aprobadas</p>
+              <p className="text-green-100 text-sm mb-1">{t('requests.stats.approved')}</p>
               <h3 className="text-3xl font-bold">{estadisticas.aprobadas}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -228,7 +239,7 @@ const SolicitudesPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-red-500 to-red-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-red-100 text-sm mb-1">Rechazadas</p>
+              <p className="text-red-100 text-sm mb-1">{t('requests.stats.rejected')}</p>
               <h3 className="text-3xl font-bold">{estadisticas.rechazadas}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -245,7 +256,7 @@ const SolicitudesPage: React.FC = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
             <input
               type="text"
-              placeholder="Buscar por tipo o razón..."
+              placeholder={t('requests.searchPlaceholder')}
               className="w-full pl-10 pr-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
               value={busqueda}
               onChange={(e) => establecerBusqueda(e.target.value)}
@@ -257,28 +268,28 @@ const SolicitudesPage: React.FC = () => {
               size="sm"
               onClick={() => establecerFiltroEstado('todos')}
             >
-              Todas
+              {t('requests.filters.all')}
             </Button>
             <Button
               variant={filtroEstado === 'pendiente' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => establecerFiltroEstado('pendiente')}
             >
-              Pendientes
+              {t('requests.filters.pending')}
             </Button>
             <Button
               variant={filtroEstado === 'aprobado' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => establecerFiltroEstado('aprobado')}
             >
-              Aprobadas
+              {t('requests.filters.approved')}
             </Button>
             <Button
               variant={filtroEstado === 'rechazado' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => establecerFiltroEstado('rechazado')}
             >
-              Rechazadas
+              {t('requests.filters.rejected')}
             </Button>
           </div>
         </div>
@@ -291,25 +302,25 @@ const SolicitudesPage: React.FC = () => {
             <thead className="bg-slate-50 dark:bg-slate-800/50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Empleado
+                  {t('requests.table.employee')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Tipo
+                  {t('requests.table.type')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Fecha Solicitud
+                  {t('requests.table.requestDate')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Período
+                  {t('requests.table.period')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Días
+                  {t('requests.table.days')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Estado
+                  {t('requests.table.status')}
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                  Acciones
+                  {t('requests.table.actions')}
                 </th>
               </tr>
             </thead>
@@ -331,17 +342,17 @@ const SolicitudesPage: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                    {new Date(solicitud.fecha_solicitud).toLocaleDateString('es-EC')}
+                    {new Date(solicitud.fecha_solicitud).toLocaleDateString(t('common.locale', { defaultValue: 'es-EC' }))}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
                     <div className="flex items-center gap-2">
                       <Calendar size={14} className="text-slate-400" />
-                      {new Date(solicitud.fecha_inicio).toLocaleDateString('es-EC', {
+                      {new Date(solicitud.fecha_inicio).toLocaleDateString(t('common.locale', { defaultValue: 'es-EC' }), {
                         day: '2-digit',
                         month: 'short',
                       })}{' '}
                       -{' '}
-                      {new Date(solicitud.fecha_fin).toLocaleDateString('es-EC', {
+                      {new Date(solicitud.fecha_fin).toLocaleDateString(t('common.locale', { defaultValue: 'es-EC' }), {
                         day: '2-digit',
                         month: 'short',
                       })}
@@ -353,7 +364,7 @@ const SolicitudesPage: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-3 py-1 inline-flex items-center gap-1 text-xs font-semibold rounded-full ${obtenerColorEstado(solicitud.estado || 'pendiente')}`}>
                       {obtenerIconoEstado(solicitud.estado || 'pendiente')}
-                      {solicitud.estado ? solicitud.estado.charAt(0).toUpperCase() + solicitud.estado.slice(1) : 'Pendiente'}
+                      {solicitud.estado ? solicitud.estado.charAt(0).toUpperCase() + solicitud.estado.slice(1) : t('requests.filters.pending')}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -386,7 +397,7 @@ const SolicitudesPage: React.FC = () => {
           {solicitudesFiltradas.length === 0 && (
             <div className="text-center py-12">
               <FileText size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-              <p className="text-slate-400">No se encontraron solicitudes</p>
+              <p className="text-slate-400">{t('requests.empty')}</p>
             </div>
           )}
         </div>
@@ -396,19 +407,19 @@ const SolicitudesPage: React.FC = () => {
       <Modal
         isOpen={modalDetalle}
         onClose={() => establecerModalDetalle(false)}
-        title="Detalle de Solicitud"
+        title={t('requests.modal.title')}
       >
         {solicitudSeleccionada && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Empleado</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{t('requests.modal.employee')}</p>
                 <p className="text-sm font-medium text-slate-900 dark:text-white">
                   Usuario {solicitudSeleccionada.user}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Tipo de Solicitud</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{t('requests.modal.type')}</p>
                 <p className="text-sm font-medium text-slate-900 dark:text-white">
                   {solicitudSeleccionada.tipo_solicitud || 'Permiso'}
                 </p>
@@ -417,38 +428,38 @@ const SolicitudesPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Fecha Inicio</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{t('requests.modal.startDate')}</p>
                 <p className="text-sm font-medium text-slate-900 dark:text-white">
-                  {new Date(solicitudSeleccionada.fecha_inicio).toLocaleDateString('es-EC')}
+                  {new Date(solicitudSeleccionada.fecha_inicio).toLocaleDateString(t('common.locale', { defaultValue: 'es-EC' }))}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Fecha Fin</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{t('requests.modal.endDate')}</p>
                 <p className="text-sm font-medium text-slate-900 dark:text-white">
-                  {new Date(solicitudSeleccionada.fecha_fin).toLocaleDateString('es-EC')}
+                  {new Date(solicitudSeleccionada.fecha_fin).toLocaleDateString(t('common.locale', { defaultValue: 'es-EC' }))}
                 </p>
               </div>
             </div>
 
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Días Solicitados</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t('requests.modal.daysRequested')}</p>
               <p className="text-sm font-medium text-slate-900 dark:text-white">
-                {solicitudSeleccionada.dias_solicitados || 'N/A'}
+                {solicitudSeleccionada.dias_solicitados || t('requests.modal.na')}
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Razón</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t('requests.modal.reason')}</p>
               <p className="text-sm text-slate-700 dark:text-slate-300">
-                {solicitudSeleccionada.razon || 'Sin especificar'}
+                {solicitudSeleccionada.razon || t('requests.modal.unspecified')}
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Estado</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">{t('requests.modal.status')}</p>
               <span className={`inline-flex items-center gap-2 px-3 py-1 text-sm font-semibold rounded-full ${obtenerColorEstado(solicitudSeleccionada.estado || 'pendiente')}`}>
                 {obtenerIconoEstado(solicitudSeleccionada.estado || 'pendiente')}
-                {solicitudSeleccionada.estado ? solicitudSeleccionada.estado.charAt(0).toUpperCase() + solicitudSeleccionada.estado.slice(1) : 'Pendiente'}
+                {solicitudSeleccionada.estado ? solicitudSeleccionada.estado.charAt(0).toUpperCase() + solicitudSeleccionada.estado.slice(1) : t('requests.filters.pending')}
               </span>
             </div>
 
@@ -459,10 +470,10 @@ const SolicitudesPage: React.FC = () => {
                   className="gap-2"
                   onClick={() => rechazarSolicitud(solicitudSeleccionada.id)}
                 >
-                  <XCircle size={16} /> Rechazar
+                  <XCircle size={16} /> {t('requests.modal.reject')}
                 </Button>
                 <Button className="gap-2" onClick={() => aprobarSolicitud(solicitudSeleccionada.id)}>
-                  <CheckCircle size={16} /> Aprobar
+                  <CheckCircle size={16} /> {t('requests.modal.approve')}
                 </Button>
               </div>
             )}

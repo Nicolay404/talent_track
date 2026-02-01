@@ -5,8 +5,10 @@ import dashboardService, { RRHHDashboardStats } from '../../services/dashboard.s
 import { employeeService } from '../../services/employee.service';
 import ActiveBanners from '../../components/layout/ActiveBanners';
 import AttendanceChart from '../../components/dashboard/AttendanceChart';
+import { useTranslation } from 'react-i18next';
 
 const DashboardRRHH: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const [estadisticas, setEstadisticas] = useState<RRHHDashboardStats | null>(null);
   const [cumpleanos, setCumpleanos] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -33,13 +35,9 @@ const DashboardRRHH: React.FC = () => {
   const formatearFechaCumple = (fechaStr: string) => {
     if (!fechaStr) return '';
     try {
-      const meses = [
-        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-      ];
-      // El formato del backend es YYYY-MM-DD
-      const [, mes, dia] = fechaStr.split('-');
-      return `${parseInt(dia)} de ${meses[parseInt(mes) - 1]}`;
+      const [anio, mes, dia] = fechaStr.split('-');
+      const date = new Date(parseInt(anio), parseInt(mes) - 1, parseInt(dia));
+      return new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'long' }).format(date);
     } catch (e) {
       return fechaStr;
     }
@@ -67,25 +65,25 @@ const DashboardRRHH: React.FC = () => {
 
   const tarjetasEstadisticas = [
     {
-      titulo: 'Total Empleados',
+      titulo: t('rrhhDashboard.stats.totalEmployees'),
       valor: estadisticas?.total_empleados || 0,
       icono: Users,
       color: 'from-blue-500 to-blue-600',
     },
     {
-      titulo: 'Onboarding Activos',
+      titulo: t('rrhhDashboard.stats.activeOnboarding'),
       valor: estadisticas?.onboarding_activos || 0,
       icono: UserCheck,
       color: 'from-green-500 to-green-600',
     },
     {
-      titulo: 'Ausencias Hoy',
+      titulo: t('rrhhDashboard.stats.absencesToday'),
       valor: estadisticas?.ausencias_hoy || 0,
       icono: UserX,
       color: 'from-orange-500 to-orange-600',
     },
     {
-      titulo: 'Promedio Asistencia',
+      titulo: t('rrhhDashboard.stats.avgAttendance'),
       valor: `${estadisticas?.promedio_asistencia || 0}%`,
       icono: Clock,
       color: 'from-purple-500 to-purple-600',
@@ -96,9 +94,9 @@ const DashboardRRHH: React.FC = () => {
     <div className="animate-fade-in space-y-4 sm:space-y-6">
       {/* Encabezado */}
       <div>
-        <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white">Dashboard RRHH</h2>
+        <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white">{t('rrhhDashboard.title')}</h2>
         <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
-          Resumen general de recursos humanos
+          {t('rrhhDashboard.subtitle')}
         </p>
       </div>
 
@@ -129,7 +127,7 @@ const DashboardRRHH: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Próximos Cumpleaños */}
-        <Card title="Próximos Cumpleaños">
+        <Card title={t('rrhhDashboard.birthdays.title')}>
           <div className="space-y-2 sm:space-y-3">
             {cumpleanos.length > 0 ? (
               cumpleanos.map((emp) => (
@@ -150,30 +148,29 @@ const DashboardRRHH: React.FC = () => {
               ))
             ) : (
               <div className="text-center py-8 text-slate-500 dark:text-slate-400 italic">
-                No hay cumpleaños próximos en los próximos 30 días.
+                {t('rrhhDashboard.birthdays.empty')}
               </div>
             )}
           </div>
         </Card>
 
         {/* Alertas Recientes */}
-        <Card title="Alertas y Notificaciones">
+        <Card title={t('rrhhDashboard.alerts.title')}>
           <div className="space-y-2 sm:space-y-3">
             {estadisticas?.alertas && estadisticas.alertas.length > 0 ? (
               estadisticas.alertas.map((alerta) => (
                 <div key={alerta.id || alerta.texto} className="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
-                  <AlertCircle size={16} className={`sm:w-5 sm:h-5 mt-0.5 flex-shrink-0 ${
-                    alerta.tipo === 'error' ? 'text-red-500' : 
-                    alerta.tipo === 'warning' ? 'text-orange-500' : 
-                    alerta.tipo === 'success' ? 'text-green-500' :
-                    'text-blue-500'
-                  }`} />
+                  <AlertCircle size={16} className={`sm:w-5 sm:h-5 mt-0.5 flex-shrink-0 ${alerta.tipo === 'error' ? 'text-red-500' :
+                      alerta.tipo === 'warning' ? 'text-orange-500' :
+                        alerta.tipo === 'success' ? 'text-green-500' :
+                          'text-blue-500'
+                    }`} />
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex-1">{alerta.texto}</p>
                 </div>
               ))
             ) : (
               <div className="text-center py-8 text-slate-500 dark:text-slate-400 italic text-sm">
-                No hay alertas hoy. Todo está en orden.
+                {t('rrhhDashboard.alerts.empty')}
               </div>
             )}
           </div>
@@ -181,7 +178,7 @@ const DashboardRRHH: React.FC = () => {
       </div>
 
       {/* Gráfico de Asistencia Semanal */}
-      <Card title="Tendencia de Asistencia - Última Semana">
+      <Card title={t('rrhhDashboard.charts.weeklyAttendance')}>
         <div className="h-64 sm:h-80 w-full mt-4">
           <AttendanceChart data={estadisticas?.weekly_attendance} />
         </div>

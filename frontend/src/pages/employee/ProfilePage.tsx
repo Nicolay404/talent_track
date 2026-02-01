@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 /**
  * ProfilePage (Employee)
@@ -81,6 +82,7 @@ function calcAge(birthDateYmd: string) {
 type BannerProps = BannerState & { onClose?: () => void };
 
 function Banner({ kind, title, description, onClose }: BannerProps) {
+  const { t } = useTranslation();
   const cls = {
     info: "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-900/30 dark:text-blue-100",
     success: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100",
@@ -96,7 +98,7 @@ function Banner({ kind, title, description, onClose }: BannerProps) {
       </div>
       {onClose ? (
         <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm font-medium hover:bg-white/50 dark:hover:bg-white/10">
-          Close
+          {t('employeeProfile.action.close')}
         </button>
       ) : null}
     </div>
@@ -175,6 +177,7 @@ function seedProfile(): ProfileForm {
 }
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const [form, setForm] = useState<ProfileForm>(() => seedProfile());
   const [saving, setSaving] = useState(false);
 
@@ -186,30 +189,30 @@ export default function ProfilePage() {
   const errors = useMemo(() => {
     const e: Partial<Record<keyof ProfileForm, string>> = {};
 
-    if (!form.fullName.trim()) e.fullName = "El nombre completo es obligatorio.";
-    if (!form.email.trim()) e.email = "El correo es obligatorio.";
-    else if (!isValidEmail(form.email)) e.email = "Formato de correo inválido.";
+    if (!form.fullName.trim()) e.fullName = t('employeeProfile.error.required.fullName');
+    if (!form.email.trim()) e.email = t('employeeProfile.error.required.email');
+    else if (!isValidEmail(form.email)) e.email = t('employeeProfile.error.format.email');
 
-    if (!form.phone.trim()) e.phone = "El teléfono es obligatorio.";
-    else if (!isValidPhone(form.phone)) e.phone = "Formato de teléfono inválido.";
+    if (!form.phone.trim()) e.phone = t('employeeProfile.error.required.phone');
+    else if (!isValidPhone(form.phone)) e.phone = t('employeeProfile.error.format.phone');
 
-    if (!form.address.trim()) e.address = "La dirección es obligatoria.";
+    if (!form.address.trim()) e.address = t('employeeProfile.error.required.address');
 
-    if (!form.emergencyContactName.trim()) e.emergencyContactName = "El nombre del contacto es obligatorio.";
+    if (!form.emergencyContactName.trim()) e.emergencyContactName = t('employeeProfile.error.required.contactName');
 
-    if (!form.emergencyContactPhone.trim()) e.emergencyContactPhone = "El teléfono del contacto es obligatorio.";
-    else if (!isValidPhone(form.emergencyContactPhone)) e.emergencyContactPhone = "Formato de teléfono inválido.";
+    if (!form.emergencyContactPhone.trim()) e.emergencyContactPhone = t('employeeProfile.error.required.contactPhone');
+    else if (!isValidPhone(form.emergencyContactPhone)) e.emergencyContactPhone = t('employeeProfile.error.format.phone');
 
-    if (!form.birthDate) e.birthDate = "La fecha de nacimiento es obligatoria.";
+    if (!form.birthDate) e.birthDate = t('employeeProfile.error.required.birthDate');
     else {
       const age = calcAge(form.birthDate);
-      if (age === null) e.birthDate = "Fecha inválida.";
-      else if (age < 16) e.birthDate = "El empleado debe tener al menos 16 años.";
-      else if (age > 90) e.birthDate = "Por favor verifica la fecha.";
+      if (age === null) e.birthDate = t('employeeProfile.error.date.invalid');
+      else if (age < 16) e.birthDate = t('employeeProfile.error.date.minAge');
+      else if (age > 90) e.birthDate = t('employeeProfile.error.date.check');
     }
 
     return e;
-  }, [form]);
+  }, [form, t]);
 
   const hasErrors = Object.keys(errors).length > 0;
 
@@ -220,8 +223,8 @@ export default function ProfilePage() {
     const ticket = uuid().slice(0, 8).toUpperCase();
     setBanner({
       kind: "info",
-      title: "RRHH notificado (simulado)",
-      description: `Tu solicitud de actualización fue enviada a RRHH. Ticket: ${ticket}. Adjuntos: ${payload.attachments?.length ?? 0}.`,
+      title: t('employeeProfile.success.notified'),
+      description: t('employeeProfile.success.sent', { ticket, count: payload.attachments?.length ?? 0 }),
     });
   }
 
@@ -230,7 +233,7 @@ export default function ProfilePage() {
     setBanner(null);
 
     if (hasErrors) {
-      setBanner({ kind: "error", title: "Por favor corrige los campos resaltados" });
+      setBanner({ kind: "error", title: t('employeeProfile.error.fix') });
       return;
     }
 
@@ -242,13 +245,13 @@ export default function ProfilePage() {
       const meta = toAttachmentMeta(attachments);
       await simulateNotifyHR({ profile: form, attachments: meta });
 
-      setBanner({ kind: "success", title: "Perfil actualizado (mock)", description: "Tus cambios se guardaron localmente (mock)." });
+      setBanner({ kind: "success", title: t('employeeProfile.success.updated'), description: t('employeeProfile.success.saved') });
 
       // clear attachments after submission
       setAttachments([]);
       if (filesRef.current) filesRef.current.value = "";
     } catch {
-      setBanner({ kind: "error", title: "Error al guardar (mock)", description: "Por favor intenta nuevamente." });
+      setBanner({ kind: "error", title: t('employeeProfile.error.save'), description: t('employeeProfile.error.tryAgain') });
     } finally {
       setSaving(false);
     }
@@ -257,7 +260,10 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <SectionTitle title="Actualizar mis datos personales" subtitle="Mantén tu información personal y de contacto al día." />
+        <SectionTitle
+          title={t('employeeProfile.title')}
+          subtitle={t('employeeProfile.subtitle')}
+        />
       </div>
 
       {banner ? <Banner {...banner} onClose={() => setBanner(null)} /> : null}
@@ -265,29 +271,29 @@ export default function ProfilePage() {
       <form onSubmit={onSubmit} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <FieldLabel label="Nombre completo" />
+            <FieldLabel label={t('employeeProfile.field.fullName')} />
             <input
               value={form.fullName}
               onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
               className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
-              placeholder="Tu nombre completo"
+              placeholder={t('employeeProfile.field.fullNamePlaceholder')}
             />
             {errors.fullName ? <InlineError>{errors.fullName}</InlineError> : null}
           </div>
 
           <div>
-            <FieldLabel label="Correo electrónico" />
+            <FieldLabel label={t('employeeProfile.field.email')} />
             <input
               value={form.email}
               onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
               className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
-              placeholder="nombre@empresa.com"
+              placeholder={t('employeeProfile.field.emailPlaceholder')}
             />
             {errors.email ? <InlineError>{errors.email}</InlineError> : null}
           </div>
 
           <div>
-            <FieldLabel label="Teléfono" />
+            <FieldLabel label={t('employeeProfile.field.phone')} />
             <input
               value={form.phone}
               onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
@@ -298,18 +304,18 @@ export default function ProfilePage() {
           </div>
 
           <div className="sm:col-span-2">
-            <FieldLabel label="Dirección" />
+            <FieldLabel label={t('employeeProfile.field.address')} />
             <input
               value={form.address}
               onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
               className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
-              placeholder="Calle, Número, Distrito, Ciudad"
+              placeholder={t('employeeProfile.field.addressPlaceholder')}
             />
             {errors.address ? <InlineError>{errors.address}</InlineError> : null}
           </div>
 
           <div>
-            <FieldLabel label="Fecha de nacimiento" />
+            <FieldLabel label={t('employeeProfile.field.birthDate')} />
             <input
               type="date"
               value={form.birthDate}
@@ -321,20 +327,20 @@ export default function ProfilePage() {
         </div>
 
         <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-4">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Contacto de Emergencia</h3>
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t('employeeProfile.section.emergency')}</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <FieldLabel label="Nombre del contacto" />
+              <FieldLabel label={t('employeeProfile.field.contactName')} />
               <input
                 value={form.emergencyContactName}
                 onChange={(e) => setForm((p) => ({ ...p, emergencyContactName: e.target.value }))}
                 className="mt-2 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-400 dark:focus:border-slate-500 focus:outline-none"
-                placeholder="Nombre del familiar o amigo"
+                placeholder={t('employeeProfile.field.contactNamePlaceholder')}
               />
               {errors.emergencyContactName ? <InlineError>{errors.emergencyContactName}</InlineError> : null}
             </div>
             <div>
-              <FieldLabel label="Teléfono del contacto" />
+              <FieldLabel label={t('employeeProfile.field.contactPhone')} />
               <input
                 value={form.emergencyContactPhone}
                 onChange={(e) => setForm((p) => ({ ...p, emergencyContactPhone: e.target.value }))}
@@ -347,9 +353,9 @@ export default function ProfilePage() {
         </div>
 
         <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-4">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Documentos de sustento</h3>
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t('employeeProfile.section.documents')}</h3>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Si cambiaste de dirección o estado civil, adjunta los documentos necesarios.
+            {t('employeeProfile.help.documents')}
           </p>
 
           <div className="mt-4">
@@ -376,7 +382,7 @@ export default function ProfilePage() {
 
         <div className="mt-6 flex justify-end">
           <LoadingButton type="submit" loading={saving} className="bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200">
-            Guardar
+            {t('employeeProfile.action.save')}
           </LoadingButton>
         </div>
       </form>

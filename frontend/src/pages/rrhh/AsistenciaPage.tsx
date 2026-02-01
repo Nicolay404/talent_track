@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Calendar, Clock, Users, TrendingUp, Download, Filter, ChevronLeft, ChevronRight, Loader2, List, Calendar as CalendarIcon } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -6,12 +7,13 @@ import attendanceService, { AttendanceStats } from '../../services/attendance.se
 import { AttendanceRecord } from '../../types';
 
 const AsistenciaPage: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const [registrosAsistencia, establecerRegistrosAsistencia] = useState<AttendanceRecord[]>([]);
   const [stats, setStats] = useState<AttendanceStats | null>(null);
   const [cargando, establecerCargando] = useState(true);
   const [fechaSeleccionada, establecerFechaSeleccionada] = useState(new Date());
   const [vistaCalendario, establecerVistaCalendario] = useState<'lista' | 'calendario'>('lista');
-  
+
   // Rango de fechas
   const [fechaInicio, setFechaInicio] = useState<string>('');
   const [fechaFin, setFechaFin] = useState<string>('');
@@ -24,11 +26,11 @@ const AsistenciaPage: React.FC = () => {
   const cargarRegistrosAsistencia = async () => {
     try {
       establecerCargando(true);
-      
+
       const params: any = {};
       if (fechaInicio) params.fechaInicio = fechaInicio;
       if (fechaFin) params.fechaFin = fechaFin;
-      
+
       // Si no hay rango pero estamos en vista mensual, filtramos por el mes actual
       if (!fechaInicio && !fechaFin) {
         const anyo = fechaSeleccionada.getFullYear();
@@ -53,13 +55,19 @@ const AsistenciaPage: React.FC = () => {
   };
 
   const exportarReporte = () => {
-    const encabezados = ['Fecha', 'Empleado', 'Hora Entrada', 'Hora Salida', 'Horas Trabajadas'];
+    const encabezados = [
+      t('rrhh.attendance.table.date'),
+      t('rrhh.attendance.table.employee'),
+      t('rrhh.attendance.table.checkIn'),
+      t('rrhh.attendance.table.checkOut'),
+      t('rrhh.attendance.table.hoursWorked')
+    ];
     const filas = registrosAsistencia.map((reg) => {
       const entrada = new Date(`2000-01-01T${reg.hora_entrada}`);
       const salida = reg.hora_salida && reg.hora_salida !== 'N/A' ? new Date(`2000-01-01T${reg.hora_salida}`) : null;
       const horasTrabajadas = salida
         ? ((salida.getTime() - entrada.getTime()) / (1000 * 60 * 60)).toFixed(2)
-        : 'En curso';
+        : t('rrhh.attendance.table.inProgress');
 
       return [
         reg.fecha,
@@ -90,11 +98,7 @@ const AsistenciaPage: React.FC = () => {
   };
 
   const obtenerNombreMes = () => {
-    const meses = [
-      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-    ];
-    return `${meses[fechaSeleccionada.getMonth()]} ${fechaSeleccionada.getFullYear()}`;
+    return fechaSeleccionada.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' });
   };
 
   const obtenerDiasDelMes = () => {
@@ -103,11 +107,11 @@ const AsistenciaPage: React.FC = () => {
     const primerDia = new Date(anio, mes, 1);
     const ultimoDia = new Date(anio, mes + 1, 0);
     const dias = [];
-    
-    // Ajuste para que lunes sea el primer día (0: lunes, 6: domingo)
+
+    // Ajuste para que lunes sea el primer día (0: lunes, 6: domingo) - Puede variar por locale pero mantenemos lógica visual
     let primerDiaSemana = primerDia.getDay() - 1;
     if (primerDiaSemana === -1) primerDiaSemana = 6;
-    
+
     for (let i = 0; i < primerDiaSemana; i++) dias.push(null);
     for (let i = 1; i <= ultimoDia.getDate(); i++) {
       dias.push(new Date(anio, mes, i));
@@ -141,7 +145,7 @@ const AsistenciaPage: React.FC = () => {
       <div className="animate-fade-in flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
-          <p className="text-slate-500 dark:text-slate-400">Cargando registros de asistencia...</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('rrhh.attendance.loading')}</p>
         </div>
       </div>
     );
@@ -152,14 +156,14 @@ const AsistenciaPage: React.FC = () => {
       {/* Encabezado */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Control de Asistencia</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('rrhh.attendance.title')}</h2>
           <p className="text-slate-500 dark:text-slate-400">
-            Gestión y seguimiento de asistencia de empleados
+            {t('rrhh.attendance.subtitle')}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="gap-2" onClick={exportarReporte}>
-            <Download size={16} /> Exportar Reporte
+            <Download size={16} /> {t('rrhh.attendance.export')}
           </Button>
         </div>
       </div>
@@ -169,9 +173,9 @@ const AsistenciaPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-blue-100 text-sm mb-1">Días Trabajados</p>
+              <p className="text-blue-100 text-sm mb-1">{t('rrhh.attendance.stats.daysWorked')}</p>
               <h3 className="text-3xl font-bold">{stats?.total_dias || 0}</h3>
-              <p className="text-blue-100 text-xs mt-1">Este mes</p>
+              <p className="text-blue-100 text-xs mt-1">{t('rrhh.attendance.stats.thisMonth')}</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
               <Calendar size={24} />
@@ -182,9 +186,9 @@ const AsistenciaPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100 text-sm mb-1">Tiempo Promedio</p>
+              <p className="text-green-100 text-sm mb-1">{t('rrhh.attendance.stats.avgTime')}</p>
               <h3 className="text-3xl font-bold">{stats?.promedio_horas || 0}h</h3>
-              <p className="text-green-100 text-xs mt-1">Por día</p>
+              <p className="text-green-100 text-xs mt-1">{t('rrhh.attendance.stats.perDay')}</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
               <Clock size={24} />
@@ -195,9 +199,9 @@ const AsistenciaPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-sm mb-1">Puntualidad</p>
+              <p className="text-purple-100 text-sm mb-1">{t('rrhh.attendance.stats.punctuality')}</p>
               <h3 className="text-3xl font-bold">{stats?.puntualidad_pct || 0}%</h3>
-              <p className="text-purple-100 text-xs mt-1">Este mes</p>
+              <p className="text-purple-100 text-xs mt-1">{t('rrhh.attendance.stats.thisMonth')}</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
               <TrendingUp size={24} />
@@ -208,9 +212,9 @@ const AsistenciaPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-orange-100 text-sm mb-1">Tardanzas</p>
+              <p className="text-orange-100 text-sm mb-1">{t('rrhh.attendance.stats.lateness')}</p>
               <h3 className="text-3xl font-bold">{stats?.tardanzas_count || 0}</h3>
-              <p className="text-orange-100 text-xs mt-1">Este mes</p>
+              <p className="text-orange-100 text-xs mt-1">{t('rrhh.attendance.stats.thisMonth')}</p>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
               <Users size={24} />
@@ -226,7 +230,7 @@ const AsistenciaPage: React.FC = () => {
             <Button variant="ghost" size="sm" onClick={() => cambiarMes('anterior')}>
               <ChevronLeft size={20} />
             </Button>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white w-40 text-center">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white w-40 text-center capitalize">
               {obtenerNombreMes()}
             </h3>
             <Button variant="ghost" size="sm" onClick={() => cambiarMes('siguiente')}>
@@ -238,29 +242,27 @@ const AsistenciaPage: React.FC = () => {
             <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
               <button
                 onClick={() => establecerVistaCalendario('lista')}
-                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-all ${
-                  vistaCalendario === 'lista'
+                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-all ${vistaCalendario === 'lista'
                     ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
                     : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-                }`}
+                  }`}
               >
-                <List size={16} /> Lista
+                <List size={16} /> {t('rrhh.attendance.views.list')}
               </button>
               <button
                 onClick={() => establecerVistaCalendario('calendario')}
-                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-all ${
-                  vistaCalendario === 'calendario'
+                className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-all ${vistaCalendario === 'calendario'
                     ? 'bg-white dark:bg-slate-700 text-brand-600 shadow-sm'
                     : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'
-                }`}
+                  }`}
               >
-                <CalendarIcon size={16} /> Calendario
+                <CalendarIcon size={16} /> {t('rrhh.attendance.views.calendar')}
               </button>
             </div>
 
             {(fechaInicio || fechaFin) && (
               <Button variant="outline" size="sm" onClick={resetFiltros} className="text-xs">
-                Limpiar Filtros
+                {t('rrhh.attendance.clearFilters')}
               </Button>
             )}
           </div>
@@ -269,11 +271,11 @@ const AsistenciaPage: React.FC = () => {
         {fechaInicio && (
           <div className="mt-4 p-3 bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-lg flex items-center justify-between">
             <div className="text-sm text-brand-700 dark:text-brand-300">
-              <span className="font-semibold">Rango seleccionado:</span>{' '}
-              {new Date(fechaInicio + 'T12:00:00').toLocaleDateString()} 
-              {fechaFin ? ` - ${new Date(fechaFin + 'T12:00:00').toLocaleDateString()}` : ' (Seleccione fin)'}
+              <span className="font-semibold">{t('rrhh.attendance.selectedRange')}</span>{' '}
+              {new Date(fechaInicio + 'T12:00:00').toLocaleDateString(i18n.language)}
+              {fechaFin ? ` - ${new Date(fechaFin + 'T12:00:00').toLocaleDateString(i18n.language)}` : ` ${t('rrhh.attendance.selectEnd')}`}
             </div>
-            {!fechaFin && <span className="text-xs animate-pulse text-brand-500">Seleccione otra fecha para completar el rango</span>}
+            {!fechaFin && <span className="text-xs animate-pulse text-brand-500">{t('rrhh.attendance.selectEndHint')}</span>}
           </div>
         )}
       </Card>
@@ -288,13 +290,13 @@ const AsistenciaPage: React.FC = () => {
             ))}
             {obtenerDiasDelMes().map((day, idx) => {
               if (!day) return <div key={`empty-${idx}`} className="bg-slate-50/50 dark:bg-slate-900/50 h-32" />;
-              
+
               const dateStr = day.toISOString().split('T')[0];
               const isInRange = fechaInicio && fechaFin && dateStr >= fechaInicio && dateStr <= fechaFin;
               const isStart = dateStr === fechaInicio;
               const isEnd = dateStr === fechaFin;
               const isToday = dateStr === new Date().toISOString().split('T')[0];
-              
+
               const registrosDia = registrosAsistencia.filter(r => r.fecha === dateStr);
               const tieneAsistencia = registrosDia.length > 0;
 
@@ -302,23 +304,21 @@ const AsistenciaPage: React.FC = () => {
                 <div
                   key={dateStr}
                   onClick={() => handleDayClick(day)}
-                  className={`bg-white dark:bg-slate-900 h-32 p-2 cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800 relative group ${
-                    isInRange ? 'bg-brand-50/30 dark:bg-brand-900/10' : ''
-                  } ${isStart || isEnd ? 'ring-2 ring-inset ring-brand-500 z-10' : ''}`}
+                  className={`bg-white dark:bg-slate-900 h-32 p-2 cursor-pointer transition-all hover:bg-slate-50 dark:hover:bg-slate-800 relative group ${isInRange ? 'bg-brand-50/30 dark:bg-brand-900/10' : ''
+                    } ${isStart || isEnd ? 'ring-2 ring-inset ring-brand-500 z-10' : ''}`}
                 >
                   <div className="flex justify-between items-start">
-                    <span className={`text-sm font-medium ${
-                      isToday ? 'bg-brand-600 text-white w-6 h-6 flex items-center justify-center rounded-full text-[12px]' : 'text-slate-700 dark:text-slate-300'
-                    }`}>
+                    <span className={`text-sm font-medium ${isToday ? 'bg-brand-600 text-white w-6 h-6 flex items-center justify-center rounded-full text-[12px]' : 'text-slate-700 dark:text-slate-300'
+                      }`}>
                       {day.getDate()}
                     </span>
                     {tieneAsistencia && (
                       <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-[10px] px-1.5 py-0.5 rounded-md font-bold">
-                        {registrosDia.length} reg.
+                        {registrosDia.length} {t('rrhh.attendance.calendar.records')}
                       </span>
                     )}
                   </div>
-                  
+
                   <div className="mt-2 space-y-1 overflow-y-auto max-h-20 scrollbar-hide">
                     {registrosDia.slice(0, 3).map((reg, rIdx) => (
                       <div key={rIdx} className="text-[10px] truncate bg-slate-100 dark:bg-slate-800 p-1 rounded border-l-2 border-brand-500">
@@ -327,7 +327,7 @@ const AsistenciaPage: React.FC = () => {
                     ))}
                     {registrosDia.length > 3 && (
                       <div className="text-[9px] text-center text-slate-400">
-                        + {registrosDia.length - 3} más
+                        + {registrosDia.length - 3} {t('rrhh.attendance.calendar.more')}
                       </div>
                     )}
                   </div>
@@ -338,28 +338,28 @@ const AsistenciaPage: React.FC = () => {
         </Card>
       ) : (
         /* Tabla de Registros (Vista Lista) */
-        <Card title={fechaInicio ? `Asistencia del Rango Seleccionado` : "Registros de Asistencia Recientes"}>
+        <Card title={fechaInicio ? t('rrhh.attendance.table.titleRange') : t('rrhh.attendance.table.titleList')}>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-slate-50 dark:bg-slate-800/50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                    Fecha
+                    {t('rrhh.attendance.table.date')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                    Empleado
+                    {t('rrhh.attendance.table.employee')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                    Hora Entrada
+                    {t('rrhh.attendance.table.checkIn')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                    Hora Salida
+                    {t('rrhh.attendance.table.checkOut')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                    Horas Trabajadas
+                    {t('rrhh.attendance.table.hoursWorked')}
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase">
-                    Estado
+                    {t('rrhh.attendance.table.status')}
                   </th>
                 </tr>
               </thead>
@@ -380,7 +380,7 @@ const AsistenciaPage: React.FC = () => {
                       className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                     >
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                        {new Date(registro.fecha + 'T12:00:00').toLocaleDateString('es-EC', {
+                        {new Date(registro.fecha + 'T12:00:00').toLocaleDateString(i18n.language, {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric',
@@ -396,20 +396,19 @@ const AsistenciaPage: React.FC = () => {
                         {registro.hora_entrada}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
-                        {registro.hora_salida && registro.hora_salida !== 'N/A' ? registro.hora_salida : <span className="text-slate-400">En curso</span>}
+                        {registro.hora_salida && registro.hora_salida !== 'N/A' ? registro.hora_salida : <span className="text-slate-400">{t('rrhh.attendance.table.inProgress')}</span>}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white">
                         {horasTrabajadas ? `${horasTrabajadas}h` : <span className="text-slate-400">-</span>}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
-                          className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            esTardanza
+                          className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${esTardanza
                               ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'
                               : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                          }`}
+                            }`}
                         >
-                          {esTardanza ? 'Tardanza' : 'Puntual'}
+                          {esTardanza ? t('rrhh.attendance.table.late') : t('rrhh.attendance.table.punctual')}
                         </span>
                       </td>
                     </tr>
@@ -421,7 +420,7 @@ const AsistenciaPage: React.FC = () => {
             {registrosAsistencia.length === 0 && (
               <div className="text-center py-12">
                 <Clock size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-                <p className="text-slate-400">No hay registros de asistencia disponibles</p>
+                <p className="text-slate-400">{t('rrhh.attendance.table.noRecords')}</p>
               </div>
             )}
           </div>

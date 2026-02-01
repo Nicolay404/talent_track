@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Search, Plus, Edit, Trash2, Mail, Phone, Building2, Filter, Download, UserPlus, Users, Briefcase, Shield } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +16,7 @@ import NewEmployeeModal from './modals/NewEmployeeModal';
 import UserAvatar from '../../components/ui/UserAvatar';
 
 const EmpleadosPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { usuario } = useAuth();
   const [empleados, establecerEmpleados] = useState<Employee[]>([]);
@@ -33,11 +35,11 @@ const EmpleadosPage: React.FC = () => {
 
   // Mapeo de roles para el filtro
   const rolesOpciones = [
-    { value: UserRole.SUPER_ADMIN, label: 'Superadmin' },
-    { value: UserRole.HR_ADMIN, label: 'Admin RRHH' },
-    { value: UserRole.MANAGER, label: 'Manager' },
-    { value: UserRole.EMPLOYEE, label: 'Empleado' },
-    { value: UserRole.AUDITOR, label: 'Auditor' },
+    { value: UserRole.SUPER_ADMIN, label: t('roles.superadmin') },
+    { value: UserRole.HR_ADMIN, label: t('roles.admin_rrhh') },
+    { value: UserRole.MANAGER, label: t('roles.manager') },
+    { value: UserRole.EMPLOYEE, label: t('roles.empleado') },
+    { value: UserRole.AUDITOR, label: t('roles.auditor') },
   ];
 
   // Estados del formulario
@@ -53,6 +55,7 @@ const EmpleadosPage: React.FC = () => {
     fecha_contratacion: '',
     manager_id: '',
     departamento_id: '',
+    puesto_id: '',
     estado: 'ACTIVO' as 'ACTIVO' | 'INACTIVO' | 'BAJA',
   });
 
@@ -89,7 +92,7 @@ const EmpleadosPage: React.FC = () => {
       establecerEmpleados(datos);
     } catch (error) {
       console.error('Error al cargar empleados:', error);
-      toast.error('Error al conectar con el servidor. Verifique su conexión.');
+      toast.error(t('common.error'));
     } finally {
       establecerCargando(false);
     }
@@ -119,8 +122,8 @@ const EmpleadosPage: React.FC = () => {
 
     // Filtrar por puesto
     if (filtroPuesto !== 'todos') {
-      resultado = resultado.filter(emp => 
-        emp.puesto?.toString() === filtroPuesto || 
+      resultado = resultado.filter(emp =>
+        emp.puesto?.toString() === filtroPuesto ||
         emp.puesto_id?.toString() === filtroPuesto
       );
     }
@@ -148,6 +151,7 @@ const EmpleadosPage: React.FC = () => {
       fecha_contratacion: '',
       manager_id: '',
       departamento_id: '',
+      puesto_id: '',
       estado: 'ACTIVO',
     });
     establecerModalAbierto(true);
@@ -194,27 +198,27 @@ const EmpleadosPage: React.FC = () => {
 
       if (modoEdicion && empleadoSeleccionado) {
         await employeeService.update(empleadoSeleccionado.id, datosEmpleado);
-        toast.success('Empleado actualizado correctamente');
+        toast.success(t('employees.successUpdate'));
         establecerModalAbierto(false);
         cargarEmpleados();
       } else {
         const nuevoEmpleado = await employeeService.create(datosEmpleado);
-        toast.success('Empleado creado exitosamente');
+        toast.success(t('employees.successCreate'));
         establecerModalAbierto(false);
         cargarEmpleados();
-        
-        if (window.confirm("Empleado creado exitosamente. ¿Deseas asignar un contrato ahora?")) {
+
+        if (window.confirm(t('employees.assignContractQuestion'))) {
           navigate(`/rrhh/contratos?empleado_id=${nuevoEmpleado.id}&showModal=true`);
         }
       }
     } catch (error: any) {
       console.error('Error al guardar empleado:', error);
-      const mensaje = error.response?.data?.detalle || 
-                     error.response?.data?.error || 
-                     (error.response?.data && typeof error.response.data === 'object' ? Object.values(error.response.data).join(', ') : '') ||
-                     'Error desconocido al guardar el empleado.';
-      
-      toast.error(`Error: ${mensaje}`);
+      const mensaje = error.response?.data?.detalle ||
+        error.response?.data?.error ||
+        (error.response?.data && typeof error.response.data === 'object' ? Object.values(error.response.data).join(', ') : '') ||
+        t('employees.errorProcess');
+
+      toast.error(`${t('common.error')}: ${mensaje}`);
     }
   };
 
@@ -223,17 +227,24 @@ const EmpleadosPage: React.FC = () => {
 
     try {
       await employeeService.delete(empleadoSeleccionado.id);
-      toast.success('Empleado eliminado correctamente');
+      toast.success(t('employees.successDelete'));
       establecerModalEliminar(false);
       cargarEmpleados();
     } catch (error) {
       console.error('Error al eliminar empleado:', error);
-      toast.error('No se pudo eliminar el empleado.');
+      toast.error(t('employees.errorDelete'));
     }
   };
 
   const exportarEmpleados = () => {
-    const encabezados = ['Código', 'Email', 'Nombre', 'Apellido', 'Teléfono', 'Estado'];
+    const encabezados = [
+      t('employees.code', 'Código'),
+      t('employees.email', 'Email'),
+      t('employees.firstName', 'Nombre'),
+      t('employees.lastName', 'Apellido'),
+      t('employees.phone', 'Teléfono'),
+      t('employees.status', 'Estado')
+    ];
     const filas = empleadosFiltrados.map((emp) => [
       emp.codigo_empleado,
       emp.email,
@@ -257,7 +268,7 @@ const EmpleadosPage: React.FC = () => {
       <div className="animate-fade-in flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600 mx-auto mb-4"></div>
-          <p className="text-slate-500 dark:text-slate-400">Cargando empleados...</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('employees.loading')}</p>
         </div>
       </div>
     );
@@ -268,17 +279,17 @@ const EmpleadosPage: React.FC = () => {
       {/* Encabezado */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Gestión de Empleados</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('employees.title')}</h2>
           <p className="text-slate-500 dark:text-slate-400">
-            {empleadosFiltrados.length} de {empleados.length} empleados
+            {empleadosFiltrados.length} {t('common.of')} {empleados.length} {t('employees.total').toLowerCase()}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" className="gap-2" onClick={exportarEmpleados}>
-            <Download size={16} /> Exportar
+            <Download size={16} /> {t('employees.export')}
           </Button>
           <Button size="sm" className="gap-2" onClick={abrirModalNuevo}>
-            <Plus size={16} /> Nuevo Empleado
+            <Plus size={16} /> {t('employees.newEmployee')}
           </Button>
         </div>
       </div>
@@ -288,7 +299,7 @@ const EmpleadosPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-blue-100 text-sm mb-1">Total Empleados</p>
+              <p className="text-blue-100 text-sm mb-1">{t('employees.total')}</p>
               <h3 className="text-3xl font-bold">{empleados.length}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -300,7 +311,7 @@ const EmpleadosPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100 text-sm mb-1">Activos</p>
+              <p className="text-green-100 text-sm mb-1">{t('employees.active')}</p>
               <h3 className="text-3xl font-bold">{empleados.filter((e) => e.estado === 'ACTIVO' || e.estado === 'activo').length}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -312,7 +323,7 @@ const EmpleadosPage: React.FC = () => {
         <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white border-none">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-orange-100 text-sm mb-1">Inactivos</p>
+              <p className="text-orange-100 text-sm mb-1">{t('employees.inactive')}</p>
               <h3 className="text-3xl font-bold">{empleados.filter((e) => e.estado !== 'ACTIVO' && e.estado !== 'activo').length}</h3>
             </div>
             <div className="p-3 bg-white/20 rounded-lg">
@@ -329,13 +340,13 @@ const EmpleadosPage: React.FC = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
             <input
               type="text"
-              placeholder="Buscar por nombre, email o código..."
+              placeholder={t('employees.searchPlaceholder')}
               className="w-full pl-10 pr-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
               value={busqueda}
               onChange={(e) => establecerBusqueda(e.target.value)}
             />
           </div>
-          
+
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
               <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
@@ -344,7 +355,7 @@ const EmpleadosPage: React.FC = () => {
                 value={filtroRol}
                 onChange={(e) => establecerFiltroRol(e.target.value)}
               >
-                <option value="todos">Todos los Roles</option>
+                <option value="todos">{t('employees.allRoles')}</option>
                 {rolesOpciones.map(rol => (
                   <option key={rol.value} value={rol.value}>{rol.label}</option>
                 ))}
@@ -359,7 +370,7 @@ const EmpleadosPage: React.FC = () => {
                 value={filtroPuesto}
                 onChange={(e) => establecerFiltroPuesto(e.target.value)}
               >
-                <option value="todos">Todos los Cargos</option>
+                <option value="todos">{t('employees.allPositions')}</option>
                 {puestos.map(p => (
                   <option key={p.id} value={p.id.toString()}>{p.nombre}</option>
                 ))}
@@ -369,34 +380,31 @@ const EmpleadosPage: React.FC = () => {
 
             <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
               <button
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
-                  filtroActivo === 'todos' 
-                    ? 'bg-white dark:bg-slate-700 shadow-sm text-brand-600' 
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${filtroActivo === 'todos'
+                  ? 'bg-white dark:bg-slate-700 shadow-sm text-brand-600'
+                  : 'text-slate-500 hover:text-slate-700'
+                  }`}
                 onClick={() => establecerFiltroActivo('todos')}
               >
-                Todos
+                {t('employees.allStatuses')}
               </button>
               <button
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
-                  filtroActivo === 'activos' 
-                    ? 'bg-white dark:bg-slate-700 shadow-sm text-green-600' 
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${filtroActivo === 'activos'
+                  ? 'bg-white dark:bg-slate-700 shadow-sm text-green-600'
+                  : 'text-slate-500 hover:text-slate-700'
+                  }`}
                 onClick={() => establecerFiltroActivo('activos')}
               >
-                Activos
+                {t('employees.active')}
               </button>
               <button
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${
-                  filtroActivo === 'inactivos' 
-                    ? 'bg-white dark:bg-slate-700 shadow-sm text-orange-600' 
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${filtroActivo === 'inactivos'
+                  ? 'bg-white dark:bg-slate-700 shadow-sm text-orange-600'
+                  : 'text-slate-500 hover:text-slate-700'
+                  }`}
                 onClick={() => establecerFiltroActivo('inactivos')}
               >
-                Inactivos
+                {t('employees.inactive')}
               </button>
             </div>
           </div>
@@ -410,19 +418,19 @@ const EmpleadosPage: React.FC = () => {
             <thead className="bg-slate-50 dark:bg-slate-800/50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Empleado
+                  {t('employees.employee')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Contacto
+                  {t('employees.contact')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Cargo / Rol
+                  {t('employees.positionRole')}
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Estado
+                  {t('employees.status')}
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  Acciones
+                  {t('employees.actions')}
                 </th>
               </tr>
             </thead>
@@ -434,9 +442,9 @@ const EmpleadosPage: React.FC = () => {
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
-                      <UserAvatar 
-                        src={empleado.foto_url} 
-                        name={`${empleado.nombres} ${empleado.apellidos}`} 
+                      <UserAvatar
+                        src={empleado.foto_url}
+                        name={`${empleado.nombres} ${empleado.apellidos}`}
                         size="md"
                       />
                       <div className="ml-4">
@@ -464,31 +472,35 @@ const EmpleadosPage: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex flex-col">
                       <span className="text-sm text-slate-900 dark:text-white font-medium">
-                        {empleado.puesto_data?.nombre || <span className="text-slate-400">Sin puesto</span>}
+                        {empleado.puesto_data?.nombre || <span className="text-slate-400">{t('employees.noPosition')}</span>}
                       </span>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {empleado.roles?.map((rol, idx) => (
-                          <span 
-                            key={idx} 
+                          <span
+                            key={idx}
                             className="text-[10px] px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-600 uppercase font-bold"
                           >
-                            {rol}
+                            {/* Intentar traducir el rol, o mostrarlo tal cual */}
+                            {Object.values(UserRole).includes(rol as UserRole) ?
+                              rolesOpciones.find(opt => opt.value === rol)?.label || rol :
+                              rol}
                           </span>
                         )) || (
-                          <span className="text-[10px] text-slate-400 italic">Sin roles</span>
-                        )}
+                            <span className="text-[10px] text-slate-400 italic">{t('employees.noRoles')}</span>
+                          )}
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
-                      className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        empleado.estado === 'ACTIVO' || empleado.estado === 'activo'
-                          ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                          : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
-                      }`}
+                      className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${empleado.estado === 'ACTIVO' || empleado.estado === 'activo'
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                        : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                        }`}
                     >
-                      {empleado.estado}
+                      {empleado.estado === 'ACTIVO' || empleado.estado === 'activo' ? t('common.active') :
+                        empleado.estado === 'BAJA' ? t('common.inactive') :
+                          empleado.estado}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -515,7 +527,7 @@ const EmpleadosPage: React.FC = () => {
                         </>
                       ) : (
                         <div className="flex items-center gap-1 text-slate-400">
-                          <span className="text-[10px] italic">Protegido</span>
+                          <span className="text-[10px] italic">{t('employees.protected')}</span>
                         </div>
                       )}
                     </div>
@@ -527,7 +539,7 @@ const EmpleadosPage: React.FC = () => {
 
           {empleadosFiltrados.length === 0 && (
             <div className="text-center py-12">
-              <p className="text-slate-400">No se encontraron empleados</p>
+              <p className="text-slate-400">{t('employees.noEmployees')}</p>
             </div>
           )}
         </div>
@@ -541,18 +553,18 @@ const EmpleadosPage: React.FC = () => {
           try {
             if (modoEdicion && empleadoSeleccionado) {
               await employeeService.update(empleadoSeleccionado.id, datos);
-              toast.success('Empleado actualizado correctamente');
+              toast.success(t('employees.successUpdate'));
             } else {
               const nuevoEmpleado = await employeeService.create(datos);
-              toast.success('Empleado registrado exitosamente');
-              if (window.confirm("¿Deseas asignar un contrato ahora?")) {
+              toast.success(t('employees.successCreate'));
+              if (window.confirm(t('employees.assignContractQuestion'))) {
                 navigate(`/rrhh/contratos?empleado_id=${nuevoEmpleado.id}&showModal=true`);
               }
             }
             establecerModalAbierto(false);
             cargarEmpleados();
           } catch (error) {
-            toast.error('Error al procesar el colaborador');
+            toast.error(t('employees.errorProcess'));
           }
         }}
         employee={empleadoSeleccionado}
@@ -563,19 +575,18 @@ const EmpleadosPage: React.FC = () => {
       <Modal
         isOpen={modalEliminar}
         onClose={() => establecerModalEliminar(false)}
-        title="Confirmar Eliminación"
+        title={t('employees.confirmDeleteTitle')}
       >
         <div className="space-y-4">
           <p className="text-slate-600 dark:text-slate-400">
-            ¿Está seguro que desea eliminar al empleado <strong>{empleadoSeleccionado?.nombres} {empleadoSeleccionado?.apellidos}</strong>? Esta
-            acción no se puede deshacer.
+            {t('employees.confirmDeleteMessage', { name: `${empleadoSeleccionado?.nombres} ${empleadoSeleccionado?.apellidos}` })}
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => establecerModalEliminar(false)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button variant="danger" onClick={eliminarEmpleado}>
-              Eliminar
+              {t('employees.delete')}
             </Button>
           </div>
         </div>

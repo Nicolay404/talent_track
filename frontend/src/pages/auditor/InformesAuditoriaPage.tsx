@@ -56,7 +56,7 @@ const estadoIcons: Record<string, React.ReactNode> = {
 };
 
 export default function InformesAuditoriaPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [informes, setInformes] = useState<Informe[]>([]);
   const [tipos, setTipos] = useState<{ value: string; label: string }[]>([]);
   const [kpis, setKpis] = useState<any[]>([]);
@@ -111,9 +111,11 @@ export default function InformesAuditoriaPage() {
     const mesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
     const finMesAnterior = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
 
+    const monthName = mesAnterior.toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' });
+
     setFormInforme({
       tipo: 'kpis_mensual',
-      titulo: `Informe de Auditoría - ${mesAnterior.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}`,
+      titulo: `${t('auditor.reports.defaults.title')} - ${monthName}`,
       fecha_inicio: mesAnterior.toISOString().split('T')[0],
       fecha_fin: finMesAnterior.toISOString().split('T')[0],
       resumen_ejecutivo: '',
@@ -130,12 +132,12 @@ export default function InformesAuditoriaPage() {
       // Preparación de datos con valores por defecto para evitar Error 400
       const datosParaEnviar = {
         ...formInforme,
-        resumen_ejecutivo: formInforme.resumen_ejecutivo.trim() || 'Informe generado automáticamente por el sistema.',
-        conclusiones: formInforme.conclusiones.trim() || 'Sin conclusiones específicas registradas.',
+        resumen_ejecutivo: formInforme.resumen_ejecutivo.trim() || t('auditor.reports.defaults.executiveSummary'),
+        conclusiones: formInforme.conclusiones.trim() || t('auditor.reports.defaults.conclusions'),
       };
 
       await servicioInformesAuditoria.generar(datosParaEnviar);
-      
+
       setMostrarModalGenerar(false);
       cargarDatos();
     } catch (error: any) {
@@ -201,7 +203,7 @@ export default function InformesAuditoriaPage() {
 
   const formatFecha = (fecha: string) => {
     if (!fecha) return '—';
-    return new Date(fecha).toLocaleDateString('es-ES', {
+    return new Date(fecha).toLocaleDateString(i18n.language, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -548,7 +550,7 @@ export default function InformesAuditoriaPage() {
                           onChange={() => toggleProceso(proc)}
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
-                        <span className="text-sm capitalize">{proc}</span>
+                        <span className="text-sm capitalize">{t(`auditor.reports.processes.${proc}`)}</span>
                       </label>
                     ))}
                   </div>
@@ -689,9 +691,8 @@ export default function InformesAuditoriaPage() {
                   <ul className="mt-2 space-y-2">
                     {informeSeleccionado.hallazgos.map((h: any, i: number) => (
                       <li key={i} className="flex items-start gap-2 text-sm">
-                        <span className={`px-2 py-0.5 rounded text-xs uppercase ${
-                          h.severidad === 'alta' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
-                        }`}>
+                        <span className={`px-2 py-0.5 rounded text-xs uppercase ${h.severidad === 'alta' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'
+                          }`}>
                           {h.severidad}
                         </span>
                         <span className="text-gray-600">{h.descripcion}</span>
@@ -707,9 +708,8 @@ export default function InformesAuditoriaPage() {
                   <ul className="mt-2 space-y-2">
                     {informeSeleccionado.recomendaciones.map((r: any, i: number) => (
                       <li key={i} className="flex items-start gap-2 text-sm">
-                        <span className={`px-2 py-0.5 rounded text-xs uppercase ${
-                          r.prioridad === 'alta' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'
-                        }`}>
+                        <span className={`px-2 py-0.5 rounded text-xs uppercase ${r.prioridad === 'alta' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'
+                          }`}>
                           {r.prioridad}
                         </span>
                         <span className="text-gray-600">{r.descripcion}</span>

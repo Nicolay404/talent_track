@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Camera,
   MapPin,
@@ -19,7 +20,7 @@ import apiClient from "../../services/apiClient";
 
 
 // Utilidad para formatear hora local desde UTC ISO String
-const formatTimeLocal = (dateString: string | null | undefined) => {
+const formatTimeLocal = (dateString: string | null | undefined, locale: string = 'es-EC') => {
   if (!dateString) return '--:--';
   // Parche por si la fecha viene con espacios en vez de T
   const safeDate = dateString.replace(' ', 'T');
@@ -27,7 +28,7 @@ const formatTimeLocal = (dateString: string | null | undefined) => {
     const date = new Date(safeDate);
     if (isNaN(date.getTime())) return '--:--';
 
-    return date.toLocaleTimeString('es-EC', {
+    return date.toLocaleTimeString(locale, {
       hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
     });
   } catch { return '--:--'; }
@@ -68,6 +69,7 @@ function Banner({ kind, title, description, onClose }: BannerState & { onClose?:
 export default function AttendancePage() {
   const { usuario } = useAuth();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
   const user = usuario;
 
   const [loading, setLoading] = useState(false);
@@ -102,7 +104,7 @@ export default function AttendancePage() {
       const locationTimeout = setTimeout(() => {
         if (gpsLoading) {
           setGpsLoading(false);
-          setBanner({ kind: "warning", title: "Ubicación con baja precisión", description: "Continuando con la mejor ubicación disponible." });
+          setBanner({ kind: "warning", title: t('attendancePage.gpsLowAccuracy'), description: t('attendancePage.gpsLowAccuracyDesc') });
         }
       }, 5000);
 
@@ -117,8 +119,8 @@ export default function AttendancePage() {
           setGpsLoading(false);
           setBanner({
             kind: "error",
-            title: "GPS Requerido",
-            description: "Para cumplir con la política de seguridad, activa tu ubicación.",
+            title: t('attendancePage.gpsRequired'),
+            description: t('attendancePage.gpsRequiredDesc'),
           });
         },
         { enableHighAccuracy: true, timeout: 5000 }
@@ -131,7 +133,7 @@ export default function AttendancePage() {
     setHistoryConfig(prev => ({ ...prev, loading: true }));
     try {
       const empId = usuario?.empleado_id || "0";
-      
+
       // Cargar historial y stats (turno)
       const [data, statsRes] = await Promise.all([
         AttendanceService.getHistorialReciente(empId as any),
@@ -145,7 +147,7 @@ export default function AttendancePage() {
 
       if (data && data.length > 0) {
         // CORRECCIÃ“N: Usar fecha local en lugar de UTC para comparar con la jornada
-        const hoy = new Date().toLocaleDateString('en-CA'); 
+        const hoy = new Date().toLocaleDateString('en-CA');
         const masReciente = data[0];
         const hasActiveSession = masReciente.fecha === hoy &&
           (!masReciente.hora_salida || masReciente.hora_salida === "Activo");
@@ -186,7 +188,7 @@ export default function AttendancePage() {
       }, 100);
 
     } catch (err: any) {
-      setBanner({ kind: "error", title: "Cámara no disponible", description: "Asegúrate de conceder permisos y que no esté en uso por otra app." });
+      setBanner({ kind: "error", title: t('attendancePage.cameraUnavailable'), description: t('attendancePage.cameraUnavailableDesc') });
       setIsCapturing(false);
     } finally {
       setCameraLoading(false);
@@ -228,13 +230,13 @@ export default function AttendancePage() {
   const handleRegister = async () => {
     if (gpsLoading) return;
     if (!capturedImage) {
-      setBanner({ kind: "warning", title: "Foto necesaria", description: "Utilizamos reconocimiento facial básico para validar tu identidad." });
+      setBanner({ kind: "warning", title: t('attendancePage.photoRequired'), description: t('attendancePage.photoRequiredDesc') });
       return;
     }
 
     // Advertencia de turno
     if (!isCheckingOut && horario?.asignado && horario.estado_hoy !== 'trabajando') {
-      if (!window.confirm(`AtenciÃ³n: EstÃ¡s fuera de tu horario (${horario.entrada} - ${horario.salida}). Â¿Deseas registrar entrada de todas formas?`)) {
+      if (!window.confirm(t('attendancePage.outOfScheduleWarning', { start: horario.entrada, end: horario.salida }))) {
         return;
       }
     }
@@ -255,23 +257,23 @@ export default function AttendancePage() {
 
       if (isCheckingOut) {
         await AttendanceService.registrarSalida(payload);
-        setBanner({ kind: "success", title: "¡Jornada finalizada!", description: "Has registrado tu salida correctamente." });
+        setBanner({ kind: "success", title: t('attendancePage.checkoutSuccessTitle'), description: t('attendancePage.checkoutSuccessDesc') });
       } else {
         await AttendanceService.registrarEntrada(payload);
-        setBanner({ kind: "success", title: "¡Bienvenido!", description: "Entrada registrada correctamente." });
+        setBanner({ kind: "success", title: t('attendancePage.checkinSuccessTitle'), description: t('attendancePage.checkinSuccessDesc') });
       }
 
       setCapturedImage(null);
       setCapturedPreview(null);
       await loadHistory();
     } catch (err: any) {
-      const errorMsg = err.response?.data?.mensaje || err.response?.data?.error || "No se pudo sincronizar con el servidor. Reintenta en unos segundos.";
-      const errorTitle = err.response?.status === 403 ? "Acceso Denegado" : "Error de conexión";
-      
-      setBanner({ 
-        kind: "error", 
-        title: errorTitle, 
-        description: errorMsg 
+      const errorMsg = err.response?.data?.mensaje || err.response?.data?.error || t('attendancePage.syncError');
+      const errorTitle = err.response?.status === 403 ? t('attendancePage.accessDenied') : t('attendancePage.connectionError');
+
+      setBanner({
+        kind: "error",
+        title: errorTitle,
+        description: errorMsg
       });
     } finally {
       setLoading(false);
@@ -289,7 +291,7 @@ export default function AttendancePage() {
           'Authorization': `Bearer ${localStorage.getItem('tt_access')}`
         }
       });
-      
+
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
@@ -298,7 +300,7 @@ export default function AttendancePage() {
       link.click();
       link.remove();
     } catch (err) {
-      setBanner({ kind: "error", title: "Error al descargar", description: "No se pudo generar el reporte CSV." });
+      setBanner({ kind: "error", title: t('attendancePage.downloadError'), description: t('attendancePage.csvError') });
     } finally {
       setLoading(false);
     }
@@ -316,18 +318,17 @@ export default function AttendancePage() {
             <div className="bg-red-600 p-2 rounded-lg text-white">
               <Zap size={20} />
             </div>
-            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">Mi Asistencia</h1>
+            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">{t('attendancePage.myAttendance')}</h1>
           </div>
           <p className="text-slate-500 dark:text-slate-400 font-medium">
-            {horario?.asignado 
-              ? `Turno: ${horario.nombre} (${horario.entrada} - ${horario.salida}). `
-              : "Registra tu jornada de trabajo diaria desde aquí."}
+            {horario?.asignado
+              ? `${t('attendancePage.shift')}: ${horario.nombre} (${horario.entrada} - ${horario.salida}). `
+              : t('attendancePage.registerDaily')}
           </p>
           {horario?.asignado && (
-            <p className={`text-sm font-bold mt-1 ${
-              horario.estado_hoy === 'trabajando' ? 'text-emerald-600' :
+            <p className={`text-sm font-bold mt-1 ${horario.estado_hoy === 'trabajando' ? 'text-emerald-600' :
               horario.estado_hoy === 'descanso' ? 'text-blue-600' : 'text-amber-600 animate-pulse'
-            }`}>
+              }`}>
               {horario.mensaje}
             </p>
           )}
@@ -335,7 +336,7 @@ export default function AttendancePage() {
         <div className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-semibold shadow-sm transition-colors ${location ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500'
           }`}>
           <MapPin size={16} className={location ? 'animate-pulse' : ''} />
-          {gpsLoading ? "Sincronizando GPS..." : location ? `Ubicación: ${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}` : "GPS Desactivado"}
+          {gpsLoading ? t('attendancePage.synchronizingGps') : location ? `${t('attendancePage.location')}: ${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}` : t('attendancePage.gpsDisabled')}
         </div>
       </div>
 
@@ -347,12 +348,12 @@ export default function AttendancePage() {
             <div className="p-6 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex justify-between items-center">
               <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <UserCheck size={18} className="text-red-600" />
-                Marcar Asistencia
+                {t('attendancePage.markAttendance')}
               </h3>
               {isCheckingOut && (
                 <div className="flex flex-col items-end">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500">Desde las</span>
-                  <span className="text-sm font-black text-blue-600 dark:text-blue-400">{formatTimeLocal(sessionStartTime)}</span>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500">{t('attendancePage.since')}</span>
+                  <span className="text-sm font-black text-blue-600 dark:text-blue-400">{formatTimeLocal(sessionStartTime, i18n.language)}</span>
                 </div>
               )}
             </div>
@@ -366,7 +367,7 @@ export default function AttendancePage() {
                   <div className="flex flex-col items-center gap-4">
                     <Loader2 className="h-12 w-12 animate-spin text-blue-600 dark:text-blue-400 opacity-50" />
                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-widest uppercase">
-                      {loading ? "Segurizando datos..." : "Iniciando Lente..."}
+                      {loading ? t('attendancePage.securingData') : t('attendancePage.startingLens')}
                     </span>
                   </div>
                 ) : isCapturing ? (
@@ -380,10 +381,10 @@ export default function AttendancePage() {
                     </div>
                     <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-3">
                       <button onClick={stopCamera} className="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-4 py-2 rounded-lg text-sm font-bold transition-all">
-                        Cancelar
+                        {t('attendancePage.cancel')}
                       </button>
                       <button onClick={capturePhoto} className="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2 rounded-lg text-sm font-bold shadow-lg transition-all scale-105 active:scale-95">
-                        Identificar Rostro
+                        {t('attendancePage.identifyFace')}
                       </button>
                     </div>
                   </div>
@@ -400,8 +401,8 @@ export default function AttendancePage() {
                       <Camera className="h-10 w-10 text-slate-300 dark:text-slate-600" />
                     </div>
                     <div>
-                      <p className="text-slate-900 dark:text-slate-100 font-bold">Captura Biométrica</p>
-                      <p className="text-slate-500 dark:text-slate-400 text-xs mt-2 leading-relaxed">Posiciona tu rostro frente a la cámara para validar el acceso.</p>
+                      <p className="text-slate-900 dark:text-slate-100 font-bold">{t('attendancePage.biometricCapture')}</p>
+                      <p className="text-slate-500 dark:text-slate-400 text-xs mt-2 leading-relaxed">{t('attendancePage.positionFace')}</p>
                     </div>
                   </div>
                 )}
@@ -417,12 +418,12 @@ export default function AttendancePage() {
                       className="w-full bg-slate-900 dark:bg-slate-800 hover:bg-black dark:hover:bg-slate-700 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-3 transition-all transform active:scale-[0.98] shadow-lg disabled:opacity-50 border border-transparent dark:border-slate-700"
                     >
                       <Camera size={20} />
-                      Activar Cámara
+                      {t('attendancePage.activateCamera')}
                     </button>
                   ) : (
                     <div className="flex gap-4">
                       <button onClick={() => startCamera()} className="flex-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 py-4 rounded-xl font-bold transition-all">
-                        Repetir
+                        {t('attendancePage.repeat')}
                       </button>
                       <button
                         onClick={handleRegister}
@@ -431,7 +432,7 @@ export default function AttendancePage() {
                           }`}
                       >
                         {loading ? <Loader2 className="animate-spin" /> : <UserCheck size={20} />}
-                        {isCheckingOut ? "REGISTRAR SALIDA" : "MARCAR ASISTENCIA"}
+                        {isCheckingOut ? t('attendancePage.registerExit') : t('attendancePage.registerEntry')}
                       </button>
                     </div>
                   )}
@@ -445,7 +446,7 @@ export default function AttendancePage() {
           {/* Hint de Política */}
           <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900/30 rounded-xl flex gap-3 italic text-xs text-amber-800 dark:text-amber-400 leading-relaxed shadow-sm">
             <AlertCircle size={16} className="shrink-0 text-amber-500" />
-            Toda marcación fuera del rango de geocerca de la oficina será marcada para revisión manual por RRHH. Asegúrate de estar en tu zona autorizada.
+            {t('attendancePage.geofenceWarning')}
           </div>
         </div>
 
@@ -455,7 +456,7 @@ export default function AttendancePage() {
             <div className="p-6 border-b border-slate-50 dark:border-slate-800 bg-white dark:bg-slate-900 flex justify-between items-center">
               <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <History size={18} className="text-slate-400 dark:text-slate-500" />
-                Historial Reciente
+                {t('attendancePage.recentHistory')}
               </h3>
               <button onClick={loadHistory} className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 transition-colors p-1">
                 <RefreshCw size={16} className={historyConfig.loading ? 'animate-spin' : ''} />
@@ -466,22 +467,22 @@ export default function AttendancePage() {
               {historyConfig.loading && historyConfig.data.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400 dark:text-slate-500">
                   <Loader2 className="animate-spin" size={32} />
-                  <p className="text-sm font-medium">Buscando registros...</p>
+                  <p className="text-sm font-medium">{t('attendancePage.searchingRecords')}</p>
                 </div>
               ) : historyConfig.data.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-300 dark:text-slate-600 py-20">
                   <History size={48} className="opacity-20" />
-                  <p className="text-sm font-medium font-mono tracking-widest">NO HAY DATOS EN ESTE PERIODO</p>
+                  <p className="text-sm font-medium font-mono tracking-widest">{t('attendancePage.noData')}</p>
                 </div>
               ) : (
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/80 dark:bg-slate-800/50 text-[10px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold border-b border-slate-100 dark:border-slate-800">
-                      <th className="px-6 py-4">Fecha</th>
-                      <th className="px-6 py-4">Entrada</th>
-                      <th className="px-6 py-4">Salida</th>
-                      <th className="px-6 py-4">Total Horas</th>
-                      <th className="px-6 py-4">Estado</th>
+                      <th className="px-6 py-4">{t('attendancePage.date')}</th>
+                      <th className="px-6 py-4">{t('attendancePage.entry')}</th>
+                      <th className="px-6 py-4">{t('attendancePage.exit')}</th>
+                      <th className="px-6 py-4">{t('attendancePage.totalHours')}</th>
+                      <th className="px-6 py-4">{t('attendancePage.status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
@@ -494,7 +495,7 @@ export default function AttendancePage() {
                           <td className="px-6 py-4 font-bold text-slate-700 dark:text-slate-300">{item.fecha}</td>
                           <td className="px-6 py-4 font-medium text-slate-600 dark:text-slate-400">
                             {item.hora_entrada
-                              ? new Date(item.hora_entrada).toLocaleTimeString('es-EC', {
+                              ? new Date(item.hora_entrada).toLocaleTimeString(i18n.language, {
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 second: '2-digit',
@@ -504,9 +505,9 @@ export default function AttendancePage() {
                           </td>
                           <td className="px-6 py-4 font-medium text-slate-600 dark:text-slate-400">
                             {item.hora_salida === "Activo" ? (
-                              <span className="text-blue-600 dark:text-blue-400 animate-pulse font-black">En curso...</span>
+                              <span className="text-blue-600 dark:text-blue-400 animate-pulse font-black">{t('attendancePage.inProgress')}</span>
                             ) : item.hora_salida
-                              ? new Date(item.hora_salida).toLocaleTimeString('es-EC', {
+                              ? new Date(item.hora_salida).toLocaleTimeString(i18n.language, {
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 second: '2-digit',
@@ -526,7 +527,7 @@ export default function AttendancePage() {
                             <div className="flex items-center gap-2">
                               <div className={`w-2 h-2 rounded-full ${isComplete ? 'bg-emerald-500' : 'bg-amber-400 opacity-50'}`} />
                               <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
-                                {isComplete ? "CUMPLIDO" : "PENDIENTE"}
+                                {isComplete ? t('attendancePage.completed') : t('attendancePage.pending')}
                               </span>
                             </div>
                           </td>
@@ -540,7 +541,7 @@ export default function AttendancePage() {
 
             <div className="p-4 bg-slate-50/50 dark:bg-slate-800/50 border-t border-slate-50 dark:border-slate-800 text-center">
               <button onClick={handleDownloadReport} className="text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 transition-colors underline underline-offset-4">
-                Descargar Reporte Completo de Asistencia
+                {t('attendancePage.downloadReport')}
               </button>
             </div>
           </div>

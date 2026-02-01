@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FileText, Upload, Download, Eye, Trash2, Search, Filter } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -7,6 +8,7 @@ import documentsService from '../../services/rrhh/documents.service';
 import apiClient from '../../services/apiClient';
 
 const DocumentosPage: React.FC = () => {
+  const { t } = useTranslation();
   const [documentos, setDocumentos] = useState<any[]>([]);
   const [cargando, setCargando] = useState(true);
   const [busqueda, setBusqueda] = useState('');
@@ -32,14 +34,14 @@ const DocumentosPage: React.FC = () => {
   const handleSubirDocumento = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    
+
     try {
       await documentsService.uploadDocument(formData);
       setMostrarModalSubida(false);
       cargarDocumentos();
     } catch (error) {
       console.error('Error al subir documento:', error);
-      alert('Error al subir el documento');
+      alert(t('common.error'));
     }
   };
 
@@ -56,25 +58,36 @@ const DocumentosPage: React.FC = () => {
       document.body.removeChild(a);
     } catch (error) {
       console.error('Error al descargar documento:', error);
-      alert('Error al descargar el documento');
+      alert(t('common.error'));
     }
   };
 
   const handleEliminar = async (id: number) => {
-    if (!confirm('¿Estás seguro de eliminar este documento?')) return;
-    
+    if (!confirm(t('rrhh.documents.confirmDelete'))) return;
+
     try {
       await documentsService.deleteDocument(id);
       cargarDocumentos();
     } catch (error) {
       console.error('Error al eliminar documento:', error);
-      alert('Error al eliminar el documento');
+      alert(t('common.error'));
+    }
+  };
+
+  const getTypeLabel = (type: string) => {
+    switch (type) {
+      case 'contrato': return t('rrhh.documents.types.contract');
+      case 'nomina': return t('rrhh.documents.types.payroll');
+      case 'evaluacion': return t('rrhh.documents.types.evaluation');
+      case 'certificado': return t('rrhh.documents.types.certificate');
+      case 'otro': return t('rrhh.documents.types.other');
+      default: return type;
     }
   };
 
   const documentosFiltrados = documentos.filter(doc => {
     const coincideBusqueda = doc.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
-                             doc.descripcion?.toLowerCase().includes(busqueda.toLowerCase());
+      doc.descripcion?.toLowerCase().includes(busqueda.toLowerCase());
     const coincideTipo = tipoFiltro === 'todos' || doc.tipo_documento === tipoFiltro;
     return coincideBusqueda && coincideTipo;
   });
@@ -91,12 +104,12 @@ const DocumentosPage: React.FC = () => {
     <div className="animate-fade-in space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Gestión de Documentos</h2>
-          <p className="text-slate-500 dark:text-slate-400">Administra todos los documentos del sistema</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t('rrhh.documents.title')}</h2>
+          <p className="text-slate-500 dark:text-slate-400">{t('rrhh.documents.subtitle')}</p>
         </div>
         <Button onClick={() => setMostrarModalSubida(true)}>
           <Upload size={20} className="mr-2" />
-          Subir Documento
+          {t('rrhh.documents.upload')}
         </Button>
       </div>
 
@@ -107,7 +120,7 @@ const DocumentosPage: React.FC = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
             <input
               type="text"
-              placeholder="Buscar documentos..."
+              placeholder={t('rrhh.documents.search')}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -120,12 +133,12 @@ const DocumentosPage: React.FC = () => {
               onChange={(e) => setTipoFiltro(e.target.value)}
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
             >
-              <option value="todos">Todos los tipos</option>
-              <option value="contrato">Contratos</option>
-              <option value="nomina">Nóminas</option>
-              <option value="evaluacion">Evaluaciones</option>
-              <option value="certificado">Certificados</option>
-              <option value="otro">Otros</option>
+              <option value="todos">{t('rrhh.documents.types.all')}</option>
+              <option value="contrato">{t('rrhh.documents.types.contract')}</option>
+              <option value="nomina">{t('rrhh.documents.types.payroll')}</option>
+              <option value="evaluacion">{t('rrhh.documents.types.evaluation')}</option>
+              <option value="certificado">{t('rrhh.documents.types.certificate')}</option>
+              <option value="otro">{t('rrhh.documents.types.other')}</option>
             </select>
           </div>
         </div>
@@ -140,21 +153,21 @@ const DocumentosPage: React.FC = () => {
                 <FileText size={24} className="text-white" />
               </div>
               <span className="px-2 py-1 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-                {doc.tipo_documento}
+                {getTypeLabel(doc.tipo_documento)}
               </span>
             </div>
             <h3 className="font-semibold text-slate-900 dark:text-white mb-2 truncate">{doc.nombre}</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-4 line-clamp-2">
-              {doc.descripcion || 'Sin descripción'}
+              {doc.descripcion || t('rrhh.documents.noDescription')}
             </p>
             <div className="flex items-center justify-between text-xs text-slate-400 mb-4">
-              <span>Subido: {new Date(doc.fecha_subida).toLocaleDateString()}</span>
+              <span>{t('rrhh.documents.uploaded')}: {new Date(doc.fecha_subida).toLocaleDateString()}</span>
               <span>{(doc.tamano / 1024).toFixed(2)} KB</span>
             </div>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => handleDescargar(doc.id, doc.nombre)}>
                 <Download size={16} className="mr-1" />
-                Descargar
+                {t('rrhh.documents.download')}
               </Button>
               <Button size="sm" variant="outline" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => handleEliminar(doc.id)}>
                 <Trash2 size={16} />
@@ -167,7 +180,7 @@ const DocumentosPage: React.FC = () => {
       {documentosFiltrados.length === 0 && (
         <div className="text-center py-12">
           <FileText size={48} className="mx-auto text-slate-300 dark:text-slate-700 mb-4" />
-          <p className="text-slate-500 dark:text-slate-400">No se encontraron documentos</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('rrhh.documents.noDocuments')}</p>
         </div>
       )}
 
@@ -175,11 +188,11 @@ const DocumentosPage: React.FC = () => {
       {mostrarModalSubida && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <Card className="max-w-md w-full">
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">Subir Documento</h3>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">{t('rrhh.documents.modal.title')}</h3>
             <form onSubmit={handleSubirDocumento} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Nombre del documento
+                  {t('rrhh.documents.modal.name')}
                 </label>
                 <input
                   type="text"
@@ -190,23 +203,23 @@ const DocumentosPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Tipo de documento
+                  {t('rrhh.documents.modal.type')}
                 </label>
                 <select
                   name="tipo_documento"
                   required
                   className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                 >
-                  <option value="contrato">Contrato</option>
-                  <option value="nomina">Nómina</option>
-                  <option value="evaluacion">Evaluación</option>
-                  <option value="certificado">Certificado</option>
-                  <option value="otro">Otro</option>
+                  <option value="contrato">{t('rrhh.documents.types.contract')}</option>
+                  <option value="nomina">{t('rrhh.documents.types.payroll')}</option>
+                  <option value="evaluacion">{t('rrhh.documents.types.evaluation')}</option>
+                  <option value="certificado">{t('rrhh.documents.types.certificate')}</option>
+                  <option value="otro">{t('rrhh.documents.types.other')}</option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Descripción (opcional)
+                  {t('rrhh.documents.modal.description')}
                 </label>
                 <textarea
                   name="descripcion"
@@ -216,7 +229,7 @@ const DocumentosPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Archivo
+                  {t('rrhh.documents.modal.file')}
                 </label>
                 <input
                   type="file"
@@ -227,9 +240,9 @@ const DocumentosPage: React.FC = () => {
               </div>
               <div className="flex gap-2 justify-end">
                 <Button type="button" variant="outline" onClick={() => setMostrarModalSubida(false)}>
-                  Cancelar
+                  {t('rrhh.documents.modal.cancel')}
                 </Button>
-                <Button type="submit">Subir</Button>
+                <Button type="submit">{t('rrhh.documents.modal.upload')}</Button>
               </div>
             </form>
           </Card>
