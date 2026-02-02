@@ -2,6 +2,7 @@ from rest_framework import serializers
 from apps.hr.models import Tarea, Proyecto, Empleado
 from apps.users.serializers import UserSerializer
 from apps.hr.serializers.empleado import EmpleadoSerializer
+from apps.hr.serializers.proyecto import ProyectoSerializer
 
 class TareaSerializer(serializers.ModelSerializer):
     """
@@ -12,24 +13,54 @@ class TareaSerializer(serializers.ModelSerializer):
     # Datos expandidos para lectura
     asignado_a_data = EmpleadoSerializer(source='asignado_a', read_only=True)
     creado_por_data = UserSerializer(source='creado_por', read_only=True)
+    proyecto_data = ProyectoSerializer(source='proyecto', read_only=True)
     
     # Alias para compatibilidad con el frontend (Jira-style Kanban)
-    status = serializers.CharField(source='estado', read_only=True)
-    priority = serializers.CharField(source='prioridad', read_only=True)
+    status = serializers.SerializerMethodField()
+    priority = serializers.SerializerMethodField()
     dueDate = serializers.DateField(source='fecha_vencimiento', read_only=True)
     createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+    
+    # Nuevos alias para compatibilidad completa
+    title = serializers.CharField(source='titulo', read_only=True)
+    description = serializers.CharField(source='descripcion', read_only=True)
+    assignedTo = serializers.PrimaryKeyRelatedField(source='asignado_a', read_only=True)
+    assignedToName = serializers.SerializerMethodField()
 
     class Meta:
         model = Tarea
         fields = [
-            'id', 'empresa', 'proyecto', 'titulo', 'descripcion', 
+            'id', 'empresa', 'proyecto', 'proyecto_data', 'titulo', 'descripcion', 
             'asignado_a', 'asignado_a_data', 'creado_por', 'creado_por_data',
             'prioridad', 'estado', 'progreso', 'fecha_vencimiento', 
             'created_at', 'updated_at',
             # Alias frontend
-            'status', 'priority', 'dueDate', 'createdAt'
+            'status', 'priority', 'dueDate', 'createdAt',
+            'title', 'description', 'assignedTo', 'assignedToName'
         ]
         read_only_fields = ['id', 'empresa', 'creado_por', 'created_at', 'updated_at']
+
+    def get_status(self, obj):
+        mapping = {
+            'pendiente': 'Pending',
+            'en_progreso': 'In Progress',
+            'completada': 'Completed',
+            'cancelada': 'Cancelled'
+        }
+        return mapping.get(obj.estado, obj.estado)
+
+    def get_priority(self, obj):
+        mapping = {
+            'baja': 'Low',
+            'media': 'Medium',
+            'alta': 'High'
+        }
+        return mapping.get(obj.prioridad, obj.prioridad)
+
+    def get_assignedToName(self, obj):
+        if obj.asignado_a:
+            return obj.asignado_a.get_nombre_completo()
+        return None
 
     def validate_proyecto(self, value):
         """

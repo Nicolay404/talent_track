@@ -5,11 +5,13 @@ interface CardProps {
   className?: string;
   title?: string;
   action?: React.ReactNode;
+  onClick?: () => void;
 }
 
-const Card: React.FC<CardProps> = ({ children, className = '', title, action }) => {
+const Card: React.FC<CardProps> = ({ children, className = '', title, action, onClick }) => {
   return (
     <div
+      onClick={onClick}
       className={`bg-white dark:bg-slate-900 rounded-lg sm:rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 transition-shadow hover:shadow-md ${className}`}
     >
       {(title || action) && (

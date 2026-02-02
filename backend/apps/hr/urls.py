@@ -13,6 +13,7 @@ from .views import (
     EvaluacionViewSet,
     ProyectoViewSet,
     TareaViewSet,
+    HitoViewSet,
     EmpleadoViewSet,
     PuestoViewSet,
 )
@@ -40,6 +41,7 @@ router.register(r"kpis", ResultadoIndicadorViewSet, basename="kpis-hr")
 router.register(r"onboarding", OnboardingViewSet, basename="onboarding")
 router.register(r"evaluaciones", EvaluacionViewSet, basename="evaluaciones")
 router.register(r"proyectos", ProyectoViewSet, basename="proyectos")
+router.register(r"hitos", HitoViewSet, basename="hitos")
 router.register(r"definiciones-kpi", IndicadorDesempenoViewSet, basename="definiciones-kpi")
 router.register(r"plantillas-contrato", PlantillaContratoViewSet, basename="plantillas-contrato")
 router.register(r"documentos-empleado", DocumentoEmpleadoViewSet, basename="documentos-empleado")

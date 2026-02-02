@@ -78,7 +78,7 @@ const KPIsPage: React.FC = () => {
     rows.push(['KPI','Usuario','Actual','Meta','Progreso%','Incumplimiento'].join(','));
         kpis.forEach((k) => {
           const usuario = teamMembers.find(t => t.id === (k.userId || (k as any).usuario_id || selectedMember));
-          const nombre = usuario ? `${usuario.first_name || ''} ${usuario.last_name || ''}`.trim() : ((k as any).userName || (k as any).usuario || '');
+          const nombre = usuario ? `${usuario.nombres || usuario.first_name || ''} ${usuario.apellidos || usuario.last_name || ''}`.trim() : ((k as any).userName || (k as any).usuario || '');
           const prog = obtenerProgreso(k);
           rows.push([k.title || '', nombre, String(k.current ?? ''), String(k.target ?? ''), String(prog), esIncumplimiento(k) ? 'SI' : 'NO'].join(','));
     });
@@ -127,7 +127,7 @@ const KPIsPage: React.FC = () => {
         >
           <option value="">-- Todos --</option>
           {teamMembers.map((m) => (
-            <option key={m.id} value={m.id}>{`${m.first_name || ''} ${m.last_name || ''}`.trim() || m.email}</option>
+            <option key={m.id} value={m.id}>{`${m.nombres || m.first_name || ''} ${m.apellidos || m.last_name || ''}`.trim() || m.email}</option>
           ))}
         </select>
         <Button variant="outline" size="sm" onClick={cargarKPIs}>Refrescar</Button>

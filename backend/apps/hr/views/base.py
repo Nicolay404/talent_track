@@ -131,7 +131,14 @@ class EmpleadoViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def mi_perfil(self, request):
         """Busca el empleado asociado al usuario logueado."""
-        empleado = self.get_queryset().filter(usuario=request.user).first()
+        user = request.user
+        # Primero intentamos por relación directa
+        empleado = self.get_queryset().filter(usuario=user).first()
+        
+        # Si no hay link directo (FK), buscamos por email como red de seguridad
+        if not empleado:
+            empleado = self.get_queryset().filter(email__iexact=user.email).first()
+
         if not empleado:
             return Response({"error": "No existe un perfil de empleado para este usuario"}, status=404)
         serializer = self.get_serializer(empleado)
@@ -243,7 +250,7 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = SolicitudAusenciaSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHHOrManager | IsAuditor]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
@@ -275,9 +282,16 @@ class SolicitudAusenciaViewSet(viewsets.ModelViewSet):
 
         from apps.hr.models.ausencia import FlujoAprobacion
 
-        if is_manager and not is_rrhh and not is_auditor:
-            # Manager solo ve solicitudes pendientes de su flujo (MANAGER) y que son de sus subordinados
-            qs = qs.filter(flujo_actual=FlujoAprobacion.MANAGER, empleado__manager__usuario=user)
+        if is_rrhh or is_auditor:
+            # Ven todo lo de su empresa (o global si corresponde)
+            pass
+        elif is_manager:
+            # Manager ve sus propias solicitudes O las de sus subordinados
+            qs = qs.filter(Q(empleado__usuario=user) | Q(empleado__manager__usuario=user))
+            # Opcional: restringir flujo si se desea, pero generalmente un manager ve su historial propio también.
+        else:
+            # Empleado (u otros) solo ve sus propias solicitudes
+            qs = qs.filter(empleado__usuario=user)
         
         # Privacidad: No superusuarios no ven datos de superusuarios
         if not user.is_superuser:
@@ -446,8 +460,14 @@ class TipoAusenciaViewSet(viewsets.ModelViewSet):
     """
     
     serializer_class = TipoAusenciaSerializer
-    permission_classes = [permissions.IsAuthenticated, IsSuperAdminOrAdminRRHH | IsAuditor]
     
+    def get_permissions(self):
+        # Permitir lectura a cualquier usuario autenticado
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.IsAuthenticated()]
+        # Escritura restringida a Admin/Auditor
+        return [permissions.IsAuthenticated(), (IsSuperAdminOrAdminRRHH | IsAuditor)()]
+
     def get_queryset(self):
         user = self.request.user
         # Auditor y SuperAdmin tienen visión global

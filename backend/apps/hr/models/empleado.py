@@ -73,21 +73,8 @@ class Empleado(models.Model):
     def save(self, *args, **kwargs):
         """Sobreescritura de save para autogenerar código de empleado."""
         if not self.codigo_empleado:
-            ultimo_empleado = Empleado.objects.filter(
-                empresa_id=self.empresa_id
-            ).order_by('codigo_empleado').last()
-
-            if not ultimo_empleado or not ultimo_empleado.codigo_empleado.startswith("EMP-"):
-                nuevo_numero = 1
-            else:
-                try:
-                    # Extraer el número después de 'EMP-'
-                    numero_str = ultimo_empleado.codigo_empleado.split('-')[1]
-                    nuevo_numero = int(numero_str) + 1
-                except (IndexError, ValueError):
-                    nuevo_numero = 1
-            
-            self.codigo_empleado = f"EMP-{nuevo_numero:03d}"
+            import uuid
+            self.codigo_empleado = f"EMP-{uuid.uuid4().hex[:6].upper()}"
             
         super().save(*args, **kwargs)
 

@@ -7,15 +7,54 @@ class ProyectoSerializer(serializers.ModelSerializer):
     Incluye validación de pertenencia a la empresa para los miembros.
     """
     lider_nombre = serializers.ReadOnlyField(source='lider.get_nombre_completo')
+    progreso = serializers.SerializerMethodField()
+    total_tareas = serializers.SerializerMethodField()
+    total_hitos = serializers.SerializerMethodField()
+    hitos_completados = serializers.SerializerMethodField()
+    miembros_detalle = serializers.SerializerMethodField()
     
     class Meta:
         model = Proyecto
         fields = [
             'id', 'nombre', 'descripcion', 'fecha_inicio', 'fecha_fin', 
             'estado', 'empresa', 'lider', 'lider_nombre', 'miembros',
+            'miembros_detalle',
+            'progreso', 'total_tareas', 'total_hitos', 'hitos_completados',
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'empresa', 'created_at', 'updated_at']
+
+    def get_miembros_detalle(self, obj):
+        """Retorna información detallada de los miembros."""
+        return [
+            {
+                'id': m.id,
+                'nombre': f"{m.nombres} {m.apellidos}",
+                'puesto': m.puesto.nombre if m.puesto else "Sin puesto",
+                'email': m.usuario.email if m.usuario else ""
+            }
+            for m in obj.miembros.all()
+        ]
+
+    def get_progreso(self, obj):
+        """Calcula el porcentaje de progreso basado en tareas completadas."""
+        total = obj.tareas.count()
+        if total == 0:
+            return 0
+        completadas = obj.tareas.filter(estado='completada').count()
+        return round((completadas / total) * 100, 2)
+
+    def get_total_tareas(self, obj):
+        """Retorna el conteo de tareas asociadas."""
+        return obj.tareas.count()
+
+    def get_total_hitos(self, obj):
+        """Retorna el conteo de hitos asociados."""
+        return obj.hitos.count()
+
+    def get_hitos_completados(self, obj):
+        """Retorna el conteo de hitos completados."""
+        return obj.hitos.filter(completado=True).count()
 
     def validate_miembros(self, value):
         """

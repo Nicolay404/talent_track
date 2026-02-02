@@ -9,9 +9,8 @@ class IndicadorDesempenoSerializer(serializers.ModelSerializer):
 
 
 class ResultadoIndicadorSerializer(serializers.ModelSerializer):
-    definicion_nombre = serializers.ReadOnlyField(source="indicador.nombre")
-    definicion_unidad = serializers.ReadOnlyField(source="indicador.unidad_medida")
-    definicion_meta = serializers.ReadOnlyField(source="indicador.meta_optima")
+    definicion = serializers.SerializerMethodField()
+    valor = serializers.FloatField(source="valor_actual")
     cumplimiento_pct = serializers.SerializerMethodField()
 
     class Meta:
@@ -19,15 +18,22 @@ class ResultadoIndicadorSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "indicador",
-            "definicion_nombre",
-            "definicion_unidad",
-            "definicion_meta",
+            "definicion",
             "empleado",
             "periodo",
-            "valor_actual",
+            "valor",
             "cumplimiento_pct",
+            "comentarios",
             "fecha_actualizacion",
         ]
+
+    def get_definicion(self, obj):
+        return {
+            "nombre": obj.indicador.nombre,
+            "descripcion": obj.indicador.descripcion,
+            "unidad": obj.indicador.unidad_medida,
+            "meta": obj.indicador.meta_optima
+        }
 
     def get_cumplimiento_pct(self, obj):
         try:

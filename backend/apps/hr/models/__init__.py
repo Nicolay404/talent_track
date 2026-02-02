@@ -51,3 +51,4 @@ from .historial import (
 )
 from .proyecto import Proyecto, EstadoProyecto
 from .tarea import Tarea
+from .hito import Hito

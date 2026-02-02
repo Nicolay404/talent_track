@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Plus, Search, CheckCircle, Clock, AlertCircle, User as UserIcon, Calendar } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Plus, Search, CheckCircle, Clock, AlertCircle, User as UserIcon, Calendar, Folder } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -9,12 +10,16 @@ import { serviciosAPI } from '../../services/serviciosAPI';
 import { Task, User } from '../../types';
 
 const TareasPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const projectParam = searchParams.get('proyectoId');
+
   const [tareas, establecerTareas] = useState<Task[]>([]);
   const [tareasFiltradas, establecerTareasFiltradas] = useState<Task[]>([]);
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [proyectos, setProyectos] = useState<any[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
   const [filtroEstado, establecerFiltroEstado] = useState<'todas' | 'pendiente' | 'en_progreso' | 'completada'>('todas');
+  const [filtroProyecto, establecerFiltroProyecto] = useState<string>(projectParam || 'todos');
   const [cargando, establecerCargando] = useState(true);
   const [modalAbierto, establecerModalAbierto] = useState(false);
   const [tareaSeleccionada, establecerTareaSeleccionada] = useState<Task | null>(null);
@@ -52,7 +57,7 @@ const TareasPage: React.FC = () => {
 
   useEffect(() => {
     filtrarTareas();
-  }, [tareas, busqueda, filtroEstado]);
+  }, [tareas, busqueda, filtroEstado, filtroProyecto]);
 
   const cargarTareas = useCallback(async () => {
     try {
@@ -64,13 +69,18 @@ const TareasPage: React.FC = () => {
       // 2. Cargar datos en paralelo
       const [datosTareas, datosProyectos, subordinados] = await Promise.all([
         serviciosAPI.tareas.getMyTeamTasks(),
-        serviciosAPI.proyectos.listarProyectos(),
+        serviciosAPI.proyectos.listar(), // Usar listar que es el estándar en ProyectosPage
         serviciosAPI.tareas.getMySubordinates(),
       ]);
       
       establecerTareas(datosTareas);
       setProyectos(datosProyectos);
       setTeamMembers(subordinados);
+      
+      // Si hay un proyecto en la URL, asegurarnos de que el select lo refleje
+      if (projectParam) {
+        establecerFiltroProyecto(projectParam);
+      }
       
     } catch (error) {
       console.error('Error al cargar tareas:', error);
@@ -97,7 +107,17 @@ const TareasPage: React.FC = () => {
     }
 
     if (filtroEstado !== 'todas') {
-      resultado = resultado.filter((tarea) => tarea.status === filtroEstado);
+      resultado = resultado.filter((tarea) => {
+        const s = tarea.status;
+        if (filtroEstado === 'pendiente') return s === 'pendiente' || s === 'Pending';
+        if (filtroEstado === 'en_progreso') return s === 'en_progreso' || s === 'In Progress';
+        if (filtroEstado === 'completada') return s === 'completada' || s === 'Completed';
+        return s === filtroEstado;
+      });
+    }
+
+    if (filtroProyecto !== 'todos') {
+      resultado = resultado.filter((tarea: any) => tarea.proyecto === filtroProyecto);
     }
 
     establecerTareasFiltradas(resultado);
@@ -109,6 +129,7 @@ const TareasPage: React.FC = () => {
       title: '',
       description: '',
       assignedTo: '',
+      proyectoId: filtroProyecto !== 'todos' ? filtroProyecto : '',
       dueDate: '',
       priority: 'media',
     });
@@ -172,9 +193,9 @@ const TareasPage: React.FC = () => {
   };
 
   const calcularEstadisticas = () => {
-    const pendientes = tareas.filter((t) => t.status === 'pendiente').length;
-    const enProgreso = tareas.filter((t) => t.status === 'en_progreso').length;
-    const completadas = tareas.filter((t) => t.status === 'completada').length;
+    const pendientes = tareas.filter((t) => t.status === 'pendiente' || t.status === 'Pending').length;
+    const enProgreso = tareas.filter((t) => t.status === 'en_progreso' || t.status === 'In Progress').length;
+    const completadas = tareas.filter((t) => t.status === 'completada' || t.status === 'Completed').length;
 
     return { pendientes, enProgreso, completadas, total: tareas.length };
   };
@@ -185,15 +206,31 @@ const TareasPage: React.FC = () => {
     switch (prioridad) {
       case 'alta':
       case 'High':
-        return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
+        return 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-rose-200 dark:border-rose-800';
       case 'media':
       case 'Medium':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
+        return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800';
       case 'baja':
       case 'Low':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
+        return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800';
       default:
-        return 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400';
+        return 'bg-slate-100 text-slate-700 dark:bg-slate-900/30 dark:text-slate-400 border-slate-200 dark:border-slate-800';
+    }
+  };
+
+  const obtenerBorderPrioridad = (prioridad?: string) => {
+    switch (prioridad) {
+      case 'alta':
+      case 'High':
+        return 'border-l-rose-500';
+      case 'media':
+      case 'Medium':
+        return 'border-l-amber-500';
+      case 'baja':
+      case 'Low':
+        return 'border-l-emerald-500';
+      default:
+        return 'border-l-slate-400';
     }
   };
 
@@ -201,13 +238,13 @@ const TareasPage: React.FC = () => {
     switch (estado) {
       case 'completada':
       case 'Completed':
-        return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
+        return 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400';
       case 'en_progreso':
       case 'In Progress':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
+        return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400';
       case 'pendiente':
       case 'Pending':
-        return 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400';
+        return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400';
       default:
         return 'bg-slate-100 text-slate-800 dark:bg-slate-900/30 dark:text-slate-400';
     }
@@ -216,7 +253,7 @@ const TareasPage: React.FC = () => {
   const obtenerNombreAsignado = (id?: string) => {
     if (!id) return null;
     const u = teamMembers.find((m) => m.id === id);
-    if (u) return `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
+    if (u) return `${u.nombres || u.first_name || ''} ${u.apellidos || u.last_name || ''}`.trim() || u.email;
     return null;
   };
 
@@ -252,7 +289,7 @@ const TareasPage: React.FC = () => {
     const map = new Map<string, { id: string; label: string; roleLabel: string }>();
 
     teamMembers.forEach((u) => {
-      const nombre = `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email;
+      const nombre = `${u.nombres || u.first_name || ''} ${u.apellidos || u.last_name || ''}`.trim() || u.email;
       map.set(u.id, {
         id: u.id,
         label: nombre,
@@ -306,10 +343,12 @@ const TareasPage: React.FC = () => {
         conocidos.add(t.assignedTo);
         extras.push({
           id: t.assignedTo,
+          nombres: '',
+          apellidos: '',
           first_name: '',
           last_name: '',
           email: obtenerEtiquetaUsuario(t.assignedTo, t.assignedToName || ''),
-        } as User);
+        } as any);
       }
     });
 
@@ -365,90 +404,93 @@ const TareasPage: React.FC = () => {
   return (
     <div className="animate-fade-in space-y-6">
       {/* Encabezado */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Tareas del Equipo</h2>
-          <p className="text-slate-500 dark:text-slate-400">Gestiona y asigna tareas a tu equipo</p>
+          <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Gestión de Tareas</h2>
+          <p className="text-slate-500 dark:text-slate-400 font-medium">Panel de control y seguimiento de equipo</p>
         </div>
-        <Button size="sm" className="gap-2" onClick={abrirModalNueva}>
-          <Plus size={16} /> Nueva Tarea
+        <Button size="lg" className="rounded-xl shadow-lg shadow-brand-500/20 gap-2 px-6" onClick={abrirModalNueva}>
+          <Plus size={20} /> Nueva Tarea
         </Button>
       </div>
 
       {/* Estadísticas */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { label: 'Total Tareas', value: estadisticas.total, icon: CheckCircle, color: 'from-slate-500 to-slate-600' },
-          { label: 'Pendientes', value: estadisticas.pendientes, icon: Clock, color: 'from-orange-500 to-orange-600' },
-          { label: 'En Progreso', value: estadisticas.enProgreso, icon: AlertCircle, color: 'from-blue-500 to-blue-600' },
-          { label: 'Completadas', value: estadisticas.completadas, icon: CheckCircle, color: 'from-green-500 to-green-600' },
+          { label: 'Total Tareas', value: estadisticas.total, icon: CheckCircle, color: 'text-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-900/20' },
+          { label: 'Pendientes', value: estadisticas.pendientes, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50 dark:bg-amber-900/20' },
+          { label: 'En Progreso', value: estadisticas.enProgreso, icon: AlertCircle, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-900/20' },
+          { label: 'Completadas', value: estadisticas.completadas, icon: CheckCircle, color: 'text-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-900/20' },
         ].map((stat) => (
-          <Card key={stat.label} className="relative overflow-hidden hover:shadow-lg transition-shadow duration-200">
-            <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${stat.color} opacity-10 rounded-full -mr-16 -mt-16`}></div>
-            <div className="relative">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`p-3 rounded-lg bg-gradient-to-br ${stat.color}`}>
-                  <stat.icon size={24} className="text-white" />
-                </div>
+          <div key={stat.label} className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-100 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-300 group">
+            <div className="flex items-center gap-4">
+              <div className={`p-3 rounded-xl ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform duration-300`}>
+                <stat.icon size={22} />
               </div>
-              <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
-                {stat.value}
-              </h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">{stat.label}</p>
+              <div>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{stat.label}</p>
+                <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-0.5">
+                  {stat.value}
+                </h3>
+              </div>
             </div>
-          </Card>
+          </div>
         ))}
       </div>
 
       {/* Barra de búsqueda y filtros */}
-      <Card>
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
-            <input
-              type="text"
-              placeholder="Buscar tareas..."
-              className="w-full pl-10 pr-4 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-              value={busqueda}
-              onChange={(e) => establecerBusqueda(e.target.value)}
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant={filtroEstado === 'todas' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerFiltroEstado('todas')}
-            >
-              Todas
-            </Button>
-            <Button
-              variant={filtroEstado === 'pendiente' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerFiltroEstado('pendiente')}
-            >
-              Pendientes
-            </Button>
-            <Button
-              variant={filtroEstado === 'en_progreso' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerFiltroEstado('en_progreso')}
-            >
-              En Progreso
-            </Button>
-            <Button
-              variant={filtroEstado === 'completada' ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => establecerFiltroEstado('completada')}
-            >
-              Completadas
-            </Button>
-          </div>
+      <div className="flex flex-col lg:flex-row gap-4 items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-sm">
+        <div className="w-full lg:w-1/3 relative">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+          <input
+            type="text"
+            placeholder="Buscar tareas en el equipo..."
+            className="w-full pl-11 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border-none rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 transition-all"
+            value={busqueda}
+            onChange={(e) => establecerBusqueda(e.target.value)}
+          />
         </div>
-      </Card>
+
+        {/* Filtro de Proyecto */}
+        <div className="w-full lg:w-1/4 relative">
+          <Folder className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+          <select
+            className="w-full pl-11 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border-none rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 appearance-none transition-all cursor-pointer"
+            value={filtroProyecto}
+            onChange={(e) => establecerFiltroProyecto(e.target.value)}
+          >
+            <option value="todos">Todos los proyectos</option>
+            {proyectos.map((p) => (
+              <option key={p.id} value={p.id}>{p.nombre}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex bg-slate-50 dark:bg-slate-900 p-1 rounded-xl w-full lg:w-auto overflow-x-auto">
+          {[
+            { id: 'todas', label: 'Todas' },
+            { id: 'pendiente', label: 'Pendientes' },
+            { id: 'en_progreso', label: 'En Curso' },
+            { id: 'completada', label: 'Completas' }
+          ].map((f) => (
+            <button
+              key={f.id}
+              onClick={() => establecerFiltroEstado(f.id as any)}
+              className={`px-6 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                filtroEstado === f.id
+                  ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Lista de Tareas (columnas por miembro) */}
-      <div className="flex gap-4 overflow-x-auto py-2">
-        {[...columnasAsignados, { id: '__unassigned__', first_name: 'Sin', last_name: 'asignar', email: '' } as any].map((member) => {
+      <div className="flex gap-6 overflow-x-auto pb-8 pt-2 scrollbar-hide">
+        {[...columnasAsignados, { id: '__unassigned__', nombres: 'Sin', apellidos: 'asignar', email: '' } as any].map((member) => {
           const key = member.id || '__unassigned__';
           const tareasDeMiembro = tareasPorAsignado[key] || [];
           return (
@@ -456,100 +498,117 @@ const TareasPage: React.FC = () => {
               key={key}
               onDragOver={allowDrop}
               onDrop={(e) => handleDrop(e, key === '__unassigned__' ? null : key)}
-              className="min-w-[320px] max-w-sm bg-slate-100/50 dark:bg-slate-800/40 rounded-xl p-4 border border-slate-200/60 dark:border-slate-700/50 flex flex-col h-fit transition-colors"
+              className="min-w-[320px] max-w-[320px] flex flex-col h-[calc(100vh-400px)] min-h-[500px]"
             >
-              <div className="flex items-center justify-between mb-4 px-1">
-                <h4 className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">
-                  {key === '__unassigned__'
-                    ? 'Sin asignar'
-                    : obtenerEtiquetaUsuario(
-                        key,
-                        `${member.first_name || ''} ${member.last_name || ''}`.trim() || member.email
-                      )}
-                </h4>
-                <span className="text-xs font-medium px-2 py-0.5 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 rounded-full">
+              {/* Header de Columna */}
+              <div className="flex items-center justify-between mb-4 px-2">
+                <div className="flex items-center gap-2 overflow-hidden">
+                   <div className="h-8 w-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
+                      <UserIcon size={16} className="text-slate-500" />
+                   </div>
+                   <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
+                    {key === '__unassigned__'
+                      ? 'Sin asignar'
+                      : obtenerEtiquetaUsuario(
+                          key,
+                          `${member.nombres || member.first_name || ''} ${member.apellidos || member.last_name || ''}`.trim() || member.email
+                        )}
+                  </h4>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-200/80 dark:bg-slate-700/80 text-slate-600 dark:text-slate-400 rounded-lg shadow-sm">
                   {tareasDeMiembro.length}
                 </span>
               </div>
-              <div className="space-y-3 min-h-[50px]">
+
+              {/* Contenedor de Cards */}
+              <div className="flex-1 bg-slate-100/40 dark:bg-slate-900/40 rounded-2xl p-3 border border-slate-200/50 dark:border-slate-800/50 overflow-y-auto space-y-4 hover:bg-slate-100/60 dark:hover:bg-slate-900/60 transition-colors duration-300">
                 {tareasDeMiembro.map((tarea) => (
                   <Card
                     key={tarea.id}
-                    className="hover:shadow-md transition-shadow"
+                    className={`group relative border-l-4 ${obtenerBorderPrioridad(tarea.priority)} hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-grab active:cursor-grabbing p-0 overflow-hidden bg-white dark:bg-slate-800`}
                   >
-                    <div className="flex flex-col gap-3" draggable onDragStart={(e: React.DragEvent<HTMLDivElement>) => handleDragStart(e, tarea.id)}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                        <div className="flex items-center justify-between gap-3 mb-2">
-                          <div>
-                            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{tarea.title}</h3>
-                            {(tarea as any).proyecto_data && (
-                              <span className="text-xs font-medium text-brand-600 dark:text-brand-400">
-                                Proy: {(tarea as any).proyecto_data.nombre}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorPrioridad(tarea.priority)}`}>
-                              {tarea.priority?.charAt(0).toUpperCase() + (tarea.priority?.slice(1) || '')}
-                            </span>
-                            <span className={`px-2 py-1 text-xs rounded-full ${obtenerColorEstado(tarea.status)}`}>
-                              {tarea.status === 'In Progress'
-                                ? 'En Progreso'
-                                : tarea.status === 'Pending'
-                                ? 'Pendiente'
-                                : tarea.status === 'Completed'
-                                ? 'Completada'
-                                : tarea.status}
-                            </span>
-                          </div>
-                        </div>
-                        <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">{tarea.description}</p>
-
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
-                          <div className="flex items-center gap-2">
-                            <div className="h-7 w-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-200">
-                              {obtenerIniciales(obtenerEtiquetaUsuario(tarea.assignedTo, tarea.assignedToName || obtenerNombreAsignado(tarea.assignedTo)))}
-                            </div>
-                            <span>
-                              Responsable: {obtenerEtiquetaUsuario(tarea.assignedTo, tarea.assignedToName || obtenerNombreAsignado(tarea.assignedTo))}
-                              {obtenerRolAsignado(tarea.assignedTo) ? ` (${obtenerRolAsignado(tarea.assignedTo)})` : ''}
-                            </span>
-                          </div>
-                          {tarea.dueDate && (
-                            <div className="flex items-center gap-1">
-                              <Calendar size={14} />
-                              <span>Vence: {new Date(tarea.dueDate).toLocaleDateString('es-EC')}</span>
-                            </div>
-                          )}
-                        </div>
-                        </div>
+                    <div 
+                      className="p-4 flex flex-col gap-3" 
+                      draggable 
+                      onDragStart={(e: React.DragEvent<HTMLDivElement>) => handleDragStart(e, tarea.id)}
+                    >
+                      {/* Badge y Tags */}
+                      <div className="flex items-center justify-between gap-2">
+                          <span className={`px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-md border ${obtenerColorPrioridad(tarea.priority)}`}>
+                            {tarea.priority}
+                          </span>
+                          <span className={`px-2 py-0.5 text-[10px] font-medium rounded-md ${obtenerColorEstado(tarea.status)}`}>
+                            {tarea.status === 'In Progress' || tarea.status === 'en_progreso'
+                              ? 'En Curso'
+                              : tarea.status === 'Pending' || tarea.status === 'pendiente'
+                              ? 'Pendiente'
+                              : tarea.status === 'Completed' || tarea.status === 'completada'
+                              ? 'Listo'
+                              : tarea.status}
+                          </span>
                       </div>
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/40 dark:border-slate-700/40">
-                        {tarea.status !== 'Completed' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="gap-2"
-                            onClick={() => completarTarea(tarea.id)}
-                          >
-                            <CheckCircle size={16} /> Completar
-                          </Button>
+
+                      {/* Título y Proyecto */}
+                      <div>
+                        <h3 className="text-md font-bold text-slate-900 dark:text-white leading-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                          {tarea.title}
+                        </h3>
+                        {(tarea as any).proyecto_data && (
+                          <div className="mt-1 flex items-center gap-1.5 opacity-70">
+                            <div className="w-1 h-1 rounded-full bg-brand-500"></div>
+                            <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-400">
+                              {(tarea as any).proyecto_data.nombre}
+                            </span>
+                          </div>
                         )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="gap-2"
-                          onClick={() => abrirEditar(tarea)}
-                        >
-                          Editar
-                        </Button>
+                      </div>
+
+                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                        {tarea.description}
+                      </p>
+
+                      {/* Footer de Card */}
+                      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700/50 mt-1">
+                        <div className="flex items-center gap-1.5 text-slate-400">
+                          <Calendar size={12} className={new Date(tarea.dueDate) < new Date() && tarea.status !== 'completada' ? 'text-rose-500' : ''} />
+                          <span className={`text-[10px] font-medium ${new Date(tarea.dueDate) < new Date() && tarea.status !== 'completada' ? 'text-rose-500' : ''}`}>
+                            {new Date(tarea.dueDate).toLocaleDateString('es-EC', { day: '2-digit', month: 'short' })}
+                          </span>
+                        </div>
+                        
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0 rounded-full hover:bg-brand-50 dark:hover:bg-brand-900/20 text-brand-600"
+                              onClick={() => abrirEditar(tarea)}
+                              title="Editar"
+                            >
+                              <Plus size={14} className="rotate-45" /> 
+                            </Button>
+                            {tarea.status !== 'completada' && tarea.status !== 'Completed' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-emerald-600"
+                                onClick={() => completarTarea(tarea.id)}
+                                title="Completar"
+                              >
+                                <CheckCircle size={14} />
+                              </Button>
+                            )}
+                        </div>
                       </div>
                     </div>
                   </Card>
                 ))}
                 {tareasDeMiembro.length === 0 && (
-                  <div className="text-sm text-slate-400">Sin tareas</div>
+                  <div className="flex flex-col items-center justify-center py-10 opacity-40 grayscale">
+                    <div className="w-12 h-12 rounded-2xl border-2 border-dashed border-slate-400 flex items-center justify-center mb-2">
+                       <Plus size={20} className="text-slate-400" />
+                    </div>
+                    <p className="text-[11px] font-medium text-slate-400">Sin tareas asignadas</p>
+                  </div>
                 )}
               </div>
             </div>

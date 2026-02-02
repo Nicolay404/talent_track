@@ -95,12 +95,18 @@ class ResultadoIndicadorViewSet(viewsets.ModelViewSet):
     def me(self, request):
         """KPIs del empleado logueado."""
         user = request.user
-        from ..models.empleado import Empleado
-        empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+        from apps.hr.models.empleado import Empleado
+        
+        # Estrategia robusta para encontrar perfil de empleado
+        empleado = getattr(user, 'empleado_perfil', None)
+        if not empleado:
+            # Fallback por email (preferencia indistinta de empresa_id para empleados globales)
+            empleado = Empleado.objects.filter(email__iexact=user.email).first()
         
         if not empleado:
+            print(f" [WARN] No se encontró perfil de empleado para user {user.email}")
             return Response([])
             
-        qs = ResultadoIndicador.objects.filter(empleado=empleado).select_related("indicador")
+        qs = ResultadoIndicador.objects.filter(empleado=empleado).select_related("indicador").order_by('periodo')
         serializer = self.get_serializer(qs, many=True)
         return Response(serializer.data)

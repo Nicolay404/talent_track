@@ -18,7 +18,32 @@ CONTRASEÑA: 12345
 ------------------------------
 NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
 ROL: empleado
+CORREO: bodega1@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: empleado
+CORREO: dev.sr@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: manager
+CORREO: director.ventas@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: empleado
 CORREO: empleado@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: manager
+CORREO: gerente.it@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: manager
+CORREO: jefe.logistica@techglobal.ec
 CONTRASEÑA: 12345
 ------------------------------
 NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
@@ -29,6 +54,11 @@ CONTRASEÑA: 12345
 NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
 ROL: admin_rrhh
 CORREO: rrhh@techglobal.ec
+CONTRASEÑA: 12345
+------------------------------
+NOMBRE DE EMPRESA: TechGlobal Ecuador S.A.
+ROL: empleado
+CORREO: ventas1@techglobal.ec
 CONTRASEÑA: 12345
 ------------------------------
 NOMBRE DE EMPRESA: Tech Solutions S.A.

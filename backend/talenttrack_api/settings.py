@@ -90,7 +90,8 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
-    'drf_spectacular',  
+    'drf_spectacular',
+    'django_filters',
 
     # Local apps
     'apps.core',

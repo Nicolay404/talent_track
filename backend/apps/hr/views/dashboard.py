@@ -2,6 +2,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.utils import timezone
+from datetime import timedelta
 from django.db.models import Count, Avg, Sum, Q
 from ..models.empleado import Empleado, EstadoEmpleado
 from ..models.ausencia import SolicitudAusencia, EstadoSolicitud
@@ -74,7 +75,7 @@ def rrhh_dashboard_stats(request):
             })
 
     # 3. Contratos por vencer (Próximos 30 días)
-    proximo_mes = hoy + timezone.timedelta(days=30)
+    proximo_mes = hoy + timedelta(days=30)
     contratos_vencer = Contrato.objects.filter(
         empleado__empresa_id=empresa_id,
         vigente=True,
@@ -100,7 +101,7 @@ def rrhh_dashboard_stats(request):
     dias_semana = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab']
     
     for i in range(6, -1, -1):
-        fecha = hoy - timezone.timedelta(days=i)
+        fecha = hoy - timedelta(days=i)
         # Contar asistentes únicos ese día
         asistentes = JornadaCalculada.objects.filter(
             empleado__empresa_id=empresa_id,
@@ -152,7 +153,11 @@ def employee_dashboard_stats(request):
     
     ahora_global = timezone.now()
     hoy = ahora_global.date()
-    inicio_mes = hoy.replace(day=1)
+    # Si estamos al inicio del mes (ej: día 1 o 2), mirar los últimos 30 días para no mostrar dashboard vacío
+    if hoy.day <= 5:
+        inicio_mes = hoy - timedelta(days=30)
+    else:
+        inicio_mes = hoy.replace(day=1)
     
     # Estructura de respuesta inicial (vacía/safe)
     result = {

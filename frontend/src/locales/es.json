@@ -161,6 +161,95 @@
     "byRole": "Por Rol",
     "byCompany": "Por Empresa"
   },
+  "attendancePage": {
+    "myAttendance": "Mi Asistencia",
+    "registerDaily": "Registra tu actividad diaria aquí",
+    "markAttendance": "Registrar Marcación",
+    "biometricCapture": "Captura Biométrica",
+    "positionFace": "Ubique su rostro dentro del área marcada para validar su identidad",
+    "activateCamera": "Activar Cámara",
+    "recentHistory": "Historial Reciente",
+    "geofenceWarning": "Recuerde que debe estar dentro de la zona permitida para registrar su asistencia.",
+    "location": "Ubicación",
+    "downloadReport": "Descargar Reporte",
+    "entry": "Entrada",
+    "exit": "Salida",
+    "status": "Estado",
+    "totalHours": "Total Horas",
+    "date": "Fecha",
+    "shift": "Horario",
+    "synchronizingGps": "Sincronizando GPS...",
+    "gpsDisabled": "GPS Desactivado",
+    "gpsRequired": "GPS Requerido",
+    "gpsRequiredDesc": "Es necesario activar el GPS para marcar asistencia.",
+    "gpsLowAccuracy": "Baja Precisión GPS",
+    "gpsLowAccuracyDesc": "Intente acercarse a una ventana para mejorar la precisión.",
+    "cameraUnavailable": "Cámara no disponible",
+    "cameraUnavailableDesc": "Asegúrese de dar permisos de cámara al navegador.",
+    "photoRequired": "Foto Requerida",
+    "photoRequiredDesc": "Debe tomarse una foto para validar su identidad.",
+    "outOfScheduleWarning": "Está intentando marcar fuera de su horario ({{start}} - {{end}}). ¿Desea continuar?",
+    "checkoutSuccessTitle": "Salida Registrada",
+    "checkoutSuccessDesc": "Su jornada ha sido finalizada correctamente.",
+    "checkinSuccessTitle": "Entrada Registrada",
+    "checkinSuccessDesc": "¡Bienvenido! Su asistencia ha sido registrada.",
+    "syncError": "Error de Sincronización",
+    "accessDenied": "Acceso Denegado",
+    "connectionError": "Error de Conexión",
+    "downloadError": "Error de Descarga",
+    "csvError": "No se pudo generar el archivo CSV.",
+    "securingData": "Asegurando Conexión...",
+    "startingLens": "Iniciando Lente...",
+    "cancel": "Cancelar",
+    "identifyFace": "Identificar Rostro",
+    "repeat": "Repetir",
+    "registerEntry": "Registrar Entrada",
+    "registerExit": "Registrar Salida",
+    "since": "DESDE",
+    "searchingRecords": "Buscando registros...",
+    "noData": "Sin registros previos",
+    "inProgress": "Activo",
+    "completed": "Completado",
+    "pending": "Pendiente"
+  },
+  "employeeDashboard": {
+    "welcome": "¡Hola, {{name}}!",
+    "welcomeSubtitle": "Aquí tienes un resumen de tu actividad laboral hoy.",
+    "markAttendance": "Marcar Asistencia",
+    "requestLeave": "Solicitar Permiso",
+    "charts": {
+      "schedule": {
+        "working": "En Jornada",
+        "break": "Descanso",
+        "finished": "Jornada Finalizada",
+        "off": "Fuera de Horario",
+        "viewFull": "Ver Horario Completo"
+      },
+      "attendance": {
+        "title": "Asistencia este Mes",
+        "description": "Distribución de tus días presentes y ausencias."
+      },
+      "punctuality": {
+        "title": "Puntualidad",
+        "description": "Tu promedio de puntualidad en los últimos 30 días."
+      },
+      "tasks": {
+        "title": "Mis Tareas",
+        "description": "Progreso de tus tareas asignadas actualmente."
+      }
+    },
+    "insights": {
+      "streakValue": "{{days}} Días sin faltar",
+      "avgArrivalLate": "{{minutes}} min de atraso promedio",
+      "avgArrivalEarly": "{{minutes}} min antes de tiempo promedio",
+      "overdueTasksValue": "{{count}} Tareas vencidas hoy",
+      "vacations": "Días de Vacaciones",
+      "attendance": "Cumplimiento"
+    },
+    "attendance": {
+      "viewMore": "Ver historial"
+    }
+  },
   "employees": {
     "title": "Gestión de Empleados",
     "subtitle": "Administra el personal de la empresa",

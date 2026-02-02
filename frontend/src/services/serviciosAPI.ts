@@ -276,6 +276,30 @@ export const servicioProyectos = {
   },
 };
 
+// ==================== SERVICIOS DE HITOS ====================
+export const servicioHitos = {
+  listarPorProyecto: async (proyectoId: string): Promise<any[]> => {
+    const respuesta = await apiClient.get('/api/hr/hitos/', {
+      params: { proyecto: proyectoId },
+    });
+    return extractArrayFromResponse<any>(respuesta.data);
+  },
+
+  crear: async (datos: any): Promise<any> => {
+    const respuesta = await apiClient.post('/api/hr/hitos/', datos);
+    return respuesta.data;
+  },
+
+  actualizar: async (id: string, datos: any): Promise<any> => {
+    const respuesta = await apiClient.patch(`/api/hr/hitos/${id}/`, datos);
+    return respuesta.data;
+  },
+
+  eliminar: async (id: string): Promise<void> => {
+    await apiClient.delete(`/api/hr/hitos/${id}/`);
+  },
+};
+
 // ==================== SERVICIOS DE TAREAS ====================
 export const servicioTareas = {
   listarTareas: async (filtros?: {
@@ -332,17 +356,17 @@ export const servicioTareas = {
 export const servicioDocumentos = {
   listarDocumentos: async (categoria?: string): Promise<Document[]> => {
     const params = categoria ? { tipo: categoria } : {};
-    const respuesta = await apiClient.get('/api/rrhh/documentos/', { params });
+    const respuesta = await apiClient.get('/api/hr/documentos/', { params });
     return extractArrayFromResponse(respuesta.data);
   },
 
   obtenerDocumento: async (id: string): Promise<Document> => {
-    const respuesta = await apiClient.get<Document>(`/api/rrhh/documentos-empleado/${id}/`);
+    const respuesta = await apiClient.get<Document>(`/api/hr/documentos/${id}/`);
     return respuesta.data;
   },
 
   subirDocumento: async (formData: FormData): Promise<Document> => {
-    const respuesta = await apiClient.post<Document>('/api/rrhh/documentos-empleado/', formData, {
+    const respuesta = await apiClient.post<Document>('/api/hr/documentos/', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -351,7 +375,7 @@ export const servicioDocumentos = {
   },
 
   descargarDocumento: async (id: number): Promise<Blob> => {
-    const respuesta = await apiClient.get(`/api/rrhh/documentos-empleado/${id}/descargar/`, {
+    const respuesta = await apiClient.get(`/api/hr/documentos/${id}/descargar/`, {
       responseType: 'blob',
     });
     return respuesta.data;

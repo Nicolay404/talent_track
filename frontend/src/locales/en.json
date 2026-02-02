@@ -159,6 +159,95 @@
     "byRole": "By Role",
     "byCompany": "By Company"
   },
+  "attendancePage": {
+    "myAttendance": "My Attendance",
+    "registerDaily": "Register your daily activity here",
+    "markAttendance": "Mark Attendance",
+    "biometricCapture": "Biometric Capture",
+    "positionFace": "Position your face within the marked area to validate your identity",
+    "activateCamera": "Activate Camera",
+    "recentHistory": "Recent History",
+    "geofenceWarning": "Remember you must be within the allowed zone to register your attendance.",
+    "location": "Location",
+    "downloadReport": "Download Report",
+    "entry": "Entry",
+    "exit": "Exit",
+    "status": "Status",
+    "totalHours": "Total Hours",
+    "date": "Date",
+    "shift": "Shift",
+    "synchronizingGps": "Synchronizing GPS...",
+    "gpsDisabled": "GPS Disabled",
+    "gpsRequired": "GPS Required",
+    "gpsRequiredDesc": "It is necessary to activate GPS to mark attendance.",
+    "gpsLowAccuracy": "Low GPS Accuracy",
+    "gpsLowAccuracyDesc": "Try moving closer to a window to improve accuracy.",
+    "cameraUnavailable": "Camera Unavailable",
+    "cameraUnavailableDesc": "Make sure to grant camera permissions to the browser.",
+    "photoRequired": "Photo Required",
+    "photoRequiredDesc": "A photo must be taken to validate your identity.",
+    "outOfScheduleWarning": "You are trying to mark outside your schedule ({{start}} - {{end}}). Do you wish to continue?",
+    "checkoutSuccessTitle": "Exit Registered",
+    "checkoutSuccessDesc": "Your shift has been successfully ended.",
+    "checkinSuccessTitle": "Entry Registered",
+    "checkinSuccessDesc": "Welcome! Your attendance has been registered.",
+    "syncError": "Synchronization Error",
+    "accessDenied": "Access Denied",
+    "connectionError": "Connection Error",
+    "downloadError": "Download Error",
+    "csvError": "Could not generate CSV file.",
+    "securingData": "Securing Connection...",
+    "startingLens": "Starting Lens...",
+    "cancel": "Cancel",
+    "identifyFace": "Identify Face",
+    "repeat": "Repeat",
+    "registerEntry": "Register Entry",
+    "registerExit": "Register Exit",
+    "since": "SINCE",
+    "searchingRecords": "Searching records...",
+    "noData": "No previous records",
+    "inProgress": "In Progress",
+    "completed": "Completed",
+    "pending": "Pending"
+  },
+  "employeeDashboard": {
+    "welcome": "Hello, {{name}}!",
+    "welcomeSubtitle": "Here is a summary of your work activity today.",
+    "markAttendance": "Mark Attendance",
+    "requestLeave": "Request Leave",
+    "charts": {
+      "schedule": {
+        "working": "On Duty",
+        "break": "Break",
+        "finished": "Shift Finished",
+        "off": "Off Schedule",
+        "viewFull": "View Full Schedule"
+      },
+      "attendance": {
+        "title": "Attendance this Month",
+        "description": "Distribution of your present days and absences."
+      },
+      "punctuality": {
+        "title": "Punctuality",
+        "description": "Your average punctuality in the last 30 days."
+      },
+      "tasks": {
+        "title": "My Tasks",
+        "description": "Progress of your currently assigned tasks."
+      }
+    },
+    "insights": {
+      "streakValue": "{{days}} Days without missing",
+      "avgArrivalLate": "{{minutes}} min average late arrival",
+      "avgArrivalEarly": "{{minutes}} min average early arrival",
+      "overdueTasksToday": "{{count}} Overdue tasks today",
+      "vacations": "Vacation Days",
+      "attendance": "Compliance"
+    },
+    "attendance": {
+      "viewMore": "View history"
+    }
+  },
   "employees": {
     "title": "Employee Management",
     "subtitle": "Manage company staff",
