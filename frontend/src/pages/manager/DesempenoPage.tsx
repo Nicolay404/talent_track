@@ -30,11 +30,17 @@ const DesempenoPage: React.FC = () => {
   const cargarDatos = async () => {
     try {
       const hoy = new Date();
-      const usuarios = await serviciosAPI.usuarios.listarUsuarios();
-      const equipo = usuarios.filter((u: any) => u.roles?.some((r: any) => r.nombre === 'empleado'));
+      // 1. Obtener mi perfil para saber mi ID de manager
+      const miPerfil = await serviciosAPI.empleados.obtenerMiPerfil();
+      
+      // 2. Cargar mis subordinados (Empleado objects)
+      const equipo = await serviciosAPI.empleados.listarEmpleados({ 
+        manager_id: miPerfil.id 
+      });
       setMiembrosEquipo(equipo);
 
       try {
+        // 3. Cargar tareas (ya filtradas por visibilidad en el backend)
         const tareasRes = await serviciosAPI.tareas.listarTareas();
         setTareas(tareasRes);
       } catch (e) {
@@ -112,6 +118,7 @@ const DesempenoPage: React.FC = () => {
       setTendencias(tendenciasCalc);
 
       const tareasPorMiembro = equipo.map((m: any) => {
+        // En Tarea, assignedTo es el ID del Empleado
         const tareasMiembro = tareas.filter((t: any) => t.assignedTo === m.id);
         const completadas = tareasMiembro.filter((t: any) => t.status === 'Completed');
         const vencidas = tareasMiembro.filter((t: any) => t.dueDate && new Date(t.dueDate) < hoy && t.status !== 'Completed');
@@ -119,6 +126,7 @@ const DesempenoPage: React.FC = () => {
         const cumplimiento = tareasMiembro.length > 0 ? Math.round(((tareasMiembro.length - vencidas.length) / tareasMiembro.length) * 100) : 0;
         return {
           ...m,
+          name: m.nombres, // Empleado usa 'nombres'
           productividad,
           cumplimiento,
           tareasCount: tareasMiembro.length,

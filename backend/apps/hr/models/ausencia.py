@@ -79,6 +79,7 @@ class SolicitudAusencia(models.Model):
         blank=True,
         related_name="solicitudes_gestionadas"
     )
+    comentarios_gestion = models.TextField(null=True, blank=True)
     fecha_respuesta = models.DateTimeField(null=True, blank=True)
     creado_el = models.DateTimeField(auto_now_add=True)
 
@@ -181,7 +182,7 @@ class SaldoVacaciones(models.Model):
     """Control anual de días de vacaciones por empleado."""
 
     id = models.BigAutoField(primary_key=True)
-    empresa_id = models.BigIntegerField()
+    empresa_id = models.UUIDField(null=True, blank=True)
 
     empleado = models.ForeignKey(
         "hr.Empleado",
@@ -207,4 +208,4 @@ class SaldoVacaciones(models.Model):
         self.recalcular_saldo()
 
     def __str__(self) -> str:  # pragma: no cover
-        return f"Solicitud {self.id} - {self.empleado}"
+        return f"Saldo {self.periodo} - {self.empleado}"

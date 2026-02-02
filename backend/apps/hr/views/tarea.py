@@ -35,11 +35,11 @@ class TareaViewSet(viewsets.ModelViewSet):
         if not is_staff_hr:
             try:
                 perfil_manager = Empleado.objects.get(usuario=user)
-                # Si soy Manager: Veo tareas de mis subordinados O las mías
-                # Si soy Empleado normal: Solo las mías
+                # Si soy Manager: Veo tareas de mis subordinados (Recursivo) O las mías
+                sub_ids = perfil_manager.get_all_subordinate_ids()
+                sub_ids.append(perfil_manager.id)
                 queryset = queryset.filter(
-                    Q(asignado_a=perfil_manager) | 
-                    Q(asignado_a__manager=perfil_manager) |
+                    Q(asignado_a_id__in=sub_ids) | 
                     Q(creado_por=user)
                 )
             except Empleado.DoesNotExist:

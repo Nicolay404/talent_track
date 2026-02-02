@@ -6,7 +6,7 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.views.static import serve
 from django.conf import settings
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import DefaultRouter, SimpleRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 from drf_spectacular.views import (
     SpectacularAPIView,
@@ -17,7 +17,7 @@ from drf_spectacular.views import (
 from apps.core.views import LogAuditoriaViewSet
 from apps.users.views import CustomTokenObtainPairView
 
-router = DefaultRouter()
+router = SimpleRouter()
 router.register(r"auditoria", LogAuditoriaViewSet, basename="auditoria")
 
 urlpatterns = [
@@ -37,12 +37,10 @@ urlpatterns = [
     path("api/users/", include("apps.users.urls")),
     path("api/companies/", include("apps.companies.urls")),
     path("api/catalogos/", include("apps.core.urls_catalogos")),
-    path("api/rrhh/", include("apps.rrhh.urls")),
     path("api/hr/", include("apps.hr.urls")),
-    path("api/v1/hr/", include("apps.hr.urls")),
     path("api/v1/movil/", include("apps.hr.urls_movil")),
     path("api/core/", include("apps.core.urls")),
-    path("api/catalogos/", include("apps.core.urls_catalogos")),
+    path("api/rrhh/", include("apps.rrhh.urls")),
     path("api/performance/", include("apps.hr.urls_performance")),
     path("api/support/", include("apps.support.urls")),
 ]

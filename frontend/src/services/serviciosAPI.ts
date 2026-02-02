@@ -209,8 +209,10 @@ export const servicioSolicitudes = {
     return respuesta.data;
   },
 
-  aprobarSolicitud: async (id: string): Promise<LeaveRequest> => {
-    const respuesta = await apiClient.post<LeaveRequest>(`/api/hr/solicitudes-ausencia/${id}/aprobar/`);
+  aprobarSolicitud: async (id: string, razon?: string): Promise<LeaveRequest> => {
+    const respuesta = await apiClient.post<LeaveRequest>(`/api/hr/solicitudes-ausencia/${id}/aprobar/`, {
+      razon,
+    });
     return respuesta.data;
   },
 

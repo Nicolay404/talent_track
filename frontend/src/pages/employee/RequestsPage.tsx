@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FileText, Calendar, PlusCircle, History,
@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import requestsService, { Solicitud } from "../../services/employee/requests.service";
+import Modal from "../../components/ui/Modal";
 
 export default function RequestsPage() {
   const { t } = useTranslation();
@@ -14,10 +15,16 @@ export default function RequestsPage() {
   const [activeTab, setActiveTab] = useState<"new" | "history">("new");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [history, setHistory] = useState<Solicitud[]>([]);
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+  
+  // Estado para el modal de detalle
+  const [selectedRequest, setSelectedRequest] = useState<Solicitud | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [summary, setSummary] = useState({ vacationDays: 15, daysTaken: 0, inProcess: 0 });
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Estado del Formulario
   const [formData, setFormData] = useState({
     tipo_solicitud: "vacation", // vacation, sickLeave, personal, other
     fecha_inicio: "",
@@ -26,9 +33,14 @@ export default function RequestsPage() {
     archivo: null as File | null
   });
 
+  // Filtros de Historial
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterDate, setFilterDate] = useState("");
+
   // Cargar historial al iniciar
   useEffect(() => {
     fetchRequests();
+    fetchSummary();
   }, []);
 
   const fetchRequests = async () => {
@@ -44,9 +56,41 @@ export default function RequestsPage() {
     }
   };
 
+  const fetchSummary = async () => {
+    try {
+      const data = await requestsService.getSummary();
+      setSummary(data);
+    } catch (e) {
+      console.error("Error loading summary", e);
+    }
+  };
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFormData(prev => ({ ...prev, archivo: e.target.files![0] }));
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      setFormData(prev => ({ ...prev, archivo: e.dataTransfer.files[0] }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -74,9 +118,11 @@ export default function RequestsPage() {
       await requestsService.createRequest(formData);
       setMessage({ type: 'success', text: t('employeeRequests.messages.success') });
       setFormData({ tipo_solicitud: "vacation", fecha_inicio: "", fecha_fin: "", motivo: "", archivo: null });
+      if (fileInputRef.current) fileInputRef.current.value = '';
 
-      // Recargar historial real
+      // Recargar historial y saldo real
       await fetchRequests();
+      await fetchSummary();
 
       setTimeout(() => setActiveTab("history"), 2000); // Ir al historial automáticamente
     } catch (error) {
@@ -89,17 +135,17 @@ export default function RequestsPage() {
 
   const getStatusBadge = (status: string) => {
     const styles: Record<string, string> = {
-      PENDING: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800",
-      APPROVED: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
-      REJECTED: "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800",
+      PENDIENTE: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800",
+      APROBADO: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
+      RECHAZADO: "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800",
     };
     const labels: Record<string, string> = {
-      PENDING: t('employeeRequests.status.PENDING'),
-      APPROVED: t('employeeRequests.status.APPROVED'),
-      REJECTED: t('employeeRequests.status.REJECTED'),
+      PENDIENTE: t('employeeRequests.status.PENDING'),
+      APROBADO: t('employeeRequests.status.APPROVED'),
+      RECHAZADO: t('employeeRequests.status.REJECTED'),
     };
 
-    return <span className={`px-2 py-1 rounded-full text-xs font-bold border ${styles[status] || styles.PENDING}`}>{labels[status] || status}</span>;
+    return <span className={`px-2 py-1 rounded-full text-xs font-bold border ${styles[status] || styles.PENDIENTE}`}>{labels[status] || status}</span>;
   };
 
   // Helper para traducir tipos de solicitud
@@ -152,15 +198,15 @@ export default function RequestsPage() {
             <div className="space-y-4">
               <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
                 <span className="text-sm text-slate-600 dark:text-slate-400">{t('employeeRequests.balances.vacationDays')}</span>
-                <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">15</span>
+                <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">{summary.vacationDays}</span>
               </div>
               <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
                 <span className="text-sm text-slate-600 dark:text-slate-400">{t('employeeRequests.balances.daysTaken')}</span>
-                <span className="text-xl font-bold text-slate-400 dark:text-slate-500">2</span>
+                <span className="text-xl font-bold text-slate-400 dark:text-slate-500">{summary.daysTaken}</span>
               </div>
               <div className="flex justify-between items-center p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
                 <span className="text-sm text-slate-600 dark:text-slate-400">{t('employeeRequests.balances.inProcess')}</span>
-                <span className="text-xl font-bold text-amber-500 dark:text-amber-400">1</span>
+                <span className="text-xl font-bold text-amber-500 dark:text-amber-400">{summary.inProcess}</span>
               </div>
             </div>
           </div>
@@ -256,12 +302,49 @@ export default function RequestsPage() {
                   />
                 </div>
 
-                {/* Adjuntos (Visual Only for now) */}
+                {/* Adjuntos */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{t('employeeRequests.form.attachments')}</label>
-                  <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-6 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-600 transition-all cursor-pointer">
-                    <UploadCloud className="h-8 w-8 mb-2" />
-                    <span className="text-xs">{t('employeeRequests.form.uploadText')}</span>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    className="hidden"
+                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                  />
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center transition-all cursor-pointer ${isDragging ? 'border-red-500 bg-red-50 dark:bg-red-500/10' : ''
+                      } ${formData.archivo
+                        ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-500/10 text-emerald-600'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:border-slate-300 dark:hover:border-slate-600'
+                      }`}
+                  >
+                    {formData.archivo ? (
+                      <>
+                        <CheckCircle className="h-8 w-8 mb-2" />
+                        <span className="text-sm font-medium">{formData.archivo.name}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFormData({ ...formData, archivo: null });
+                            if (fileInputRef.current) fileInputRef.current.value = '';
+                          }}
+                          className="mt-2 text-xs text-red-500 hover:underline"
+                        >
+                          {t('common.delete')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="h-8 w-8 mb-2" />
+                        <span className="text-xs">{t('employeeRequests.form.uploadText')}</span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -281,8 +364,37 @@ export default function RequestsPage() {
 
           {activeTab === "history" && (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden animate-fade-in">
-              <div className="p-6 border-b border-slate-50 dark:border-slate-800">
+              <div className="p-6 border-b border-slate-50 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t('employeeRequests.history.title')}</h2>
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value)}
+                    className="text-xs bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-2 outline-none appearance-none cursor-pointer pr-8"
+                  >
+                    <option value="all">Todos los estados</option>
+                    <option value="PENDIENTE">Pendientes</option>
+                    <option value="APROBADO">Aprobados</option>
+                    <option value="RECHAZADO">Rechazados</option>
+                  </select>
+                  <div className="relative">
+                    <Calendar className="absolute left-2 top-2 h-4 w-4 text-slate-400" />
+                    <input
+                      type="date"
+                      value={filterDate}
+                      onChange={(e) => setFilterDate(e.target.value)}
+                      className="text-xs bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-2 pl-8 outline-none cursor-pointer"
+                    />
+                  </div>
+                  {(filterStatus !== 'all' || filterDate) && (
+                    <button
+                      onClick={() => { setFilterStatus('all'); setFilterDate(''); }}
+                      className="text-[10px] uppercase font-bold text-red-500 hover:underline"
+                    >
+                      Limpiar
+                    </button>
+                  )}
+                </div>
               </div>
 
               {loading ? (
@@ -304,7 +416,10 @@ export default function RequestsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50 dark:divide-slate-800/50">
-                      {history.map((req) => (
+                      {history
+                        .filter(req => filterStatus === 'all' || (req.estado && req.estado.toUpperCase() === filterStatus.toUpperCase()))
+                        .filter(req => !filterDate || (req.fecha_inicio && req.fecha_inicio.includes(filterDate)) || (req.fecha_fin && req.fecha_fin.includes(filterDate)))
+                        .map((req) => (
                         <tr key={req.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors text-sm">
                           <td className="px-6 py-4 font-medium text-slate-700 dark:text-slate-300">
                             {getRequestTypeName(req.tipo_solicitud)}
@@ -322,7 +437,7 @@ export default function RequestsPage() {
                           </td>
                           <td className="px-6 py-4 text-right">
                             <div className="flex items-center justify-end gap-3">
-                              {req.estado === 'REJECTED' && (
+                              {req.estado === 'RECHAZADO' && (
                                 <button
                                   onClick={async () => {
                                     if (window.confirm(t('employeeRequests.messages.escalateConfirm'))) {
@@ -340,7 +455,15 @@ export default function RequestsPage() {
                                   {t('employeeRequests.history.actions.escalate')}
                                 </button>
                               )}
-                              <button className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold underline">{t('employeeRequests.history.actions.viewDetail')}</button>
+                              <button 
+                                onClick={() => {
+                                  setSelectedRequest(req);
+                                  setIsModalOpen(true);
+                                }}
+                                className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 text-xs font-bold underline"
+                              >
+                                {t('employeeRequests.history.actions.viewDetail')}
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -354,6 +477,72 @@ export default function RequestsPage() {
 
         </div>
       </div>
+
+      {/* Modal de Detalle */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedRequest(null);
+        }}
+        title={t('employeeRequests.detail.title')}
+        size="md"
+      >
+        {selectedRequest && (
+          <div className="space-y-6 py-2">
+            <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">{t('employeeRequests.history.table.type')}</p>
+                <p className="text-lg font-bold text-slate-800 dark:text-white">{getRequestTypeName(selectedRequest.tipo_solicitud)}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider">{t('employeeRequests.history.table.status')}</p>
+                <div className="mt-1">{getStatusBadge(selectedRequest.estado)}</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider mb-1 flex items-center gap-1">
+                  <Calendar size={12} /> {t('employeeRequests.form.startDate')}
+                </p>
+                <p className="font-medium text-slate-800 dark:text-slate-200">{selectedRequest.fecha_inicio}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider mb-1 flex items-center gap-1">
+                  <Calendar size={12} /> {t('employeeRequests.form.endDate')}
+                </p>
+                <p className="font-medium text-slate-800 dark:text-slate-200">{selectedRequest.fecha_fin}</p>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-6">
+              <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider mb-2">{t('employeeRequests.form.reason')}</p>
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/30 rounded-lg border border-slate-100 dark:border-slate-800 italic text-slate-700 dark:text-slate-300">
+                "{selectedRequest.motivo || t('employeeRequests.detail.noReason')}"
+              </div>
+            </div>
+
+            {selectedRequest.comentarios_gestion && (
+              <div className="border-t border-slate-100 dark:border-slate-800 pt-6">
+                <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider mb-2">Comentarios del Manager</p>
+                <div className="p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-100 dark:border-amber-800/50 text-amber-900 dark:text-amber-200">
+                  {selectedRequest.comentarios_gestion}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end pt-4">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="px-6 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-lg font-bold hover:opacity-90 transition-all text-sm"
+              >
+                {t('common.close')}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -14,15 +14,56 @@ const TareasPage: React.FC = () => {
   const projectParam = searchParams.get('proyectoId');
 
   const [tareas, establecerTareas] = useState<Task[]>([]);
-  const [tareasFiltradas, establecerTareasFiltradas] = useState<Task[]>([]);
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
   const [proyectos, setProyectos] = useState<any[]>([]);
   const [busqueda, establecerBusqueda] = useState('');
   const [filtroEstado, establecerFiltroEstado] = useState<'todas' | 'pendiente' | 'en_progreso' | 'completada'>('todas');
   const [filtroProyecto, establecerFiltroProyecto] = useState<string>(projectParam || 'todos');
+  const [filtroMiembro, setFiltroMiembro] = useState<string>('todos');
   const [cargando, establecerCargando] = useState(true);
   const [modalAbierto, establecerModalAbierto] = useState(false);
   const [tareaSeleccionada, establecerTareaSeleccionada] = useState<Task | null>(null);
+
+  // Filtrado base (proyecto, búsqueda, estado) para contadores de miembros
+  const tareasBase = useMemo(() => {
+    let resultado = tareas;
+
+    if (busqueda) {
+      const terminoBusqueda = busqueda.toLowerCase();
+      resultado = resultado.filter(
+        (tarea) =>
+          tarea.title?.toLowerCase().includes(terminoBusqueda) ||
+          tarea.description?.toLowerCase().includes(terminoBusqueda)
+      );
+    }
+
+    if (filtroEstado !== 'todas') {
+      resultado = resultado.filter((tarea) => {
+        const s = tarea.status;
+        const e = (filtroEstado as string).toLowerCase();
+        if (e === 'pendiente') return s === 'pendiente' || s === 'Pending';
+        if (e === 'en_progreso') return s === 'en_progreso' || s === 'In Progress';
+        if (e === 'completada') return s === 'completada' || s === 'Completed';
+        return s === filtroEstado;
+      });
+    }
+
+    if (filtroProyecto !== 'todos') {
+      resultado = resultado.filter((tarea: any) => tarea.proyecto === filtroProyecto);
+    }
+
+    return resultado;
+  }, [tareas, busqueda, filtroEstado, filtroProyecto]);
+
+  // Filtrado final (incluyendo el miembro seleccionado) para el Kanban y Stats
+  const tareasFiltradas = useMemo(() => {
+    if (filtroMiembro === 'todos') return tareasBase;
+    
+    return tareasBase.filter((tarea: any) => {
+      if (filtroMiembro === 'unassigned') return !tarea.assignedTo;
+      return tarea.assignedTo === filtroMiembro;
+    });
+  }, [tareasBase, filtroMiembro]);
   
   type FormState = {
     title: string;
@@ -52,12 +93,6 @@ const TareasPage: React.FC = () => {
   }, [formulario.proyectoId, teamMembers, proyectos]);
 
   const [historialTareas, establecerHistorialTareas] = useState<Record<string, Array<any>>>({});
-
-  
-
-  useEffect(() => {
-    filtrarTareas();
-  }, [tareas, busqueda, filtroEstado, filtroProyecto]);
 
   const cargarTareas = useCallback(async () => {
     try {
@@ -93,35 +128,6 @@ const TareasPage: React.FC = () => {
   useEffect(() => {
     cargarTareas();
   }, [cargarTareas]);
-
-  const filtrarTareas = () => {
-    let resultado = tareas;
-
-    if (busqueda) {
-      const terminoBusqueda = busqueda.toLowerCase();
-      resultado = resultado.filter(
-        (tarea) =>
-          tarea.title?.toLowerCase().includes(terminoBusqueda) ||
-          tarea.description?.toLowerCase().includes(terminoBusqueda)
-      );
-    }
-
-    if (filtroEstado !== 'todas') {
-      resultado = resultado.filter((tarea) => {
-        const s = tarea.status;
-        if (filtroEstado === 'pendiente') return s === 'pendiente' || s === 'Pending';
-        if (filtroEstado === 'en_progreso') return s === 'en_progreso' || s === 'In Progress';
-        if (filtroEstado === 'completada') return s === 'completada' || s === 'Completed';
-        return s === filtroEstado;
-      });
-    }
-
-    if (filtroProyecto !== 'todos') {
-      resultado = resultado.filter((tarea: any) => tarea.proyecto === filtroProyecto);
-    }
-
-    establecerTareasFiltradas(resultado);
-  };
 
   const abrirModalNueva = () => {
     establecerTareaSeleccionada(null);
@@ -183,7 +189,7 @@ const TareasPage: React.FC = () => {
 
   const completarTarea = async (id: string) => {
     try {
-      await serviciosAPI.tareas.actualizarTarea(id, { estado: 'completada' });
+      await serviciosAPI.tareas.actualizarTarea(id, { status: 'completada' });
       toast.success('Tarea completada');
       cargarTareas();
     } catch (error) {
@@ -192,15 +198,23 @@ const TareasPage: React.FC = () => {
     }
   };
 
-  const calcularEstadisticas = () => {
-    const pendientes = tareas.filter((t) => t.status === 'pendiente' || t.status === 'Pending').length;
-    const enProgreso = tareas.filter((t) => t.status === 'en_progreso' || t.status === 'In Progress').length;
-    const completadas = tareas.filter((t) => t.status === 'completada' || t.status === 'Completed').length;
+  const estadisticas = useMemo(() => {
+    const total = tareasFiltradas.length;
+    const pendientes = tareasFiltradas.filter((t) => {
+      const s = t.status?.toLowerCase();
+      return s === 'pendiente' || s === 'pending';
+    }).length;
+    const enProgreso = tareasFiltradas.filter((t) => {
+      const s = t.status?.toLowerCase();
+      return s === 'en_progreso' || s === 'in progress';
+    }).length;
+    const completadas = tareasFiltradas.filter((t) => {
+      const s = t.status?.toLowerCase();
+      return s === 'completada' || s === 'completed';
+    }).length;
 
-    return { pendientes, enProgreso, completadas, total: tareas.length };
-  };
-
-  const estadisticas = calcularEstadisticas();
+    return { pendientes, enProgreso, completadas, total };
+  }, [tareasFiltradas]);
 
   const obtenerColorPrioridad = (prioridad?: string) => {
     switch (prioridad) {
@@ -409,27 +423,32 @@ const TareasPage: React.FC = () => {
           <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Gestión de Tareas</h2>
           <p className="text-slate-500 dark:text-slate-400 font-medium">Panel de control y seguimiento de equipo</p>
         </div>
-        <Button size="lg" className="rounded-xl shadow-lg shadow-brand-500/20 gap-2 px-6" onClick={abrirModalNueva}>
-          <Plus size={20} /> Nueva Tarea
-        </Button>
+        <div className="flex gap-3">
+          <Button variant="outline" size="lg" className="rounded-xl gap-2 h-12" onClick={cargarTareas}>
+            <Clock size={18} /> Sincronizar
+          </Button>
+          <Button size="lg" className="rounded-xl shadow-lg shadow-brand-500/20 gap-2 px-6 h-12" onClick={abrirModalNueva}>
+            <Plus size={20} /> Nueva Tarea
+          </Button>
+        </div>
       </div>
 
       {/* Estadísticas */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total Tareas', value: estadisticas.total, icon: CheckCircle, color: 'text-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-900/20' },
           { label: 'Pendientes', value: estadisticas.pendientes, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50 dark:bg-amber-900/20' },
           { label: 'En Progreso', value: estadisticas.enProgreso, icon: AlertCircle, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-900/20' },
           { label: 'Completadas', value: estadisticas.completadas, icon: CheckCircle, color: 'text-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-900/20' },
         ].map((stat) => (
-          <div key={stat.label} className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-100 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-300 group">
-            <div className="flex items-center gap-4">
-              <div className={`p-3 rounded-xl ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform duration-300`}>
-                <stat.icon size={22} />
+          <div key={stat.label} className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-100 dark:border-slate-700/50 shadow-sm hover:shadow-md transition-all duration-300 group">
+            <div className="flex items-center gap-3">
+              <div className={`p-2.5 rounded-xl ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform duration-300`}>
+                <stat.icon size={20} />
               </div>
               <div>
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{stat.label}</p>
-                <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-0.5">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">{stat.label}</p>
+                <h3 className="text-xl font-black text-slate-900 dark:text-white mt-1 leading-none">
                   {stat.value}
                 </h3>
               </div>
@@ -438,192 +457,209 @@ const TareasPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Barra de búsqueda y filtros */}
-      <div className="flex flex-col lg:flex-row gap-4 items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-sm">
-        <div className="w-full lg:w-1/3 relative">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-          <input
-            type="text"
-            placeholder="Buscar tareas en el equipo..."
-            className="w-full pl-11 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border-none rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 transition-all"
-            value={busqueda}
-            onChange={(e) => establecerBusqueda(e.target.value)}
-          />
-        </div>
-
-        {/* Filtro de Proyecto */}
-        <div className="w-full lg:w-1/4 relative">
-          <Folder className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-          <select
-            className="w-full pl-11 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border-none rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 appearance-none transition-all cursor-pointer"
-            value={filtroProyecto}
-            onChange={(e) => establecerFiltroProyecto(e.target.value)}
+      {/* Selector de Miembros (Horizontal) */}
+      <div className="flex flex-col gap-4">
+        <div className="bg-white dark:bg-slate-800 p-2 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-sm flex items-center gap-2 overflow-x-auto scrollbar-hide">
+          <div className="flex-shrink-0 px-3 border-r border-slate-100 dark:border-slate-700 mr-2">
+             <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">Miembros</span>
+          </div>
+          
+          <button
+            onClick={() => setFiltroMiembro('todos')}
+            className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
+              filtroMiembro === 'todos'
+                ? 'bg-brand-600 text-white border-brand-600 shadow-lg shadow-brand-500/20'
+                : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-transparent hover:border-slate-200'
+            }`}
           >
-            <option value="todos">Todos los proyectos</option>
-            {proyectos.map((p) => (
-              <option key={p.id} value={p.id}>{p.nombre}</option>
-            ))}
-          </select>
-        </div>
+            <UserIcon size={14} />
+            <span>Todos</span>
+            <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[9px] ${filtroMiembro === 'todos' ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700'}`}>
+              {tareasBase.length}
+            </span>
+          </button>
 
-        <div className="flex bg-slate-50 dark:bg-slate-900 p-1 rounded-xl w-full lg:w-auto overflow-x-auto">
-          {[
-            { id: 'todas', label: 'Todas' },
-            { id: 'pendiente', label: 'Pendientes' },
-            { id: 'en_progreso', label: 'En Curso' },
-            { id: 'completada', label: 'Completas' }
-          ].map((f) => (
+          {teamMembers.map((m) => (
             <button
-              key={f.id}
-              onClick={() => establecerFiltroEstado(f.id as any)}
-              className={`px-6 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                filtroEstado === f.id
-                  ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+              key={m.id}
+              onClick={() => setFiltroMiembro(m.id)}
+              className={`flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all border ${
+                filtroMiembro === m.id
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-lg shadow-brand-500/20'
+                  : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-transparent hover:border-slate-200'
               }`}
             >
-              {f.label}
+              <div className="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-[9px] font-black">
+                {obtenerIniciales(`${m.nombres} ${m.apellidos}`)}
+              </div>
+              <span className="max-w-[100px] truncate">{m.nombres}</span>
+              <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[9px] ${filtroMiembro === m.id ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700'}`}>
+                {tareasBase.filter(t => t.assignedTo === m.id).length}
+              </span>
             </button>
           ))}
+
+          <button
+            onClick={() => setFiltroMiembro('unassigned')}
+            className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
+              filtroMiembro === 'unassigned'
+                ? 'bg-brand-600 text-white border-brand-600 shadow-lg shadow-brand-500/20'
+                : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-transparent hover:border-slate-200'
+            }`}
+          >
+            <div className="h-5 w-5 rounded-full border border-dashed border-current flex items-center justify-center text-[9px]">?</div>
+            <span>Sin Asignar</span>
+            <span className={`ml-1 px-1.5 py-0.5 rounded-md text-[9px] ${filtroMiembro === 'unassigned' ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700'}`}>
+               {tareasBase.filter(t => !t.assignedTo).length}
+            </span>
+          </button>
         </div>
-      </div>
 
-      {/* Lista de Tareas (columnas por miembro) */}
-      <div className="flex gap-6 overflow-x-auto pb-8 pt-2 scrollbar-hide">
-        {[...columnasAsignados, { id: '__unassigned__', nombres: 'Sin', apellidos: 'asignar', email: '' } as any].map((member) => {
-          const key = member.id || '__unassigned__';
-          const tareasDeMiembro = tareasPorAsignado[key] || [];
-          return (
-            <div
-              key={key}
-              onDragOver={allowDrop}
-              onDrop={(e) => handleDrop(e, key === '__unassigned__' ? null : key)}
-              className="min-w-[320px] max-w-[320px] flex flex-col h-[calc(100vh-400px)] min-h-[500px]"
-            >
-              {/* Header de Columna */}
-              <div className="flex items-center justify-between mb-4 px-2">
-                <div className="flex items-center gap-2 overflow-hidden">
-                   <div className="h-8 w-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0">
-                      <UserIcon size={16} className="text-slate-500" />
-                   </div>
-                   <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
-                    {key === '__unassigned__'
-                      ? 'Sin asignar'
-                      : obtenerEtiquetaUsuario(
-                          key,
-                          `${member.nombres || member.first_name || ''} ${member.apellidos || member.last_name || ''}`.trim() || member.email
-                        )}
-                  </h4>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-200/80 dark:bg-slate-700/80 text-slate-600 dark:text-slate-400 rounded-lg shadow-sm">
-                  {tareasDeMiembro.length}
-                </span>
-              </div>
+        {/* Filtros de Búsqueda y Proyecto */}
+        <div className="flex flex-col lg:flex-row gap-4 items-center justify-between bg-white dark:bg-slate-800 p-3 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-sm">
+          <div className="w-full lg:w-1/3 relative">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+            <input
+              type="text"
+              placeholder="Buscar en el equipo..."
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border-none rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 transition-all font-medium"
+              value={busqueda}
+              onChange={(e) => establecerBusqueda(e.target.value)}
+            />
+          </div>
 
-              {/* Contenedor de Cards */}
-              <div className="flex-1 bg-slate-100/40 dark:bg-slate-900/40 rounded-2xl p-3 border border-slate-200/50 dark:border-slate-800/50 overflow-y-auto space-y-4 hover:bg-slate-100/60 dark:hover:bg-slate-900/60 transition-colors duration-300">
-                {tareasDeMiembro.map((tarea) => (
-                  <Card
-                    key={tarea.id}
-                    className={`group relative border-l-4 ${obtenerBorderPrioridad(tarea.priority)} hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-grab active:cursor-grabbing p-0 overflow-hidden bg-white dark:bg-slate-800`}
+          <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+            <div className="relative min-w-[180px]">
+              <Folder className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={16} />
+              <select
+                className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-900 border-none rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-brand-500 appearance-none font-bold"
+                value={filtroProyecto}
+                onChange={(e) => establecerFiltroProyecto(e.target.value)}
+              >
+                <option value="todos">Todos los proyectos</option>
+                {proyectos.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nombre}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-50 dark:border-slate-800">
+                {[
+                  { id: 'todas', label: 'Todas' },
+                  { id: 'pendiente', label: 'Pend.' },
+                  { id: 'en_progreso', label: 'Curso' },
+                  { id: 'completada', label: 'Listas' }
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => establecerFiltroEstado(f.id as any)}
+                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black transition-all whitespace-nowrap ${
+                      filtroEstado === f.id
+                        ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-white shadow-sm'
+                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
                   >
-                    <div 
-                      className="p-4 flex flex-col gap-3" 
-                      draggable 
-                      onDragStart={(e: React.DragEvent<HTMLDivElement>) => handleDragStart(e, tarea.id)}
+                    {f.label}
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Kanban / Grid */}
+        <div className="flex gap-4 overflow-x-auto pb-4 pt-2 scrollbar-hide h-[calc(100vh-380px)] min-h-[500px]">
+          {(filtroMiembro === 'todos' 
+            ? [...columnasAsignados, { id: '__unassigned__', nombres: 'Sin', apellidos: 'asignar' } as any] 
+            : filtroMiembro === 'unassigned'
+              ? [{ id: '__unassigned__', nombres: 'Sin', apellidos: 'asignar' } as any]
+              : [teamMembers.find(m => m.id === filtroMiembro) || { id: filtroMiembro, nombres: 'Miembro', apellidos: '' }]
+          ).map((member) => {
+            const key = member.id || '__unassigned__';
+            const tareasDeMiembro = tareasPorAsignado[key] || [];
+            return (
+              <div
+                key={key}
+                onDragOver={allowDrop}
+                onDrop={(e) => handleDrop(e, key === '__unassigned__' ? null : key)}
+                className="w-[280px] flex flex-col h-full shrink-0"
+              >
+                {/* Header de Columna */}
+                <div className="flex items-center justify-between mb-3 px-2">
+                  <div className="flex items-center gap-2 overflow-hidden">
+                     <div className="h-6 w-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center shrink-0 font-bold text-[8px] text-slate-500">
+                        {obtenerIniciales(`${member.nombres} ${member.apellidos}`)}
+                     </div>
+                     <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 truncate uppercase tracking-tight">
+                        {key === '__unassigned__' ? 'Sin asignar' : member.nombres}
+                    </h4>
+                  </div>
+                  <span className="text-[9px] font-black px-1.5 py-0.5 bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 rounded-lg">
+                    {tareasDeMiembro.length}
+                  </span>
+                </div>
+
+                {/* Contenedor de Cards */}
+                <div className="flex-1 bg-slate-50/50 dark:bg-slate-900/40 rounded-2xl p-2 border border-slate-100 dark:border-slate-800/50 overflow-y-auto space-y-3 hover:bg-slate-100/50 dark:hover:bg-slate-900/60 transition-colors">
+                  {tareasDeMiembro.map((tarea) => (
+                    <Card
+                      key={tarea.id}
+                      className={`group cursor-grab active:cursor-grabbing p-0 bg-white dark:bg-slate-800 border-none shadow-sm hover:shadow-md transition-all duration-300 border-l-4 ${obtenerBorderPrioridad(tarea.priority)}`}
                     >
-                      {/* Badge y Tags */}
-                      <div className="flex items-center justify-between gap-2">
-                          <span className={`px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-md border ${obtenerColorPrioridad(tarea.priority)}`}>
-                            {tarea.priority}
-                          </span>
-                          <span className={`px-2 py-0.5 text-[10px] font-medium rounded-md ${obtenerColorEstado(tarea.status)}`}>
-                            {tarea.status === 'In Progress' || tarea.status === 'en_progreso'
-                              ? 'En Curso'
-                              : tarea.status === 'Pending' || tarea.status === 'pendiente'
-                              ? 'Pendiente'
-                              : tarea.status === 'Completed' || tarea.status === 'completada'
-                              ? 'Listo'
-                              : tarea.status}
-                          </span>
-                      </div>
-
-                      {/* Título y Proyecto */}
-                      <div>
-                        <h3 className="text-md font-bold text-slate-900 dark:text-white leading-tight group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                          {tarea.title}
-                        </h3>
-                        {(tarea as any).proyecto_data && (
-                          <div className="mt-1 flex items-center gap-1.5 opacity-70">
-                            <div className="w-1 h-1 rounded-full bg-brand-500"></div>
-                            <span className="text-[11px] font-semibold text-brand-600 dark:text-brand-400">
-                              {(tarea as any).proyecto_data.nombre}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                        {tarea.description}
-                      </p>
-
-                      {/* Footer de Card */}
-                      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-700/50 mt-1">
-                        <div className="flex items-center gap-1.5 text-slate-400">
-                          <Calendar size={12} className={new Date(tarea.dueDate) < new Date() && tarea.status !== 'completada' ? 'text-rose-500' : ''} />
-                          <span className={`text-[10px] font-medium ${new Date(tarea.dueDate) < new Date() && tarea.status !== 'completada' ? 'text-rose-500' : ''}`}>
-                            {new Date(tarea.dueDate).toLocaleDateString('es-EC', { day: '2-digit', month: 'short' })}
-                          </span>
+                      <div
+                        className="p-3 space-y-2"
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, tarea.id)}
+                      >
+                        <div className="flex justify-between items-start gap-1">
+                           <span className={`px-1.5 py-0.5 text-[8px] font-black uppercase tracking-widest rounded border ${obtenerColorPrioridad(tarea.priority)}`}>
+                             {tarea.priority}
+                           </span>
+                           <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button onClick={() => abrirEditar(tarea)} className="p-0.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-slate-400">
+                                 <Plus size={12} className="rotate-45" />
+                              </button>
+                           </div>
                         </div>
                         
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 p-0 rounded-full hover:bg-brand-50 dark:hover:bg-brand-900/20 text-brand-600"
-                              onClick={() => abrirEditar(tarea)}
-                              title="Editar"
-                            >
-                              <Plus size={14} className="rotate-45" /> 
-                            </Button>
-                            {tarea.status !== 'completada' && tarea.status !== 'Completed' && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 w-7 p-0 rounded-full hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-emerald-600"
-                                onClick={() => completarTarea(tarea.id)}
-                                title="Completar"
-                              >
-                                <CheckCircle size={14} />
-                              </Button>
-                            )}
+                        <h4 className="text-xs font-bold text-slate-900 dark:text-white leading-tight line-clamp-2">{tarea.title}</h4>
+                        
+                        {(tarea as any).proyecto_data && (
+                           <p className="text-[9px] font-bold text-brand-600 dark:text-brand-400 truncate opacity-70">
+                              {(tarea as any).proyecto_data.nombre}
+                           </p>
+                        )}
+
+                        <div className="flex items-center justify-between pt-1.5 border-t border-slate-50 dark:border-slate-700/50">
+                           <div className="flex items-center gap-1 text-slate-400">
+                              <Calendar size={10} />
+                              <span className="text-[8px] font-bold">
+                                 {new Date(tarea.dueDate).toLocaleDateString('es-EC', { day: '2-digit', month: 'short' })}
+                              </span>
+                           </div>
+                           <span className={`h-1.5 w-1.5 rounded-full ${tarea.status === 'completada' ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
                         </div>
                       </div>
+                    </Card>
+                  ))}
+                  {tareasDeMiembro.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-8 opacity-20">
+                      <UserIcon size={24} className="text-slate-400 mb-1" />
+                      <p className="text-[8px] font-black uppercase tracking-widest">Vacio</p>
                     </div>
-                  </Card>
-                ))}
-                {tareasDeMiembro.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-10 opacity-40 grayscale">
-                    <div className="w-12 h-12 rounded-2xl border-2 border-dashed border-slate-400 flex items-center justify-center mb-2">
-                       <Plus size={20} className="text-slate-400" />
-                    </div>
-                    <p className="text-[11px] font-medium text-slate-400">Sin tareas asignadas</p>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
 
-      {tareasFiltradas.length === 0 && (
-        <Card>
-          <div className="text-center py-12">
-            <CheckCircle size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
-            <p className="text-slate-400">No se encontraron tareas</p>
+        {tareasFiltradas.length === 0 && (
+          <div className="bg-white dark:bg-slate-800 rounded-3xl p-12 text-center border-2 border-dashed border-slate-200 dark:border-slate-800 focus:outline-none transition-all">
+            <Search size={48} className="mx-auto text-slate-200 mb-4" />
+            <p className="text-slate-400 font-bold">No se encontraron tareas con estos criterios</p>
           </div>
-        </Card>
-      )}
+        )}
+      </div>
 
       {/* Modal de Nueva Tarea */}
       <Modal isOpen={modalAbierto} onClose={() => establecerModalAbierto(false)} title={tareaSeleccionada ? 'Editar Tarea' : 'Nueva Tarea'}>

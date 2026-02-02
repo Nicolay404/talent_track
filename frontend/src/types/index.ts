@@ -144,6 +144,7 @@ export interface LeaveRequest {
   approvedBy?: string;
   approvedAt?: string;
   rejectionReason?: string;
+  comentarios_gestion?: string;
 }
 
 // KPI - Indicador de desempeño

@@ -47,20 +47,51 @@ def registrar_cambio_estado_solicitud(sender, instance, created, **kwargs):
         return
 
     LogAuditoria.objects.create(
-      empresa_id=instance.empresa_id,
-      # Desde la senial no tenemos acceso directo al usuario que realizo
-      # la accion; por simplicidad dejamos ``usuario_id`` en None.
+        empresa_id=instance.empresa_id,
+        # Desde la senial no tenemos acceso directo al usuario que realizo
+        # la accion; por simplicidad dejamos ``usuario_id`` en None.
         usuario_id=None,
         accion="cambio_estado_solicitud_ausencia",
         entidad="SolicitudAusencia",
         entidad_id=str(instance.id),
         detalles={
             "estado_nuevo": instance.estado,
-            "empleado_id": instance.empleado_id,
-            "tipo_ausencia_id": instance.tipo_ausencia_id,
+            "empleado_id": str(instance.empleado_id) if instance.empleado_id else None,
+            "tipo_ausencia_id": str(instance.tipo_ausencia_id) if instance.tipo_ausencia_id else None,
         },
         ip=None,
     )
+
+
+@receiver(post_save, sender=SolicitudAusencia)
+def descontar_dias_vacaciones_al_aprobar(sender, instance, **kwargs):
+    """
+    Al aprobar una solicitud de tipo 'Vacaciones', se descuentan los días
+    del saldo disponible del empleado. 
+    Aplica el patrón Observer para mantener la consistencia de datos.
+    """
+    update_fields = kwargs.get("update_fields")
+    if update_fields and "estado" in update_fields:
+        from .models import SaldoVacaciones, EstadoSolicitud
+        
+        if instance.estado == EstadoSolicitud.APROBADO and "vacaciones" in instance.tipo_ausencia.nombre.lower():
+            # Buscar saldo para el registro actual (TechGlobal usa UUIDs, pero SaldoVacaciones tenía BigInt en el modelo)
+            # Nota: Si el modelo usa BigInt, pasamos el ID como entero si es posible, o ajustamos.
+            # Por ahora, buscamos por empleado.
+            saldo = SaldoVacaciones.objects.filter(empleado=instance.empleado).first()
+            
+            if not saldo:
+                # Crear saldo inicial si no existe
+                saldo = SaldoVacaciones.objects.create(
+                    empleado=instance.empleado,
+                    empresa_id=0, # Fallback temporal por el tipo de dato
+                    periodo="2024",
+                    dias_asignados=15,
+                    dias_tomados=0
+                )
+            
+            saldo.descontar_dias(instance.dias_habiles)
+            saldo.save()
 
 
 @receiver(post_save, sender="hr.Empleado")

@@ -5,7 +5,8 @@ export interface Solicitud {
   tipo_solicitud: string;
   fecha_inicio: string;
   fecha_fin: string;
-  estado: "PENDING" | "APPROVED" | "REJECTED";
+  estado: "PENDIENTE" | "APROBADO" | "RECHAZADO";
+  comentarios_gestion?: string;
   motivo: string;
   created_at: string;
 }
@@ -48,6 +49,11 @@ const requestsService = {
 
   escalateRequest: async (id: number): Promise<void> => {
     await apiClient.post(`/api/hr/solicitudes/${id}/escalar/`);
+  },
+
+  getSummary: async (): Promise<{ vacationDays: number, daysTaken: number, inProcess: number }> => {
+    const response = await apiClient.get<any>("/api/hr/solicitudes-ausencia/summary/");
+    return response.data;
   },
 };
 

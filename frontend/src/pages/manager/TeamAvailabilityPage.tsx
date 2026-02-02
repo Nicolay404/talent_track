@@ -25,8 +25,14 @@ const TeamAvailabilityPage: React.FC = () => {
   const cargarDatos = async () => {
     try {
       setLoading(true);
-      const usuarios = await serviciosAPI.usuarios.listarUsuarios();
-      const equipo = usuarios.filter((u: any) => u.roles?.some((r: any) => r.nombre === 'empleado'));
+      // 1. Obtener mi propio perfil de empleado para saber mi ID
+      const miPerfil = await serviciosAPI.empleados.obtenerMiPerfil();
+      
+      // 2. Cargar solo mis subordinados directos
+      const equipo = await serviciosAPI.empleados.listarEmpleados({ 
+        manager_id: miPerfil.id 
+      });
+      
       setTeam(equipo);
     } catch (e) {
       console.error('Error cargando equipo:', e);
@@ -37,13 +43,13 @@ const TeamAvailabilityPage: React.FC = () => {
 
   const cargarDia = async () => {
     try {
-      // cargar permisos/solicitudes del día (la API no expone filtros de fecha en el wrapper, filtrar en cliente)
+      // 1. Cargar todas las solicitudes (el backend ya filtra por empresa/visibilidad)
       const todas = await serviciosAPI.solicitudes.listarSolicitudes();
       const solicitudes = (todas || []).filter((s: any) => {
         const inicio = s.fecha_inicio || s.startDate || null;
         const fin = s.fecha_fin || s.endDate || null;
         if (!inicio && !fin) return false;
-        // simplificar: considerar si la fecha seleccionada está entre inicio y fin
+        
         try {
           const f = new Date(date).setHours(0,0,0,0);
           const i = new Date(inicio).setHours(0,0,0,0);
@@ -60,7 +66,11 @@ const TeamAvailabilityPage: React.FC = () => {
     }
 
     try {
-      const registros = await serviciosAPI.asistencia.listarRegistros({ fechaInicio: date, fechaFin: date });
+      // 2. Cargar registros de asistencia para el día seleccionado
+      const registros = await serviciosAPI.asistencia.listarRegistros({ 
+        fechaInicio: date, 
+        fechaFin: date 
+      });
       setAttendance(registros || []);
     } catch (e) {
       console.warn('No se pudo cargar asistencia:', e);
@@ -68,12 +78,16 @@ const TeamAvailabilityPage: React.FC = () => {
     }
   };
 
-  const estaAusente = (userId: string) => {
-    return leaves.some(l => l.userId === userId || l.user === userId);
+  const estaAusente = (empleadoId: any) => {
+    // Comparar con el ID de empleado (que es lo que devuelve el serializer en .user)
+    const id = empleadoId.toString();
+    return leaves.some(l => (l.user && l.user.toString() === id) || (l.userId && l.userId.toString() === id));
   };
 
-  const estaPresente = (userId: string) => {
-    return attendance.some(a => a.userId === userId || a.user === userId);
+  const estaPresente = (empleadoId: any) => {
+    // El serializer de JornadaAsistencia devuelve el ID del empleado en el campo 'user'
+    const id = empleadoId.toString();
+    return attendance.some(a => (a.user && a.user.toString() === id) || (a.userId && a.userId.toString() === id));
   };
 
   const abrirAsignar = (user: any) => {
@@ -125,8 +139,8 @@ const TeamAvailabilityPage: React.FC = () => {
             {team.map((m) => (
               <div key={m.id} className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800">
                 <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">{m.first_name || m.username || m.email}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{m.position || m.department || ''}</p>
+                  <p className="font-semibold text-slate-900 dark:text-white">{m.nombre_completo || m.nombres || m.email}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{m.cargo || m.department || ''}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   {estaAusente(m.id) ? (

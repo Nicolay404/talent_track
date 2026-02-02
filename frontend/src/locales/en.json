@@ -211,41 +211,48 @@
     "pending": "Pending"
   },
   "employeeDashboard": {
-    "welcome": "Hello, {{name}}!",
-    "welcomeSubtitle": "Here is a summary of your work activity today.",
+    "welcome": "Welcome, {{name}}",
+    "welcomeSubtitle": "Here is a summary of your activity today.",
     "markAttendance": "Mark Attendance",
-    "requestLeave": "Request Leave",
+    "requestLeave": "Request Vacation/Time Off",
     "charts": {
       "schedule": {
-        "working": "On Duty",
-        "break": "Break",
+        "working": "Working",
+        "break": "On Break",
         "finished": "Shift Finished",
         "off": "Off Schedule",
         "viewFull": "View Full Schedule"
       },
       "attendance": {
-        "title": "Attendance this Month",
-        "description": "Distribution of your present days and absences."
+        "title": "Monthly Attendance",
+        "description": "Your attendance for the last 30 days",
+        "empty": "No attendance data to display",
+        "viewMore": "View full history"
       },
       "punctuality": {
-        "title": "Punctuality",
-        "description": "Your average punctuality in the last 30 days."
+        "title": "Punctuality"
       },
       "tasks": {
-        "title": "My Tasks",
-        "description": "Progress of your currently assigned tasks."
+        "title": "Completed Tasks"
       }
     },
     "insights": {
-      "streakValue": "{{days}} Days without missing",
-      "avgArrivalLate": "{{minutes}} min average late arrival",
-      "avgArrivalEarly": "{{minutes}} min average early arrival",
-      "overdueTasksToday": "{{count}} Overdue tasks today",
-      "vacations": "Vacation Days",
-      "attendance": "Compliance"
+      "streakValue": "days perfect streak",
+      "avgArrivalLate": "Avg: {{minutes}} min late",
+      "avgArrivalEarly": "Avg: {{minutes}} min early",
+      "overdueTasksValue": "tasks overdue today",
+      "vacations": "Vacation days available"
     },
     "attendance": {
-      "viewMore": "View history"
+      "title": "Recent Records",
+      "empty": "No recent records",
+      "viewMore": "View all records",
+      "status": {
+        "present": "Present",
+        "absent": "Absent",
+        "late": "Late",
+        "puntual": "Punctual"
+      }
     }
   },
   "employees": {
@@ -1131,51 +1138,6 @@
     "late": "Late",
     "absent": "Absent"
   },
-  "employeeDashboard": {
-    "welcome": "Welcome, {{name}}",
-    "welcomeSubtitle": "Here is a summary of your activity today.",
-    "markAttendance": "Mark Attendance",
-    "requestLeave": "Request Vacation/Time Off",
-    "charts": {
-      "schedule": {
-        "working": "Working",
-        "break": "On Break",
-        "finished": "Shift Finished",
-        "off": "Off Schedule",
-        "viewFull": "View Full Schedule"
-      },
-      "attendance": {
-        "title": "Monthly Attendance",
-        "description": "Your attendance for the last 30 days",
-        "empty": "No attendance data to display",
-        "viewMore": "View full history"
-      },
-      "punctuality": {
-        "title": "Punctuality"
-      },
-      "tasks": {
-        "title": "Completed Tasks"
-      }
-    },
-    "insights": {
-      "streakValue": "days perfect streak",
-      "avgArrivalLate": "Avg: {{minutes}} min late",
-      "avgArrivalEarly": "Avg: {{minutes}} min early",
-      "overdueTasksValue": "tasks overdue today",
-      "vacations": "Vacation days available"
-    },
-    "attendance": {
-      "title": "Recent Records",
-      "empty": "No recent records",
-      "viewMore": "View all records",
-      "status": {
-        "present": "Present",
-        "absent": "Absent",
-        "late": "Late",
-        "puntual": "Punctual"
-      }
-    }
-  },
   "meetingType": {
     "office": "Office",
     "virtual": "Microsoft Teams"
@@ -1480,35 +1442,48 @@
     }
   },
   "employeeRequests": {
-    "title": "Requests Management",
-    "subtitle": "Request vacation or leave and check the status of your procedures.",
+    "title": "My Requests",
+    "subtitle": "Manage your vacations, permits and leaves",
     "tabs": {
       "new": "New Request",
-      "history": "History"
+      "history": "My History"
     },
     "balances": {
-      "title": "My Available Balances",
-      "vacationDays": "Vacation Days",
+      "title": "My Balances",
+      "vacationDays": "Available Days",
       "daysTaken": "Days Taken",
-      "inProcess": "Leaves in Process"
+      "inProcess": "In Process"
     },
-    "hint": "Remember that vacation requests must be made at least 15 days in advance according to internal policy.",
+    "hint": "Remember that vacation requests must be made at least 15 days in advance.",
     "form": {
-      "title": "Create New Request",
+      "title": "Create Request",
       "type": "Request Type",
       "startDate": "Start Date",
       "endDate": "End Date",
-      "reason": "Reason / Justification",
+      "reason": "Reason",
       "reasonPlaceholder": "Briefly describe the reason for your request...",
-      "attachments": "Attachments (Optional)",
-      "uploadText": "Click to upload or drag files here",
-      "submit": "Submit Request",
-      "processing": "Processing...",
+      "uploadText": "Click to upload or drag a justification (Optional)",
+      "submit": "Send Request",
+      "processing": "Sending...",
       "types": {
         "vacation": "Vacation",
         "sickLeave": "Sick Leave",
-        "personal": "Personal Leave",
+        "personal": "Personal Matters",
         "other": "Others"
+      }
+    },
+    "history": {
+      "title": "Request History",
+      "empty": "You do not have any registered requests yet.",
+      "table": {
+        "type": "Type",
+        "period": "Period / Date",
+        "status": "Status",
+        "action": "Action"
+      },
+      "actions": {
+        "viewDetail": "View detail",
+        "escalate": "Escalate to HR"
       }
     },
     "status": {
@@ -1517,28 +1492,18 @@
       "REJECTED": "Rejected"
     },
     "messages": {
-      "errorLoading": "Could not load your requests.",
-      "dateError": "End date cannot be before start date.",
-      "pastDateError": "You cannot request vacation for past dates.",
-      "success": "Request sent successfully. Your supervisor has been notified.",
-      "error": "There was a problem sending your request. Please try again.",
-      "escalateConfirm": "Do you want to escalate this request to HR for a second review?",
-      "escalateSuccess": "Request escalated to HR.",
-      "escalateError": "Could not escalate request."
+      "success": "Request sent successfully.",
+      "error": "There was an error sending the request.",
+      "errorLoading": "Error loading history.",
+      "dateError": "End date must be after start date.",
+      "pastDateError": "You cannot request past dates.",
+      "escalateConfirm": "Do you want to escalate this request to HR?",
+      "escalateSuccess": "Request escalated successfully.",
+      "escalateError": "The request could not be escalated."
     },
-    "history": {
-      "title": "Request History",
-      "empty": "You have no registered requests yet.",
-      "table": {
-        "type": "Type",
-        "period": "Period",
-        "status": "Status",
-        "action": "Action"
-      },
-      "actions": {
-        "escalate": "Escalate to HR",
-        "viewDetail": "View Detail"
-      }
+    "detail": {
+      "title": "Request Detail",
+      "noReason": "No reason specified."
     }
   },
   "employeeTasks": {

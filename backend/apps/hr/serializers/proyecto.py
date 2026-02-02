@@ -25,16 +25,23 @@ class ProyectoSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'empresa', 'created_at', 'updated_at']
 
     def get_miembros_detalle(self, obj):
-        """Retorna información detallada de los miembros."""
-        return [
-            {
-                'id': m.id,
-                'nombre': f"{m.nombres} {m.apellidos}",
-                'puesto': m.puesto.nombre if m.puesto else "Sin puesto",
-                'email': m.usuario.email if m.usuario else ""
-            }
-            for m in obj.miembros.all()
-        ]
+        """Retorna información detallada de los miembros, excluyendo administradores de RRHH."""
+        miembros = obj.miembros.all()
+        detalle = []
+        for m in miembros:
+            # Verificar si el usuario tiene rol de admin_rrhh
+            is_admin = False
+            if m.usuario:
+                is_admin = m.usuario.roles.filter(nombre='admin_rrhh').exists()
+            
+            if not is_admin:
+                detalle.append({
+                    'id': m.id,
+                    'nombre': f"{m.nombres} {m.apellidos}",
+                    'puesto': m.puesto.nombre if m.puesto else "Sin puesto",
+                    'email': m.usuario.email if m.usuario else ""
+                })
+        return detalle
 
     def get_progreso(self, obj):
         """Calcula el porcentaje de progreso basado en tareas completadas."""

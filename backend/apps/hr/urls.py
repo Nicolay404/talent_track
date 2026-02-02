@@ -1,5 +1,5 @@
 from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 
 from .views import (
     JornadaAsistenciaViewSet,
@@ -24,7 +24,7 @@ from .views.dashboard import rrhh_dashboard_stats, employee_dashboard_stats
 from .views.asistencia_admin import asistencia_admin_stats
 from apps.hr.views.asistencia_movil import AsistenciaMovilViewSet
 
-router = DefaultRouter()
+router = SimpleRouter()
 router.register(r"empleados", EmpleadoViewSet, basename="empleados-hr")
 router.register(r"solicitudes-ausencia", SolicitudAusenciaViewSet, basename="solicitud-ausencia-hr")
 router.register(r"asistencia", JornadaAsistenciaViewSet, basename="asistencia-hr")
@@ -53,5 +53,4 @@ urlpatterns = [
     path("dashboard-stats/", rrhh_dashboard_stats, name="rrhh-dashboard-stats"),
     path("dashboard/employee-stats/", employee_dashboard_stats, name="employee-dashboard-stats"),
     path("asistencia-admin/stats/", asistencia_admin_stats, name="asistencia-admin-stats"),
-    path('asistencia/movil/', include('apps.hr.urls_movil')),
 ]

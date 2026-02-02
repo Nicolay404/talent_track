@@ -1,5 +1,5 @@
 from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 
 # Importaciones de vistas normales
 from .views import (
@@ -28,7 +28,7 @@ from .views_extended import (
     CumplimientoDocumentalViewSet,
 )
 
-router = DefaultRouter()
+router = SimpleRouter()
 
 # --- Módulos Principales ---
 router.register('empleados', EmpleadoViewSet, basename='empleado')

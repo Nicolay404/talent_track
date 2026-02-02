@@ -164,6 +164,7 @@ const DashboardPrincipal: React.FC = () => {
       case UserRole.MANAGER:
         if (pestana === 'dashboard') navegar('/manager/dashboard');
         else if (pestana === 'attendance') navegar('/manager/asistencia');
+        else if (pestana === 'availability') navegar('/manager/availability');
         else if (pestana === 'requests') navegar('/manager/solicitudes');
         else if (pestana === 'team') navegar('/manager/equipo');
         else if (pestana === 'tickets') navegar('/manager/tickets');

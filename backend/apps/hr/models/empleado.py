@@ -107,5 +107,14 @@ class Empleado(models.Model):
 
         return Contrato.objects.filter(empleado=self).first()
 
+    def get_all_subordinate_ids(self):
+        """Retorna una lista de IDs de todos los empleados que reportan a este empleado (recursivo)."""
+        sub_ids = []
+        subordinados_directos = self.subordinados.all()
+        for sub in subordinados_directos:
+            sub_ids.append(sub.id)
+            sub_ids.extend(sub.get_all_subordinate_ids())
+        return list(set(sub_ids))
+
     def __str__(self) -> str:  # pragma: no cover - representación simple
         return self.get_nombre_completo()

@@ -9,6 +9,7 @@ from apps.hr.models import (
     TipoContrato,
     CatalogoTipoContrato,
     Puesto,
+    SaldoVacaciones,
 )
 
 
@@ -94,9 +95,11 @@ class SolicitudAusenciaSerializer(serializers.ModelSerializer):
             "dias_solicitados",
             "estado",
             "razon",
-            "motivo"
+            "motivo",
+            "adjunto_url",
+            "comentarios_gestion"
         ]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "adjunto_url"]
 
     def validate(self, data):
         """Validaciones de negocio para solicitudes."""
@@ -184,4 +187,10 @@ class ContratoSerializer(serializers.ModelSerializer):
         model = Contrato
         fields = ['id', 'tipo', 'salario_base', 'fecha_inicio', 'vigente']
         read_only_fields = ['id']
+
+
+class SaldoVacacionesSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SaldoVacaciones
+        fields = ["periodo", "dias_asignados", "dias_tomados", "dias_disponibles"]
 

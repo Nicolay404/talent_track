@@ -1,10 +1,10 @@
 from django.urls import include, path
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 
 from .views import EmpresaViewSet, UnidadOrganizacionalViewSet, estadisticas_dashboard
 
 
-router = DefaultRouter()
+router = SimpleRouter()
 router.register(r"empresas", EmpresaViewSet, basename="empresa")
 router.register(r"unidades", UnidadOrganizacionalViewSet, basename="unidad-organizacional")
 

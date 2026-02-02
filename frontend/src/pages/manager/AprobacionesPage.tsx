@@ -16,6 +16,7 @@ const AprobacionesPage: React.FC = () => {
   const [modalDetalle, establecerModalDetalle] = useState(false);
   const [solicitudSeleccionada, establecerSolicitudSeleccionada] = useState<LeaveRequest | null>(null);
   const [razonRechazo, establecerRazonRechazo] = useState('');
+  const [tipoAccionModal, establecerTipoAccionModal] = useState<'ver' | 'aprobar' | 'rechazar'>('ver');
 
   useEffect(() => {
     cargarSolicitudes();
@@ -63,9 +64,10 @@ const AprobacionesPage: React.FC = () => {
     establecerSolicitudesFiltradas(resultado);
   };
 
-  const abrirDetalle = (solicitud: LeaveRequest) => {
+  const abrirDetalle = (solicitud: LeaveRequest, modo: 'ver' | 'aprobar' | 'rechazar' = 'ver') => {
     establecerSolicitudSeleccionada(solicitud);
     establecerRazonRechazo('');
+    establecerTipoAccionModal(modo);
     establecerModalDetalle(true);
   };
 
@@ -78,7 +80,8 @@ const AprobacionesPage: React.FC = () => {
     }
 
     try {
-      await serviciosAPI.solicitudes.aprobarSolicitud(solicitudObjetivo.id);
+      // Pasar la razón (comentario) también al aprobar si existe
+      await serviciosAPI.solicitudes.aprobarSolicitud(solicitudObjetivo.id, razonRechazo);
 
       // Si la solicitud es de cambio de horario, refrescar registros de asistencia relacionados
       const tipo = (solicitudObjetivo.tipo_solicitud || '').toLowerCase();
@@ -99,35 +102,32 @@ const AprobacionesPage: React.FC = () => {
       establecerModalDetalle(false);
       cargarSolicitudes();
       toast.success('Solicitud aprobada correctamente');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al aprobar solicitud:', error);
-      alert('Error al aprobar la solicitud');
+      const mensaje = error.response?.data?.detail || error.response?.data?.error || 'Error al aprobar la solicitud';
+      alert(mensaje);
     }
   };
 
   const rechazarSolicitud = async () => {
     if (!solicitudSeleccionada) return;
 
-    if (!razonRechazo.trim()) {
-      alert('Por favor, ingrese una razón para el rechazo');
-      return;
-    }
-
     try {
       await serviciosAPI.solicitudes.rechazarSolicitud(solicitudSeleccionada.id, razonRechazo);
       establecerModalDetalle(false);
       cargarSolicitudes();
       toast.info('Solicitud rechazada');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error al rechazar solicitud:', error);
-      alert('Error al rechazar la solicitud');
+      const mensaje = error.response?.data?.detail || error.response?.data?.error || 'Error al rechazar la solicitud';
+      alert(mensaje);
     }
   };
 
   const calcularEstadisticas = () => {
-    const pendientes = solicitudes.filter((s) => s.estado === 'pendiente').length;
-    const aprobadas = solicitudes.filter((s) => s.estado === 'aprobado').length;
-    const rechazadas = solicitudes.filter((s) => s.estado === 'rechazado').length;
+    const pendientes = solicitudes.filter((s) => s.estado?.toUpperCase() === 'PENDIENTE').length;
+    const aprobadas = solicitudes.filter((s) => s.estado?.toUpperCase() === 'APROBADO').length;
+    const rechazadas = solicitudes.filter((s) => s.estado?.toUpperCase() === 'RECHAZADO').length;
 
     return { pendientes, aprobadas, rechazadas, total: solicitudes.length };
   };
@@ -270,7 +270,7 @@ const AprobacionesPage: React.FC = () => {
       {/* Lista de Solicitudes */}
       <div className="grid grid-cols-1 gap-4">
         {solicitudesFiltradas.map((solicitud) => (
-          <div key={solicitud.id} onClick={() => abrirDetalle(solicitud)} className="cursor-pointer">
+          <div key={solicitud.id} onClick={() => abrirDetalle(solicitud, 'ver')} className="cursor-pointer">
             <Card className="hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between">
               <div className="flex-1">
@@ -323,7 +323,7 @@ const AprobacionesPage: React.FC = () => {
                     size="sm"
                     className="gap-2 text-green-600 hover:text-green-700"
                     onClick={() => {
-                      aprobarSolicitud(solicitud);
+                      abrirDetalle(solicitud, 'aprobar');
                     }}
                   >
                     <CheckCircle size={16} /> Aprobar
@@ -332,7 +332,7 @@ const AprobacionesPage: React.FC = () => {
                     variant="outline"
                     size="sm"
                     className="gap-2 text-red-600 hover:text-red-700"
-                    onClick={() => abrirDetalle(solicitud)}
+                    onClick={() => abrirDetalle(solicitud, 'rechazar')}
                   >
                     <XCircle size={16} /> Rechazar
                   </Button>
@@ -354,7 +354,15 @@ const AprobacionesPage: React.FC = () => {
       )}
 
       {/* Modal de Detalle */}
-      <Modal isOpen={modalDetalle} onClose={() => establecerModalDetalle(false)} title="Detalle de Solicitud">
+      <Modal 
+        isOpen={modalDetalle} 
+        onClose={() => establecerModalDetalle(false)} 
+        title={
+          tipoAccionModal === 'aprobar' ? 'Confirmar Aprobación' : 
+          tipoAccionModal === 'rechazar' ? 'Confirmar Rechazo' : 
+          'Detalle de Solicitud'
+        }
+      >
         {solicitudSeleccionada && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -395,30 +403,50 @@ const AprobacionesPage: React.FC = () => {
               <>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                    Razón de rechazo (opcional)
+                    {tipoAccionModal === 'rechazar' ? 'Motivo del Rechazo' : 'Comentarios del Manager (opcional)'}
                   </label>
                   <textarea
                     className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                     rows={3}
                     value={razonRechazo}
                     onChange={(e) => establecerRazonRechazo(e.target.value)}
-                    placeholder="Ingrese la razón del rechazo..."
+                    placeholder={tipoAccionModal === 'rechazar' ? "Indique por qué se rechaza..." : "Ingrese comentarios adicionales..."}
                   />
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-700">
-                  <Button variant="outline" className="gap-2" onClick={rechazarSolicitud}>
-                    <XCircle size={16} /> Rechazar
+                  <Button variant="ghost" onClick={() => establecerModalDetalle(false)}>
+                    Cancelar
                   </Button>
-                  <Button className="gap-2" onClick={aprobarSolicitud}>
-                    <CheckCircle size={16} /> Aprobar
-                  </Button>
+                  
+                  {tipoAccionModal === 'rechazar' && (
+                    <Button variant="danger" className="gap-2" onClick={rechazarSolicitud}>
+                      <XCircle size={16} /> Confirmar Rechazo
+                    </Button>
+                  )}
+
+                  {tipoAccionModal === 'aprobar' && (
+                    <Button className="gap-2" onClick={() => aprobarSolicitud()}>
+                      <CheckCircle size={16} /> Confirmar Aprobación
+                    </Button>
+                  )}
+
+                  {tipoAccionModal === 'ver' && (
+                    <>
+                      <Button variant="danger" className="gap-2" onClick={() => establecerTipoAccionModal('rechazar')}>
+                        <XCircle size={16} /> Rechazar
+                      </Button>
+                      <Button className="gap-2" onClick={() => establecerTipoAccionModal('aprobar')}>
+                        <CheckCircle size={16} /> Aprobar
+                      </Button>
+                    </>
+                  )}
                 </div>
               </>
             )}
 
             {solicitudSeleccionada.estado !== 'PENDIENTE' && (
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-700 space-y-4">
                 <span
                   className={`inline-flex items-center gap-2 px-3 py-1 text-sm font-semibold rounded-full ${obtenerColorEstado(
                     solicitudSeleccionada.estado || 'PENDIENTE'
@@ -434,6 +462,13 @@ const AprobacionesPage: React.FC = () => {
                     </>
                   )}
                 </span>
+                
+                {solicitudSeleccionada.comentarios_gestion && (
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-700">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 uppercase font-bold mb-1">Comentarios:</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-300">{solicitudSeleccionada.comentarios_gestion}</p>
+                  </div>
+                )}
               </div>
             )}
           </div>

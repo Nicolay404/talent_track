@@ -2,7 +2,7 @@
 URLs para el módulo core extendido.
 """
 from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 
 from .views import LogAuditoriaViewSet
 from .views_extended import (
@@ -32,7 +32,7 @@ from .views_extended import (
 )
 from .views.institucional import DocumentoInstitucionalViewSet
 
-router = DefaultRouter()
+router = SimpleRouter()
 router.register(r'configuracion', ConfiguracionSistemaViewSet, basename='configuracion')
 router.register(r'plantillas-email', PlantillaEmailViewSet, basename='plantilla-email')
 router.register(r'textos-legales', TextoLegalViewSet, basename='texto-legal')

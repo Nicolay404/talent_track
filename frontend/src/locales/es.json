@@ -213,41 +213,48 @@
     "pending": "Pendiente"
   },
   "employeeDashboard": {
-    "welcome": "¡Hola, {{name}}!",
-    "welcomeSubtitle": "Aquí tienes un resumen de tu actividad laboral hoy.",
+    "welcome": "Bienvenido, {{name}}",
+    "welcomeSubtitle": "Aquí tienes un resumen de tu actividad hoy.",
     "markAttendance": "Marcar Asistencia",
-    "requestLeave": "Solicitar Permiso",
+    "requestLeave": "Solicitar Vacaciones/Permiso",
     "charts": {
       "schedule": {
-        "working": "En Jornada",
-        "break": "Descanso",
-        "finished": "Jornada Finalizada",
+        "working": "Trabajando",
+        "break": "En Descanso",
+        "finished": "Jornada Terminada",
         "off": "Fuera de Horario",
         "viewFull": "Ver Horario Completo"
       },
       "attendance": {
-        "title": "Asistencia este Mes",
-        "description": "Distribución de tus días presentes y ausencias."
+        "title": "Asistencia Mensual",
+        "description": "Tu asistencia de los últimos 30 días",
+        "empty": "No hay datos de asistencia para mostrar",
+        "viewMore": "Ver historial completo"
       },
       "punctuality": {
-        "title": "Puntualidad",
-        "description": "Tu promedio de puntualidad en los últimos 30 días."
+        "title": "Puntualidad"
       },
       "tasks": {
-        "title": "Mis Tareas",
-        "description": "Progreso de tus tareas asignadas actualmente."
+        "title": "Tareas Completadas"
       }
     },
     "insights": {
-      "streakValue": "{{days}} Días sin faltar",
-      "avgArrivalLate": "{{minutes}} min de atraso promedio",
-      "avgArrivalEarly": "{{minutes}} min antes de tiempo promedio",
-      "overdueTasksValue": "{{count}} Tareas vencidas hoy",
-      "vacations": "Días de Vacaciones",
-      "attendance": "Cumplimiento"
+      "streakValue": "días de racha perfecta",
+      "avgArrivalLate": "Promedio: {{minutes}} min tarde",
+      "avgArrivalEarly": "Promedio: {{minutes}} min temprano",
+      "overdueTasksValue": "tareas vencidas hoy",
+      "vacations": "Días de vacaciones disponibles"
     },
     "attendance": {
-      "viewMore": "Ver historial"
+      "title": "Registros Recientes",
+      "empty": "No hay registros recientes",
+      "viewMore": "Ver todos los registros",
+      "status": {
+        "present": "Presente",
+        "absent": "Ausente",
+        "late": "Tarde",
+        "puntual": "Puntual"
+      }
     }
   },
   "employees": {
@@ -1133,51 +1140,6 @@
     "late": "Tardes",
     "absent": "Faltas"
   },
-  "employeeDashboard": {
-    "welcome": "Bienvenido, {{name}}",
-    "welcomeSubtitle": "Aquí tienes un resumen de tu actividad hoy.",
-    "markAttendance": "Marcar Asistencia",
-    "requestLeave": "Solicitar Vacaciones/Permiso",
-    "charts": {
-      "schedule": {
-        "working": "Trabajando",
-        "break": "En Descanso",
-        "finished": "Jornada Terminada",
-        "off": "Fuera de Horario",
-        "viewFull": "Ver Horario Completo"
-      },
-      "attendance": {
-        "title": "Asistencia Mensual",
-        "description": "Tu asistencia de los últimos 30 días",
-        "empty": "No hay datos de asistencia para mostrar",
-        "viewMore": "Ver historial completo"
-      },
-      "punctuality": {
-        "title": "Puntualidad"
-      },
-      "tasks": {
-        "title": "Tareas Completadas"
-      }
-    },
-    "insights": {
-      "streakValue": "días de racha perfecta",
-      "avgArrivalLate": "Promedio: {{minutes}} min tarde",
-      "avgArrivalEarly": "Promedio: {{minutes}} min temprano",
-      "overdueTasksValue": "tareas vencidas hoy",
-      "vacations": "Días de vacaciones disponibles"
-    },
-    "attendance": {
-      "title": "Registros Recientes",
-      "empty": "No hay registros recientes",
-      "viewMore": "Ver todos los registros",
-      "status": {
-        "present": "Presente",
-        "absent": "Ausente",
-        "late": "Tarde",
-        "puntual": "Puntual"
-      }
-    }
-  },
   "meetingType": {
     "office": "Oficina",
     "virtual": "Microsoft Teams"
@@ -1555,35 +1517,48 @@
     }
   },
   "employeeRequests": {
-    "title": "Gestión de Solicitudes",
-    "subtitle": "Solicita vacaciones o permisos y revisa el estado de tus trámites.",
+    "title": "Mis Solicitudes",
+    "subtitle": "Gestiona tus vacaciones, permisos y licencias",
     "tabs": {
       "new": "Nueva Solicitud",
-      "history": "Historial"
+      "history": "Mi Historial"
     },
     "balances": {
-      "title": "Mis Saldos Disponibles",
-      "vacationDays": "Días de Vacaciones",
+      "title": "Mis Saldos",
+      "vacationDays": "Días Disponibles",
       "daysTaken": "Días Gozados",
-      "inProcess": "Permisos en Proceso"
+      "inProcess": "En Proceso"
     },
-    "hint": "Recuerda que las solicitudes de vacaciones deben realizarse con al menos 15 días de anticipación según la política interna.",
+    "hint": "Recuerda que las solicitudes de vacaciones deben realizarse con al menos 15 días de anticipación.",
     "form": {
-      "title": "Crear Nueva Solicitud",
+      "title": "Crear Solicitud",
       "type": "Tipo de Solicitud",
       "startDate": "Fecha Inicio",
       "endDate": "Fecha Fin",
-      "reason": "Motivo / Justificación",
+      "reason": "Motivo",
       "reasonPlaceholder": "Describe brevemente el motivo de tu solicitud...",
-      "attachments": "Documentos Adjuntos (Opcional)",
-      "uploadText": "Click para subir o arrastra archivos aquí",
+      "uploadText": "Click para subir o arrastra un justificante (Opcional)",
       "submit": "Enviar Solicitud",
-      "processing": "Procesando...",
+      "processing": "Enviando...",
       "types": {
         "vacation": "Vacaciones",
-        "sickLeave": "Permiso Médico",
-        "personal": "Permiso Personal",
+        "sickLeave": "Descanso Médico",
+        "personal": "Asuntos Personales",
         "other": "Otros"
+      }
+    },
+    "history": {
+      "title": "Historial de Solicitudes",
+      "empty": "Aún no tienes solicitudes registradas.",
+      "table": {
+        "type": "Tipo",
+        "period": "Período / Fecha",
+        "status": "Estado",
+        "action": "Acción"
+      },
+      "actions": {
+        "viewDetail": "Ver detalle",
+        "escalate": "Escalar a RRHH"
       }
     },
     "status": {
@@ -1592,28 +1567,18 @@
       "REJECTED": "Rechazado"
     },
     "messages": {
-      "errorLoading": "No se pudieron cargar tus solicitudes.",
-      "dateError": "La fecha de fin no puede ser menor a la de inicio.",
-      "pastDateError": "No puedes solicitar vacaciones antes de la fecha actual.",
-      "success": "Solicitud enviada exitosamente. Tu supervisor ha sido notificado.",
-      "error": "Hubo un problema al enviar tu solicitud. Inténtalo de nuevo.",
-      "escalateConfirm": "¿Deseas escalar esta solicitud a RRHH para una segunda revisión?",
-      "escalateSuccess": "Solicitud escalada a RRHH.",
+      "success": "Solicitud enviada correctamente.",
+      "error": "Hubo un error al enviar la solicitud.",
+      "errorLoading": "Error al cargar el historial.",
+      "dateError": "La fecha fin debe ser posterior a la de inicio.",
+      "pastDateError": "No puedes solicitar fechas pasadas.",
+      "escalateConfirm": "¿Deseas escalar esta solicitud a RRHH?",
+      "escalateSuccess": "Solicitud escalada con éxito.",
       "escalateError": "No se pudo escalar la solicitud."
     },
-    "history": {
-      "title": "Historial de Solicitudes",
-      "empty": "Aún no tienes solicitudes registradas.",
-      "table": {
-        "type": "Tipo",
-        "period": "Periodo",
-        "status": "Estado",
-        "action": "Acción"
-      },
-      "actions": {
-        "escalate": "Escalar a RRHH",
-        "viewDetail": "Ver detalle"
-      }
+    "detail": {
+      "title": "Detalle de Solicitud",
+      "noReason": "Sin motivo especificado."
     }
   },
   "employeeTasks": {

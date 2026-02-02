@@ -1,5 +1,5 @@
 from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 from django.conf import settings 
 from django.conf.urls.static import static
 
@@ -12,7 +12,7 @@ from .views import (
 from .views_extended import PermisoViewSet, RoleExtendedViewSet, ConfiguracionAuthViewSet
 
 
-router = DefaultRouter()
+router = SimpleRouter()
 router.register(r"users", UserViewSet, basename="user")
 router.register(r"roles", RoleViewSet, basename="role")
 router.register(r"roles-extended", RoleExtendedViewSet, basename="role-extended")
