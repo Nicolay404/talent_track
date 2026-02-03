@@ -1,4 +1,11 @@
 import os
+import sys
+
+# Añadir el directorio raíz del proyecto al path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import os
+import sys
 import django
 from rest_framework.test import APIRequestFactory, force_authenticate
 from apps.users.models import User

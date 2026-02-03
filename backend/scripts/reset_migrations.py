@@ -1,3 +1,9 @@
+import os
+import sys
+
+# Añadir el directorio raíz del proyecto al path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 """
 Script para resetear migraciones en PostgreSQL
 Uso: python reset_migrations.py [app_name]
@@ -6,6 +12,7 @@ Si no se especifica app_name, limpia todas las apps locales.
 """
 
 import os
+import sys
 import sys
 import django
 

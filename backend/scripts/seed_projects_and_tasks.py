@@ -1,5 +1,12 @@
+import os
+import sys
+
+# Añadir el directorio raíz del proyecto al path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 
 import os
+import sys
 import django
 import uuid
 from django.utils import timezone

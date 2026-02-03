@@ -1,7 +1,14 @@
+import os
+import sys
+
+# Añadir el directorio raíz del proyecto al path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 """
 Script para probar el endpoint de usuarios y verificar la respuesta.
 """
 import os
+import sys
 import django
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'talenttrack_api.settings')

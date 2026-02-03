@@ -1,5 +1,12 @@
+import os
+import sys
 
-import os, django
+# Añadir el directorio raíz del proyecto al path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+import os
+import sys, django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'talenttrack_api.settings')
 django.setup()
 from apps.hr.models import Empleado
