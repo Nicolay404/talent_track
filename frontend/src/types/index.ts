@@ -296,7 +296,7 @@ export interface ChartData {
 
 // Empleado
 export interface Employee {
-  id: number;
+  id: string | number;
   nombres: string;
   apellidos: string;
   email: string;
@@ -315,7 +315,7 @@ export interface Employee {
   turnos?: number[];
   empresa_id?: string;
   creada_el?: string;
-  manager?: number;
+  manager?: string | number;
   roles?: string[];
   foto_url?: string;
 }

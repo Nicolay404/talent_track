@@ -977,27 +977,24 @@ class DocumentoViewSet(viewsets.ModelViewSet):
         
         return queryset.select_related('empleado', 'empresa', 'subido_por')
 
-    def perform_create(self, serializer):
-        """Inyectar automáticamente la empresa y el autor del documento."""
-        user = self.request.user
-        if not user.empresa_id and not user.is_superuser:
-            raise ValidationError("Acceso denegado: Usuario sin configuración de empresa.")
-        
-        serializer.save(empresa_id=user.empresa_id, subido_por=user)
-
     @action(detail=False, methods=['get'], url_path='me')
     def me(self, request):
         """Devuelve los documentos del empleado logueado (Protegido por empresa)."""
         try:
             user = request.user
             from apps.hr.models.empleado import Empleado
-            # Búsqueda robusta del perfil del empleado vinculado
-            empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
+            # Búsqueda robusta por usuario vinculado primero
+            empleado = Empleado.objects.filter(usuario=user).first()
+            
+            # Si no hay vínculo de usuario, buscamos por email como fallback
+            if not empleado:
+                empleado = Empleado.objects.filter(email=user.email, empresa_id=user.empresa_id).first()
             
             if not empleado:
                 return Response([], status=status.HTTP_200_OK)
             
-            queryset = self.get_queryset().filter(empleado=empleado)
+            # Retornamos los documentos donde el empleado es el dueño
+            queryset = Documento.objects.filter(empleado=empleado, empresa_id=user.empresa_id)
             serializer = self.get_serializer(queryset, many=True)
             return Response(serializer.data)
         except Exception as e:

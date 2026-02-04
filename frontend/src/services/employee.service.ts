@@ -8,7 +8,7 @@ export const employeeService = {
     return Array.isArray(response.data) ? response.data : response.data.results || [];
   },
 
-  getById: async (id: number): Promise<Employee> => {
+  getById: async (id: string | number): Promise<Employee> => {
     const response = await apiClient.get(`/api/rrhh/empleados/${id}/`);
     return response.data;
   },
@@ -18,12 +18,12 @@ export const employeeService = {
     return response.data;
   },
 
-  update: async (id: number, data: Partial<Employee>): Promise<Employee> => {
+  update: async (id: string | number, data: Partial<Employee>): Promise<Employee> => {
     const response = await apiClient.patch(`/api/rrhh/empleados/${id}/`, data);
     return response.data;
   },
 
-  delete: async (id: number): Promise<void> => {
+  delete: async (id: string | number): Promise<void> => {
     await apiClient.delete(`/api/rrhh/empleados/${id}/`);
   },
 

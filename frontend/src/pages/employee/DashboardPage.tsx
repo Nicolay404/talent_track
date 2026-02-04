@@ -137,13 +137,6 @@ const DashboardEmployee: React.FC = () => {
             <Clock size={18} />
             <span>{t('employeeDashboard.markAttendance')}</span>
           </button>
-          <button 
-            onClick={() => navigate('/empleado/solicitudes')}
-            className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg transition-colors shadow-sm"
-          >
-            <Calendar size={18} />
-            <span>{t('employeeDashboard.requestLeave')}</span>
-          </button>
         </div>
       </div>
 

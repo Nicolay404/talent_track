@@ -59,6 +59,18 @@ class EmpleadoSerializer(serializers.ModelSerializer):
             'fecha_contratacion', 'salario', 'roles', 'foto_url', 'turnos'
         ]
         read_only_fields = ['id']
+        extra_kwargs = {
+            'usuario': {'read_only': True, 'required': False, 'allow_null': True},
+            'empresa': {'read_only': True, 'required': False, 'allow_null': True},
+            'empresa_id': {'read_only': True, 'required': False, 'allow_null': True},
+            'puesto': {'required': False, 'allow_null': True},
+            'sucursal': {'required': False, 'allow_null': True},
+            'unidad': {'required': False, 'allow_null': True},
+            'documento': {'required': False, 'allow_null': True},
+            'codigo_empleado': {'required': False, 'allow_null': True},
+            'estado': {'required': False, 'default': 'ACTIVO'},
+            'fecha_ingreso': {'required': False},
+        }
 
     def get_foto_url(self, obj):
         """Devuelve la URL absoluta de la foto si está disponible."""
@@ -74,18 +86,6 @@ class EmpleadoSerializer(serializers.ModelSerializer):
         if request:
             return request.build_absolute_uri(foto_path)
         return foto_path
-        extra_kwargs = {
-            'usuario': {'read_only': True, 'required': False, 'allow_null': True},
-            'empresa': {'read_only': True, 'required': False, 'allow_null': True},
-            'empresa_id': {'read_only': True, 'required': False, 'allow_null': True},
-            'puesto': {'required': False, 'allow_null': True},
-            'sucursal': {'required': False, 'allow_null': True},
-            'unidad': {'required': False, 'allow_null': True},
-            'documento': {'required': False, 'allow_null': True},
-            'codigo_empleado': {'required': False, 'allow_null': True},
-            'estado': {'required': False, 'default': 'ACTIVO'},
-            'fecha_ingreso': {'required': False},
-        }
 
     def get_salario(self, obj):
         """Retorna el salario del contrato vigente si existe."""
@@ -312,11 +312,27 @@ class DocumentoSerializer(serializers.ModelSerializer):
     empresa_data = EmpresaSerializer(source='empresa', read_only=True)
     subido_por_data = UserSerializer(source='subido_por', read_only=True)
     
+    # Alias para compatibilidad con el frontend
+    categoria = serializers.SerializerMethodField()
+    archivo = serializers.CharField(source='archivo_url', read_only=True)
+    fecha_subida = serializers.DateTimeField(source='creado_el', read_only=True)
+    es_valido = serializers.SerializerMethodField()
+
     class Meta:
         model = Documento
         fields = [
             'id', 'empresa', 'empresa_data', 'empleado', 'empleado_data',
             'nombre', 'tipo', 'archivo_url', 'descripcion',
-            'subido_por', 'subido_por_data', 'creado_el'
+            'subido_por', 'subido_por_data', 'creado_el',
+            'categoria', 'archivo', 'fecha_subida', 'es_valido'
         ]
         read_only_fields = ['id', 'subido_por', 'creado_el']
+
+    def get_categoria(self, obj):
+        # Mapeo simple: contrato/nomina -> Laboral, el resto -> Personal
+        if obj.tipo in ['contrato', 'nomina', 'politica']:
+            return 'Laboral'
+        return 'Personal'
+
+    def get_es_valido(self, obj):
+        return True

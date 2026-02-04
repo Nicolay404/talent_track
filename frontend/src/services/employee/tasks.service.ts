@@ -43,9 +43,9 @@ const tasksService = {
   actualizarTarea: async (id: string | number, data: { estado?: string; progreso?: number }): Promise<Task> => {
     const mappedData: any = {};
     
-    // El backend espera 'estado' (PENDIENTE, EN_PROGRESO, COMPLETADA)
+    // El backend espera 'estado' en minúsculas (pendiente, en_progreso, completada)
     if (data.estado) {
-      mappedData.estado = data.estado;
+      mappedData.estado = data.estado.toLowerCase();
     }
     
     // El backend espera 'progreso' (0-100)

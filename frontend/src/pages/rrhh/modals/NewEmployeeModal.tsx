@@ -210,14 +210,12 @@ const NewEmployeeModal: React.FC<NewEmployeeModalProps> = ({
       documento: data.documento,
       password: data.password || undefined,
       fecha_ingreso: data.fecha_ingreso,
-      fecha_contratacion: data.fecha_ingreso,
       estado: data.estado as any,
-      puesto_id: data.puesto_id ? parseInt(data.puesto_id) : undefined,
-      manager_id: data.manager_id ? parseInt(data.manager_id) : undefined,
+      puesto: data.puesto_id ? parseInt(data.puesto_id) : undefined,
+      manager: data.manager_id || undefined,
       rol: data.rol,
       turnos: data.turnos.map(id => parseInt(id)),
       departamento_id: data.sucursal_id || undefined,
-      sucursal_id: data.sucursal_id || undefined,
     };
 
     await onSave(employeeData);

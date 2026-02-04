@@ -338,8 +338,47 @@ export const servicioTareas = {
     return respuesta.data;
   },
 
-  actualizarTarea: async (id: string, datos: Partial<Task>): Promise<Task> => {
-    const respuesta = await apiClient.patch<Task>(`/api/hr/tareas/${id}/`, datos);
+  actualizarTarea: async (id: string, datos: any): Promise<Task> => {
+    const payload = { ...datos };
+    
+    // Mapeo de campos frontend -> backend (Arquitectura TalentTrack)
+    if (payload.status) {
+      // Normalizar estado
+      const s = payload.status.toLowerCase();
+      if (s === 'pending' || s === 'pendiente') payload.estado = 'pendiente';
+      else if (s === 'in progress' || s === 'en_progreso') payload.estado = 'en_progreso';
+      else if (s === 'completed' || s === 'completada') payload.estado = 'completada';
+      else if (s === 'cancelled' || s === 'cancelada') payload.estado = 'cancelada';
+      
+      delete payload.status;
+    }
+
+    if (payload.title) {
+      payload.titulo = payload.title;
+      delete payload.title;
+    }
+
+    if (payload.description) {
+      payload.descripcion = payload.description;
+      delete payload.description;
+    }
+
+    if (payload.assignedTo) {
+      payload.asignado_a = payload.assignedTo;
+      delete payload.assignedTo;
+    }
+
+    if (payload.dueDate) {
+      payload.fecha_vencimiento = payload.dueDate;
+      delete payload.dueDate;
+    }
+
+    if (payload.priority) {
+      payload.prioridad = payload.priority.toLowerCase();
+      delete payload.priority;
+    }
+
+    const respuesta = await apiClient.patch<Task>(`/api/hr/tareas/${id}/`, payload);
     return respuesta.data;
   },
 
